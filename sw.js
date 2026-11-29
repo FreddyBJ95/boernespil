@@ -1,6 +1,6 @@
 // ===== Service Worker — gør spillene installerbare og tilgængelige offline =====
 // Bump dette tal når der ændres filer. Tabletten henter så kun de filer, der faktisk er ændret (se fyldCache).
-const CACHE = "boernespil-v93";
+const CACHE = "boernespil-v94";
 
 // Listen over alle filer på GitHub med git's fingeraftryk — så kan vi se, hvilke filer der er ændret.
 const GIT_FILER = "https://api.github.com/repos/FreddyBJ95/boernespil/git/trees/main?recursive=1";

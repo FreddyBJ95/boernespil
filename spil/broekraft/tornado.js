@@ -4,6 +4,8 @@
 // Brandslangen slukker dem, så de giver ⭐ — og vand under dem slukker dem også.
 // 🌪️ Tornadomageren laver en ny tornado, der hvor man trykker (også i de andre verdener).
 // Går man ind i en tornado, bliver man suget op, snurret rundt og kastet blødt ud igen. Ingen kommer til skade.
+// Sammen deles tornadoerne: hver tablet styrer sine egne og sender dem med de fælles ting (som et "dyr" med id
+// "tornado" eller "ildtornado"), og de andres tornadoer følger bare efter — man kan stadig blive suget op af dem.
 
 import * as THREE from "./three.js";
 import { BLOKKE, ID } from "./blokke.js";
@@ -58,12 +60,14 @@ function lavTragt() {
 
 export class Tornadoer {
   // spil: { scene, verden, sp, dyr, partikel(x,y,z,farve,vx,vy,vz,liv,g,str), lyd, sæt(x,y,z,id), point(n), besked(tekst,ms),
-  //         fest(pos), slør(til, ild), stopFlyv(), kører(), online, natur (tornadoer kommer af sig selv), B, HØJ }
+  //         fest(pos), slør(til, ild), stopFlyv(), kører(), online, natur (tornadoer kommer af sig selv), B, HØJ,
+  //         del(t) (giv min tornado et fælles nummer), puf(fremmed, gør) (fortæl ejeren, at jeg slukkede eller tændte hans) }
   constructor(spil) {
     this.s = spil;
     this.liste = []; this.gror = [];
     this.fanget = null; this.pause = 0; this.tid = 0; this.spawnT = 1.5; this.første = true; this.lydT = 0;
     this.tex = null;
+    this.fremmede = new Map(); this.fjernede = new Map();       // de andres tornadoer: "spiller:nr" → tornado · lige slukkede → tid
   }
   teksturer() {                                                  // først når den første tornado kommer
     if (this.tex) return this.tex;
@@ -86,12 +90,12 @@ export class Tornadoer {
   }
 
   // ---------- En ny tornado ----------
-  ny(x, z, { ild = false, egen = false } = {}) {
+  ny(x, z, { ild = false, egen = false, fremmed = null } = {}) {
     const { scene, verden } = this.s, tex = this.teksturer();
     const t = {
       pos: new THREE.Vector3(x, verden.topY(Math.floor(x), Math.floor(z)) + 1, z), retning: Math.random() * Math.PI * 2, fart: egen ? 0.8 : 2 + Math.random() * 1.5,
       str: 0, maks: 1, ild: ild ? 1 : 0, mål: ild ? 1 : 0, liv: egen ? 90 : ild ? 90 + Math.random() * 60 : 60 + Math.random() * 50,
-      egen, fase: Math.random() * 10, døende: false, fangne: new Set(), tjekT: 0, sporT: 0, støvT: 0, farveIld: null,
+      egen, fase: Math.random() * 10, døende: false, fangne: new Set(), tjekT: 0, sporT: 0, støvT: 0, farveIld: null, fremmed,
     };
     t.g = new THREE.Group(); scene.add(t.g);
     t.geo = lavTragt();
@@ -115,6 +119,7 @@ export class Tornadoer {
     t.klodser.frustumCulled = false; t.g.add(t.klodser);
     t.kl = Array.from({ length: N }, () => ({ h: Math.random(), v: Math.random() * Math.PI * 2, r: 0.7 + Math.random() * 0.5, s: 0.2 + Math.random() * 0.32, fart: 2.5 + Math.random() * 3, rot: Math.random() * 6 }));
     this.liste.push(t);
+    if (!fremmed) this.s.del?.(t);                               // sammen: de andre ser også min tornado
     return t;
   }
   fjern(t) {
@@ -124,6 +129,46 @@ export class Tornadoer {
     t.geo.dispose(); t.klodser.material.dispose(); t.klodser.dispose(); t.glød.material.dispose(); t.skyMat.dispose();
     for (const l of t.lag) { l.ild.material.dispose(); l.støv.material.dispose(); }
     this.liste.splice(this.liste.indexOf(t), 1);
+  }
+
+  // ---------- Sammen: de andres tornadoer ----------
+  // En ny liste fra en anden spiller: nye tornadoer laves, kendte får et nyt mål, og forsvundne snurrer langsomt væk
+  modtag(fra, liste) {
+    const nu = performance.now(), set = new Set();
+    for (const ting of liste) {
+      const nøgle = `${fra}:${ting.n}`;
+      if (nu - (this.fjernede.get(nøgle) ?? -Infinity) < 3000) continue;   // lige slukket her — ejeren fjerner den også
+      set.add(nøgle);
+      const ild = ting.id === "ildtornado" ? 1 : 0;
+      let t = this.fremmede.get(nøgle);
+      if (!t) {
+        t = this.ny(ting.x, ting.z, { ild: !!ild, fremmed: { fra, n: ting.n, nøgle, mål: new THREE.Vector3(), yaw: 0, ild, vent: 0 } });
+        t.pos.y = ting.y; this.fremmede.set(nøgle, t);
+      }
+      t.fremmed.mål.set(ting.x, ting.y, ting.z); t.fremmed.yaw = ting.yaw; t.fremmed.ild = ild;
+    }
+    for (const [nøgle, t] of this.fremmede) if (t.fremmed.fra === fra && !set.has(nøgle)) this.glem(t);
+  }
+  glem(t) { t.døende = true; this.fremmede.delete(t.fremmed.nøgle); }
+  fjernSpiller(fra) { for (const t of [...this.fremmede.values()]) if (t.fremmed.fra === fra) this.glem(t); }
+  rydFremmede() { for (const t of [...this.fremmede.values()]) this.fjern(t); this.fremmede.clear(); }   // ny forbindelse: alt sendes igen
+  // En anden tablet slukkede eller tændte min tornado (puf fra serveren). Svarer true, hvis det var en af mine
+  puffet(n, gør) {
+    const t = this.liste.find(t => t.netNr === n && !t.fremmed && !t.døende);
+    if (!t) return false;
+    if (gør === "tænd") { if (t.mål < 1) this.tænd(t); }
+    else if (t.mål > 0) this.slukket(t, false);
+    else this.væk(t, 0);
+    return true;
+  }
+  // Mine tornadoer, som de andre skal se (ild = målet, så de andre selv kan lade den blusse op eller dø ud)
+  mine() { return this.liste.filter(t => !t.fremmed && !t.døende && t.netNr != null); }
+  // De andres tornado glider blødt hen, hvor ejerens tablet siger
+  følg(t, dt) {
+    const f = t.fremmed;
+    if (t.pos.distanceToSquared(f.mål) > 400) t.pos.copy(f.mål); else t.pos.lerp(f.mål, Math.min(1, dt * 4));
+    t.retning = f.yaw;
+    if ((f.vent -= dt) <= 0) t.mål = f.ild;                      // (lige efter man selv har slukket eller tændt den, venter den på ejeren)
   }
 
   // ---------- Hvert billede ----------
@@ -146,15 +191,18 @@ export class Tornadoer {
     t.fase += dt * 0.9;
     t.str = t.døende ? Math.max(0, t.str - dt / 3) : t.str + (Math.min(t.maks, 1) - t.str) * Math.min(1, dt / 1.2);
     t.ild += (t.mål - t.ild) * Math.min(1, dt * 2.5);
-    if (!t.døende && (t.liv -= dt) <= 0) t.døende = true;
-    // vandrer rundt, holder sig inde i verdenen og kommer tit forbi barnet
-    t.retning += (Math.random() - 0.5) * dt * 1.4;
-    const afst = Math.hypot(sp.pos.x - t.pos.x, sp.pos.z - t.pos.z), K = 14;
-    if (t.pos.x < K || t.pos.z < K || t.pos.x > verden.BX - K || t.pos.z > verden.BZ - K) this.drej(t, Math.atan2(verden.BZ / 2 - t.pos.z, verden.BX / 2 - t.pos.x), dt * 1.5);
-    else if (!t.egen && afst > 22 && afst < 75) this.drej(t, Math.atan2(sp.pos.z - t.pos.z, sp.pos.x - t.pos.x), dt * 0.25);
-    t.pos.x += Math.cos(t.retning) * t.fart * dt; t.pos.z += Math.sin(t.retning) * t.fart * dt;
-    const bx = Math.floor(t.pos.x), bz = Math.floor(t.pos.z);
-    if (verden.hentet(bx, bz)) t.pos.y += (verden.topY(bx, bz) + 1 - t.pos.y) * Math.min(1, dt * 2);
+    const afst = Math.hypot(sp.pos.x - t.pos.x, sp.pos.z - t.pos.z), bx = Math.floor(t.pos.x), bz = Math.floor(t.pos.z);
+    if (t.fremmed) this.følg(t, dt);                             // en andens tornado: ejerens tablet bestemmer vejen
+    else {
+      if (!t.døende && (t.liv -= dt) <= 0) t.døende = true;
+      // vandrer rundt, holder sig inde i verdenen og kommer tit forbi barnet
+      t.retning += (Math.random() - 0.5) * dt * 1.4;
+      const K = 14;
+      if (t.pos.x < K || t.pos.z < K || t.pos.x > verden.BX - K || t.pos.z > verden.BZ - K) this.drej(t, Math.atan2(verden.BZ / 2 - t.pos.z, verden.BX / 2 - t.pos.x), dt * 1.5);
+      else if (!t.egen && afst > 22 && afst < 75) this.drej(t, Math.atan2(sp.pos.z - t.pos.z, sp.pos.x - t.pos.x), dt * 0.25);
+      t.pos.x += Math.cos(t.retning) * t.fart * dt; t.pos.z += Math.sin(t.retning) * t.fart * dt;
+      if (verden.hentet(bx, bz)) t.pos.y += (verden.topY(bx, bz) + 1 - t.pos.y) * Math.min(1, dt * 2);
+    }
     t.g.position.copy(t.pos);
     this.tegn(t, dt);
     // støv og gnister, der hvirvler op fra jorden
@@ -164,8 +212,8 @@ export class Tornadoer {
       partikel(t.pos.x + Math.cos(v) * r, t.pos.y + 0.2, t.pos.z + Math.sin(v) * r, (gnist ? GNIST : STØV)[Math.floor(Math.random() * 3)],
         -Math.sin(v) * 5 + Math.cos(v) * 1.5, 1 + Math.random() * 2.5, Math.cos(v) * 5 + Math.sin(v) * 1.5, 0.8 + Math.random() * 0.5, gnist ? -0.1 : 0.15, 1.4);
     }
-    // ild, lava eller magma under den tænder den — vand slukker den
-    if ((t.tjekT -= dt) <= 0) {
+    // ild, lava eller magma under den tænder den — vand slukker den (de andres tornadoer klarer ejeren selv)
+    if (!t.fremmed && (t.tjekT -= dt) <= 0) {
       t.tjekT = 0.25;
       let varm = false, våd = false;
       const y0 = Math.floor(t.pos.y);
@@ -178,7 +226,7 @@ export class Tornadoer {
       if (våd && t.mål > 0) this.vand(t, 0.12, t.pos.x, t.pos.y + 0.5, t.pos.z, false);
     }
     // en ildtornado sætter ild i det tørre græs, den kører hen over (alene — sammen styrer serveren ilden)
-    if (!this.s.online && t.ild > 0.6 && t.str > 0.6 && (t.sporT -= dt) <= 0) { t.sporT = 0.3; this.brænd(t); }
+    if (!this.s.online && !t.fremmed && t.ild > 0.6 && t.str > 0.6 && (t.sporT -= dt) <= 0) { t.sporT = 0.3; this.brænd(t); }
     this.fangDyr(t, dt);
   }
   drej(t, mål, k) {
@@ -256,6 +304,7 @@ export class Tornadoer {
   vand(t, mængde, x, y, z, barn = true) {
     const { partikel } = this.s;
     for (let i = 0; i < 4; i++) partikel(x + (Math.random() - 0.5), y, z + (Math.random() - 0.5), DAMP, (Math.random() - 0.5) * 1.5, 1.5 + Math.random(), (Math.random() - 0.5) * 1.5, 1.1, -0.08, 2.4);
+    if (t.fremmed) t.fremmed.vent = 1;                          // en andens tornado: vandet virker her med det samme
     if (t.mål > 0) {
       t.mål = Math.max(0, t.mål - mængde); t.ild = Math.min(t.ild, t.mål + 0.2);
       if (t.mål <= 0) this.slukket(t, barn);
@@ -264,6 +313,7 @@ export class Tornadoer {
   slukket(t, barn) {
     const { sp, partikel } = this.s, H = this.højde(t), afst = Math.hypot(t.pos.x - sp.pos.x, t.pos.z - sp.pos.z);
     t.mål = 0; t.liv = Math.min(t.liv, 12); t.fri = this.tid + 10;
+    if (t.fremmed && barn) { this.s.puf?.(t.fremmed); t.fremmed.ild = 0; t.fremmed.vent = 3; }   // ejeren slukker den også
     for (let i = 0; i < 50; i++) {                               // en stor sky af damp
       const h = Math.random(), v = Math.random() * Math.PI * 2, r = this.radius(t, h) * Math.random();
       partikel(t.pos.x + Math.cos(v) * r, t.pos.y + h * H, t.pos.z + Math.sin(v) * r, DAMP, Math.cos(v) * 2, 1 + Math.random() * 2, Math.sin(v) * 2, 1.6 + Math.random(), -0.06, 3.5);
@@ -276,6 +326,7 @@ export class Tornadoer {
   væk(t, point) {
     if (t.døende) return;
     t.døende = true; this.s.point(point);
+    if (t.fremmed) { this.s.puf?.(t.fremmed); this.fjernede.set(t.fremmed.nøgle, performance.now()); this.glem(t); }   // ejeren fjerner den også
     for (let i = 0; i < 16; i++) this.s.partikel(t.pos.x + (Math.random() - 0.5) * 2, t.pos.y + Math.random() * 3, t.pos.z + (Math.random() - 0.5) * 2, DAMP, (Math.random() - 0.5) * 2, 1 + Math.random(), (Math.random() - 0.5) * 2, 1.2, -0.06, 2.6);
     this.s.lyd.slynget();
   }
@@ -381,6 +432,10 @@ export class Tornadoer {
   tændVed(stråle) {
     const t = this.ramt(stråle);
     if (!t) return false;
+    if (t.mål < 1 && t.fremmed) {                                 // en andens tornado: ejeren tænder den (kræver ny server)
+      if (!this.s.puf?.(t.fremmed, "tænd")) return true;
+      t.fremmed.ild = 1; t.fremmed.vent = 3;
+    }
     if (t.mål < 1) this.tænd(t);
     return true;
   }
@@ -390,7 +445,7 @@ export class Tornadoer {
     const l = Math.hypot(x - sp.pos.x, z - sp.pos.z);
     if (l < 3) { const fx = -Math.sin(sp.yaw), fz = -Math.cos(sp.yaw); x = sp.pos.x + fx * 4; z = sp.pos.z + fz * 4; }   // ikke lige oven i sig selv
     x = Math.max(3, Math.min(verden.BX - 3, x)); z = Math.max(3, Math.min(verden.BZ - 3, z));
-    const levende = this.liste.filter(t => !t.døende);
+    const levende = this.liste.filter(t => !t.døende && !t.fremmed);
     if (levende.length >= MAKS) (levende.find(t => t.egen) || levende[0]).døende = true;   // den ældste forsvinder
     const under = verden.hent(Math.floor(x), verden.topY(Math.floor(x), Math.floor(z)), Math.floor(z));
     const t = this.ny(x, z, { ild: under === ID.Magma || verden.væske[under] === "lava", egen: true });
@@ -400,11 +455,12 @@ export class Tornadoer {
   }
 
   // ---------- Ildtornadoerne: der kommer hele tiden nye tornadoer (højst tre ad gangen, mindst én med ild) ----------
+  // Sammen tæller de andres tornadoer tæt ved også med, så der ikke kommer tre ekstra for hver spiller
   nyeAfSigSelv(dt) {
     const { sp, verden } = this.s;
     if (!this.s.natur || (this.spawnT -= dt) > 0) return;
     this.spawnT = 5;
-    const naturlige = this.liste.filter(t => !t.egen && !t.døende);
+    const naturlige = this.liste.filter(t => !t.egen && !t.døende && (!t.fremmed || Math.hypot(t.pos.x - sp.pos.x, t.pos.z - sp.pos.z) < 90));
     if (naturlige.length >= 3) return;
     const ild = !naturlige.some(t => t.mål > 0) || Math.random() < 0.5;
     for (let f = 0; f < 12; f++) {

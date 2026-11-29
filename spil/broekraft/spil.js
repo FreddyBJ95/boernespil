@@ -13,7 +13,7 @@ import { BLOKKE, ID, lavAtlas, KATEGORIER, kategoriAf } from "./blokke.js";
 import { Verden, BX, BY, BZ, HAV, rng, lavStøj } from "./verden.js";
 import { NyVerden, lavNytAtlas, lavSkyStøj, lavFælles, lavMaterialer, animerMaterialer, sætTid, lavHimmel, lavSkyer, lavHav as nytHav } from "./grafik.js";
 import { lavLand, MIDT, STØRRELSE as LANDSTØRRELSE, ÅRSTIDSDYR, HJEMSTED, BANER, BANELÆNGDE, STATION_HVER } from "./uendelig.js";
-import { DagNat } from "./dagnat.js";
+import { DagNat, DØGNTILSTANDE } from "./dagnat.js";
 import { Kort } from "./kort.js";
 import { FællesTing } from "./faelles.js";
 import { Tog, Ballon, vælg } from "./tog.js";
@@ -139,10 +139,7 @@ scene.add(himmel);
 
 const følgerKamera = [];                                         // ting på himlen der flytter med kameraet
 function påHimlen(mesh, retning, afstand) { mesh.userData.retning = retning.normalize(); mesh.userData.afstand = afstand; følgerKamera.push(mesh); scene.add(mesh); }
-if (cfg.sol && !NY) {                                          // (den nye himmel tegner selv solen)
-  const str = cfg.solStr || 36;
-  påHimlen(new THREE.Mesh(new THREE.PlaneGeometry(str, str), new THREE.MeshBasicMaterial({ color: cfg.sol, fog: false })), new THREE.Vector3(0.4, 0.55, -0.7), 250);
-}
+// (solen tegnes af dagnat.js, så den kan gå over himlen — den nye himmel tegner selv solskiven)
 if (cfg.jordklode) {                                           // Jorden set fra månen — i pixels, selvfølgelig
   const c = document.createElement("canvas"); c.width = c.height = 16;
   const g = c.getContext("2d");
@@ -393,11 +390,20 @@ if (UENDELIG && !ONLINE) {
   verden.bygOmkring(gemt.spiller?.[0] ?? VX / 2, gemt.spiller?.[2] ?? VZ / 2);   // tæt på først, resten lidt efter lidt
 }
 
-// ---------- Dag, nat og vejr (kun Den uendelige verden — dagnat.js) ----------
-const dagNat = UENDELIG ? new DagNat({
+// ---------- Dag, aften og nat i alle verdener — og vejret i Den uendelige verden (dagnat.js) ----------
+// Døgnet står på ☀️ dag (verdenens egen himmel), 🌇 aften eller 🌙 nat — eller 🔄 går rundt. Det huskes for hver verden.
+// Sammen følger døgnet et fælles ur: serverens, når den kan (velkommen.nu), ellers tablettens eget ur, så alle har samme tid.
+const DØGNNAVN = { dag: "☀️ Døgn: Dag", aften: "🌇 Døgn: Aften", nat: "🌙 Døgn: Nat", cyklus: "🔄 Døgn: Går rundt" };
+const DØGNBESKED = { dag: "☀️ Nu er det dag", aften: "🌇 Nu er det aften", nat: "🌙 Nu er det nat — tænd lamperne!", cyklus: "🔄 Nu går døgnet rundt" };
+let urForskel = 0;                                               // serverens ur minus tablettens (millisekunder)
+const dagNat = new DagNat({
   scene, kamera, himmel, horisont: HORISONT, dæmpMat: NY ? [] : [blokMat, animMat.vand], lys: [halvlys, sollys], skyMat: skyer[0]?.material, U: nyU,
-  årstid: () => land.årstid(Math.floor(sp.pos.x), Math.floor(sp.pos.z)), lyd: { regn: Lyd.regn, torden: Lyd.torden }, tid: gemt.dagTid,
-}) : null;
+  årstid: () => (UENDELIG ? land.årstid(Math.floor(sp.pos.x), Math.floor(sp.pos.z)) : "sommer"), lyd: { regn: Lyd.regn, torden: Lyd.torden },
+  tid: gemt.dagTid, tilstand: DØGNTILSTANDE.includes(gemt.døgn) ? gemt.døgn : UENDELIG ? "cyklus" : "dag",
+  ur: ONLINE ? () => Date.now() + urForskel : null, vejr: UENDELIG,
+  solVises: !!cfg.sol || UENDELIG, solFarve: cfg.sol || null, solStr: cfg.solStr, solRetning: NY ? nyU.uSol.value : new THREE.Vector3(0.4, 0.55, -0.7),
+  egenHimmel: (!cfg.sol && !UENDELIG) || cfg.stemning === "rum", ildfluer: cfg.stemning !== "rum" && !cfg.lavahav,
+});
 
 // ---------- Vand og lava flyder, ild breder sig (alene: her på tabletten — sammen: på serveren) ----------
 const sim = ONLINE ? null : new Simulering({
@@ -432,11 +438,11 @@ document.body.classList.toggle("flyver", sp.flyver);
 function gem() {
   try {
     if (ONLINE) {                                  // verdenen gemmes på computeren — her kun hotbaren
-      localStorage.setItem(GEM, JSON.stringify({ frø: gemt.frø, hotbar: gemt.hotbar, valgt: gemt.valgt, musik: gemt.musik, tnt: true, væske: true }));
+      localStorage.setItem(GEM, JSON.stringify({ frø: gemt.frø, hotbar: gemt.hotbar, valgt: gemt.valgt, musik: gemt.musik, døgn: gemt.døgn, tnt: true, væske: true }));
       return;
     }
     gemt.ændringer = Object.fromEntries(verden.ændringer);
-    if (dagNat) gemt.dagTid = dagNat.tid;
+    gemt.dagTid = dagNat.tid;
     if (tog) gemt.tog = tog.tilstand;
     if (ballon) gemt.ballon = ballon.tilstand;
     gemt.spiller = [sp.pos.x, sp.pos.y, sp.pos.z, sp.yaw, sp.pitch, sp.flyver ? 1 : 0];
@@ -465,14 +471,27 @@ function dyrHer(x, z, i) {
   return dyrDef(liste[i % liste.length]);
 }
 const iVandet = (x, z) => UENDELIG && !!verden.væske[verden.hent(x, verden.topY(x, z) + 1, z)];
-function lavStartDyr(cx, cz) {                  // dyrene bor lokalt på hver tablet
-  const R = rng(gemt.frø + 99);
+// Sammen deles de vilde dyr også: min tablet styrer dem, jeg har lavet, og de andre ser dem (faelles.js).
+// Højst otte pr. spiller (der er plads til 16 fælles ting), og de andres dyr tæt ved tæller med, så der ikke kommer dobbelt så mange.
+const VILDMAKS = ONLINE ? Math.min(cfg.antal, 8) : cfg.antal;
+const vildtHer = id => cfg.dyr.includes(id);
+function vildtDyr(def, x, y, z) {
+  const d = nytDyr(def, x, y, z);
+  d.vild = true; del(d);
+  return d;
+}
+function antalVilde() {                         // vilde dyr her: mine og (sammen) de andres tæt ved
+  return dyr.filter(d => vildtHer(d.def.id) && !d.kæledyr).length + (ONLINE ? fælles.dyrNær(sp.pos, 48, vildtHer) : 0);
+}
+const mineVilde = () => dyr.filter(d => d.vild && vildtHer(d.def.id)).length;
+function lavStartDyr(cx, cz, R = rng(gemt.frø + 99)) {
   for (let i = 0; i < cfg.antal; i++) {
+    if (antalVilde() >= cfg.antal || mineVilde() >= VILDMAKS) return;
     const x = Math.floor(cx + (R() - 0.5) * 26), z = Math.floor(cz + (R() - 0.5) * 26);
     if (!verden.hentet(x, z) || !verden.inde(x, 0, z) || iVandet(x, z)) continue;
     const def = dyrHer(x, z, i);
     if (def.evne === "jæger") continue;                            // turbo-dinoerne kommer først senere — og langt væk
-    nytDyr(def, x + 0.5, verden.topY(x, z) + 1, z + 0.5);
+    vildtDyr(def, x + 0.5, verden.topY(x, z) + 1, z + 0.5);
   }
 }
 if (!ONLINE) lavStartDyr(UENDELIG ? sp.pos.x : VX / 2, UENDELIG ? sp.pos.z : VZ / 2);
@@ -483,16 +502,16 @@ function genfød(dt) {                                            // nye zombier
   if (UENDELIG) for (const d of [...dyr]) {                       // dyr langt væk går hjem (landet der bliver glemt)
     if (Math.hypot(d.pos.x - sp.pos.x, d.pos.z - sp.pos.z) > 120 && !d.holdt && !d.kæledyr) { d.fjern(); dyr.splice(dyr.indexOf(d), 1); }
   }
-  if (dagNat) {                                                    // om natten kommer zombierne — ved solopgang bliver de til konfetti
+  if (UENDELIG) {                                                  // om natten kommer zombierne — ved solopgang bliver de til konfetti
     const zombier = dyr.filter(d => d.def.id === "zombie");
     if (dagNat.dag) zombier.slice(0, 2).forEach(z => puf(z));
-    else if (dagNat.nat && zombier.length < 5) {
+    else if (dagNat.nat && zombier.length + (ONLINE ? fælles.dyrNær(sp.pos, 48, id => id === "zombie") : 0) < 5) {
       const a = Math.random() * Math.PI * 2, r = 18 + Math.random() * 16;
       const x = Math.floor(sp.pos.x + Math.cos(a) * r), z = Math.floor(sp.pos.z + Math.sin(a) * r);
-      if (verden.hentet(x, z) && !iVandet(x, z)) nytDyr(dyrDef("zombie"), x + 0.5, verden.topY(x, z) + 1, z + 0.5);
+      if (verden.hentet(x, z) && !iVandet(x, z)) vildtDyr(dyrDef("zombie"), x + 0.5, verden.topY(x, z) + 1, z + 0.5);
     }
   }
-  if (dyr.filter(d => cfg.dyr.includes(d.def.id) && !d.kæledyr).length >= cfg.antal) return;
+  if (antalVilde() >= cfg.antal || mineVilde() >= VILDMAKS) return;
   const nær = ONLINE || UENDELIG;                                  // store verdener: nye dyr dukker op omkring en
   for (let f = 0; f < 12; f++) {
     const x = nær ? Math.floor(sp.pos.x + (Math.random() - 0.5) * 50) : 2 + Math.floor(Math.random() * (verden.BX - 4));
@@ -501,7 +520,7 @@ function genfød(dt) {                                            // nye zombier
     let def = dyrHer(x, z, Math.floor(Math.random() * 100));
     if (def.evne === "jæger" && dyr.filter(d => d.def.evne === "jæger").length >= 3) def = dyrDef(cfg.dyr[0]);   // højst tre dinoer ad gangen
     if (Math.hypot(x - sp.pos.x, z - sp.pos.z) < (def.evne === "jæger" ? 30 : 10) || !verden.inde(x, 0, z) || !verden.hentet(x, z)) continue;
-    nytDyr(def, x + 0.5, verden.topY(x, z) + 1, z + 0.5);
+    vildtDyr(def, x + 0.5, verden.topY(x, z) + 1, z + 0.5);
     return;
   }
 }
@@ -875,15 +894,11 @@ function opdaterKraterGlød(dt) {
 }
 // Himlen gløder orange efter et brag og falmer langsomt tilbage
 let himmelGlød = 0, glødVist = false;
-const GLØDFARVE = new THREE.Color("#ffb070"), HVID = new THREE.Color("#ffffff"), TÅGEFARVE = scene.fog.color.clone();
-const NY_HIMMEL = NY ? [nyU.uHimmelTop.value.clone(), nyU.uHorisont.value.clone()] : null;   // den nye himmels farver
 function opdaterHimmelGlød(dt) {
   if (himmelGlød <= 0 && !glødVist) return;
   himmelGlød = Math.max(0, himmelGlød - dt * 0.12);
   const k = Math.min(1, himmelGlød);
-  if (NY) { if (!dagNat) { nyU.uHimmelTop.value.copy(NY_HIMMEL[0]).lerp(GLØDFARVE, k * 0.5); nyU.uHorisont.value.copy(NY_HIMMEL[1]).lerp(GLØDFARVE, k * 0.65); } }
-  else himmel.material.color.copy(HVID).lerp(GLØDFARVE, k * 0.65).multiplyScalar(1 + k * 0.35);
-  scene.fog.color.copy(TÅGEFARVE).lerp(GLØDFARVE, k * 0.35);
+  dagNat.bragGlød = k;                                            // dagnat.js farver himlen og tågen hvert billede
   glødVist = k > 0;
 }
 // Damp fra atomkraftværkets køletårne (cfg.atomtårne) og røg fra fabriksskorstene (cfg.skorstene)
@@ -1535,7 +1550,7 @@ function sætBil(slags, hit) {
 function rid(d) {
   eventyr?.hændelse("rid:" + d.def.id);
   const kv = skyd.nyRidedyr(d.def, d.pos.x, d.pos.y, d.pos.z, d.yaw);
-  kv.netNr = d.netNr;                                              // (et delt dyr er det samme, når man stiger af)
+  kv.netNr = d.netNr; kv.vild = d.vild;                            // (et delt dyr er det samme, når man stiger af)
   d.fjern(); dyr.splice(dyr.indexOf(d), 1);
   skyd.stigInd(kv); Lyd.dyrLyd(d.def.lyd);
   besked(`🐾 Du rider på ${d.def.navn}! ${mus ? "Styr med WASD · shift = stig af" : "Styr med joysticket"} · ${kv.vinger ? "hold ⬆ = flyv" : "⬆ = hop"}`, 4000);
@@ -1543,7 +1558,7 @@ function rid(d) {
 function stegAf(kv) {
   skyd.egne.splice(skyd.egne.indexOf(kv), 1); kv.fjern();
   const d = nytDyr(kv.dyrDef, kv.pos.x, kv.pos.y + 0.05, kv.pos.z);
-  d.yaw = d.målYaw = kv.yaw; d.klapTid = 0.5; d.netNr = kv.netNr;
+  d.yaw = d.målYaw = kv.yaw; d.klapTid = 0.5; d.netNr = kv.netNr; d.vild = kv.vild;
   eventyr?.stegAf(d);                                             // var det ens kæledyr? Så følger det med igen
 }
 // ---------- Fælles ting online (faelles.js og server/ting.js) ----------
@@ -1571,14 +1586,19 @@ const fælles = ONLINE ? new FællesTing({
     skyd.nyBil(t.slags, t.x, t.y, t.z, t.yaw).nøgle = t.nøgle;
   },
 }) : null;
-// Send mine fælles ting højst fem gange i sekundet — og kun når noget har flyttet sig (ellers hvert andet sekund)
+// Send mine fælles ting højst fem gange i sekundet — og kun når noget har flyttet sig (ellers hvert andet sekund).
+// Der er plads til 16: først tornadoerne og bilerne, så dyrene fra æg og til sidst de vilde dyr.
+// (En tornado sendes som et "dyr" med id "tornado" eller "ildtornado", så serveren ikke skal kende den.)
 function sendTing(dt) {
   if ((tingT -= dt) > 0) return;
   tingT = 0.2;
-  const r = v => Math.round(v * 100) / 100, liste = [];
-  for (const d of dyr) if (d.netNr != null && liste.length < 16) liste.push({ n: d.netNr, s: "dyr", id: d.def.id, x: r(d.pos.x), y: r(d.pos.y), z: r(d.pos.z), yaw: r(d.yaw) });
-  for (const b of skyd.egne) if (b.bil && b.delt && liste.length < 16) {
+  const r = v => Math.round(v * 100) / 100, liste = [], plads = () => liste.length < 16;
+  for (const t of tornado.mine()) if (plads()) liste.push({ n: t.netNr, s: "dyr", id: t.mål > 0.5 ? "ildtornado" : "tornado", x: r(t.pos.x), y: r(t.pos.y), z: r(t.pos.z), yaw: r(t.retning) });
+  for (const b of skyd.egne) if (b.bil && b.delt && plads()) {
     liste.push({ n: b.netNr, s: "bil", id: b.slags, x: r(b.pos.x), y: r(b.pos.y), z: r(b.pos.z), yaw: r(b.yaw), k: b.nøgle, ...(b.sirene ? { lys: true } : {}) });
+  }
+  for (const vild of [false, true]) for (const d of dyr) if (d.netNr != null && !d.vild === !vild && plads()) {
+    liste.push({ n: d.netNr, s: "dyr", id: d.def.id, x: r(d.pos.x), y: r(d.pos.y), z: r(d.pos.z), yaw: r(d.yaw) });
   }
   const tekst = JSON.stringify(liste);
   if (tekst === sidsteTing && (stilleT += 0.2) < 2) return;
@@ -1618,6 +1638,13 @@ const tornado = new Tornadoer({
   sæt: (x, y, z, id) => { verden.sæt(x, y, z, id); gemSnart(); }, point: n => nyePoint(n),
   fest: p => { const s = tilSkærm(p); E.konfetti(s.x, s.y, { antal: 50 }); },
   slør: (til, ild) => tornadoSlør(til, ild), stopFlyv: () => skiftFlyv(), kører: () => !!skyd.kører,
+  del: t => del(t),
+  puf: (f, gør) => {                                              // sammen: fortæl ejeren, at jeg slukkede (eller tændte) hans tornado
+    if (!net?.klar) return false;
+    if (!gør) { net.puf(f.fra, f.n); return true; }
+    if (!nyServer) return false;                                  // at tænde en andens tornado kræver en ny server (se overdragelsen)
+    net.send({ t: "puf", til: f.fra, n: f.n, gør }); return true;
+  },
 });
 
 // Point på Skydebanen: ⭐ oppe i midten — og en lille fest for hver 25
@@ -2250,12 +2277,33 @@ $("musikKnap").addEventListener("click", () => {
   skriv("broekraft-musikstil", musikStil); gemt.musik = musikStil !== "fra"; gemSnart();
   Lyd.klar(); Lyd.sætMusikStil(musikStil); Lyd.klik();
   $("musikKnap").textContent = musikTekst();
+});
+// Døgnet: tryk for at skifte mellem dag, aften, nat og et døgn, der går rundt. Sammen gælder det for alle i verdenen
+// (serveren husker det og fortæller de andre — kan den ikke det endnu, gælder det kun her på tabletten).
+function sætDøgn(t, { fra = null, stille = false } = {}) {
+  if (!DØGNTILSTANDE.includes(t)) return;
+  const nyt = t !== dagNat.tilstand;
+  gemt.døgn = t; dagNat.sætTilstand(t); gemSnart();
+  $("doegnKnap").textContent = DØGNNAVN[t];
+  if (nyt && !stille) besked(fra != null && andre.has(fra) ? `${figurIkon(andre.get(fra).figur)} ${DØGNBESKED[t]}` : DØGNBESKED[t], 2500);
+}
+$("doegnKnap").textContent = DØGNNAVN[dagNat.tilstand];
+let døgnSendT = 0;
+$("doegnKnap").addEventListener("click", () => {
+  const t = DØGNTILSTANDE[(DØGNTILSTANDE.indexOf(dagNat.tilstand) + 1) % DØGNTILSTANDE.length];
+  Lyd.klik(); sætDøgn(t, { stille: true });
+  if (!ONLINE) return;
+  clearTimeout(døgnSendT);                                        // sammen: send først, når barnet er færdig med at trykke
+  døgnSendT = setTimeout(() => {
+    const t = dagNat.tilstand;
+    if (net) net.døgn ? net.døgn(t) : net.send({ t: "døgn", tilstand: t });   // en ældre server ignorerer beskeden
+  }, 700);
+});
 // Ny eller gammel grafik (den gamle bruger mindre kraft — og er den eneste, en meget gammel iPad kan)
 $("grafikKnap").textContent = renderer.capabilities.isWebGL2 ? `🎨 Grafik: ${NY ? "Ny" : "Gammel"}` : "🎨 Grafik: Gammel";
 $("grafikKnap").disabled = !renderer.capabilities.isWebGL2;
 $("grafikKnap").addEventListener("click", () => {
   Lyd.klik(); skriv("broekraft-grafik", NY ? "gammel" : "ny"); gem(); location.reload();
-});
 });
 $("musikKnap").textContent = musikTekst();
 $("kortKnap").addEventListener("click", () => { Lyd.klar(); Lyd.klik(); kort?.vis(); });   // Den uendelige verden: kortet
@@ -2488,7 +2536,7 @@ function tegnFrame(nu) {
   const underVand = iGang && verden.væske[øje] === "vand";
   if (underVand !== document.body.classList.contains("under-vand")) document.body.classList.toggle("under-vand", underVand);
   himmel.position.copy(kamera.position);
-  dagNat?.opdater(dt, tid);
+  dagNat.opdater(dt, tid);
   if (stjerner) stjerner.position.copy(kamera.position);
   opdaterSne(dt, tid); opdaterNordlys(tid); opdaterLysstråler(tid);
   for (const m of følgerKamera) { m.position.copy(kamera.position).addScaledVector(m.userData.retning, m.userData.afstand); m.lookAt(kamera.position); }
@@ -2544,7 +2592,7 @@ try { autoStart = (!ONLINE || portalKom) && sessionStorage.getItem("broekraft-st
 if (portalKom && !ONLINE) ankomVedPortal();
 if (autoStart) setTimeout(startSpil, 0);                          // når hele filen er læst (så forbindelsen til serveren er klar)
 // ---------- Spil sammen: forbindelsen til familiens Broekraft Server ----------
-let net = null, minId = null, førsteVelkommen = true, dyrLavet = false, sidsteBum = null;
+let net = null, minId = null, førsteVelkommen = true, dyrLavet = false, sidsteBum = null, nyServer = false;
 let minFigur = læs("broekraft-figur", "gris");
 if (!FIGURER.some(f => f.id === minFigur)) minFigur = "gris";
 const andre = new Map();                                          // id → Figur
@@ -2605,6 +2653,8 @@ async function forbindOnline() {
     const f = andre.get(e.detail.id);
     if (f) { besked(`${figurIkon(f.figur)} er gået 👋`); f.fjern(); andre.delete(e.detail.id); opdaterStatus(); }
     fælles.fjernSpiller(e.detail.id);                                // hans dyr forsvinder; byens biler bliver stående
+    tornado.fjernSpiller(e.detail.id);                               // og hans tornadoer snurrer væk
+    if (!cfg.genfød && dyrLavet) setTimeout(() => lavStartDyr(sp.pos.x, sp.pos.z, Math.random), 1500);   // nye dyr i stedet for hans
   });
   net.addEventListener("pos", e => {
     for (const p of e.detail.liste) if (p.id !== minId) { const f = andre.get(p.id) || nyFigur(p); f.sæt(p.x, p.y, p.z, p.yaw); f.sætRid(p.rid); }
@@ -2613,8 +2663,21 @@ async function forbindOnline() {
   net.addEventListener("emoji", e => visEmoji(e.detail.id, e.detail.e));
   net.addEventListener("fyrværkeri", e => fyr.raket(e.detail.x, e.detail.y, e.detail.z, e.detail));
   net.addEventListener("effekt", e => fremmedEffekt(e.detail));
-  net.addEventListener("ting", e => { if (e.detail.fra !== minId) fælles.modtag(e.detail.fra, e.detail.liste); });
-  net.addEventListener("puf", e => { const d = dyr.find(d => d.netNr === e.detail.n); if (d) puf(d); });   // en anden trykkede på mit dyr
+  net.addEventListener("ting", e => {                               // de andres ting: tornadoerne til tornado.js, resten til faelles.js
+    const { fra, liste } = e.detail;
+    if (fra === minId || !Array.isArray(liste)) return;
+    const erTornado = t => t.s === "dyr" && (t.id === "tornado" || t.id === "ildtornado");
+    tornado.modtag(fra, liste.filter(erTornado));
+    fælles.modtag(fra, liste.filter(t => !erTornado(t)));
+  });
+  net.addEventListener("døgn", e => {                               // en har skiftet døgnet — det gælder for alle
+    if (Number.isFinite(e.detail.nu)) urForskel = e.detail.nu - Date.now();
+    sætDøgn(e.detail.tilstand, { fra: e.detail.fra, stille: e.detail.fra === minId });
+  });
+  net.addEventListener("puf", e => {                                // en anden trykkede på mit dyr eller slukkede min tornado
+    const d = dyr.find(d => d.netNr === e.detail.n);
+    if (d) puf(d); else tornado.puffet(e.detail.n, e.detail.gør);
+  });
   net.addEventListener("lukket", e => status(e.detail.genforbinder ? "🟡 Forbinder igen…" : "🔴 Afbrudt"));
   net.addEventListener("fejl", e => besked(`⚠️ ${e.detail.besked}`, 3000));
   net.udsyn(UDSYN[udsynNr].r);
@@ -2633,11 +2696,14 @@ async function forbindOnline() {
 // Serveren siger velkommen — også når forbindelsen kommer igen efter et hul
 function velkommen(v) {
   minId = v.dig;
+  nyServer = Number.isFinite(v.nu);                               // en server med døgn (og puf med "gør") — se OVERDRAGELSE-CODEX-DOEGN-OG-SYNK.md
+  if (nyServer) urForskel = v.nu - Date.now();                    // serverens ur (så alle har samme tid på døgnet)
+  if (DØGNTILSTANDE.includes(v.verden?.døgn)) sætDøgn(v.verden.døgn, { stille: true });   // verdenens døgn, som serveren husker
   if (SERVERLAND) brugLandFrø(v.verden?.frø);
   verden.rydAlt();
   for (const f of andre.values()) f.fjern();
   andre.clear();
-  fælles?.ryd(); sidsteTing = "";                                  // serveren sender de andres ting igen
+  fælles?.ryd(); tornado.rydFremmede(); sidsteTing = "";           // serveren sender de andres ting igen
   for (const p of v.spillere) {
     if (p.id !== minId) { nyFigur(p); continue; }
     if (førsteVelkommen) { sp.pos.set(p.x, p.y, p.z); sp.vel.set(0, 0, 0); ventPåJord = false; }
@@ -2812,4 +2878,4 @@ if (ONLINE) {
 if (ONLINE) forberedOnline();
 window.broekraftKlar = true;
 if (location.hostname === "localhost") window.broekraft = { verden, sp, kamera, scene, renderer, nyU, dagNat, eksploder, atomEksplosion };   // til fejlsøgning på computeren
-if (location.search.includes("debug")) window.bk = { sp, kamera, verden, dagNat, land, kort, tog, ballon, smådyr, føljagt, givBlok, eventyr, stenring, stenJagt, guldslot, brugKraft, dyr, tast, cfg, andre, sim, get net() { return net; }, get tale() { return tale; }, get graf() { return graf; }, afspillere, skyd, fyr, tændPortal, visPortalValg, brand, tændSprængstof, atom, tornado, musBrug, nytår, steg: n => { for (let i = 0; i < n; i++) tegnFrame(sidst + 1000 / 60); sidst = performance.now(); } };
+if (location.search.includes("debug")) window.bk = { sp, kamera, verden, dagNat, land, kort, tog, ballon, smådyr, føljagt, givBlok, eventyr, stenring, stenJagt, guldslot, brugKraft, dyr, tast, cfg, andre, sim, get net() { return net; }, get tale() { return tale; }, get graf() { return graf; }, afspillere, skyd, fyr, tændPortal, visPortalValg, brand, tændSprængstof, atom, tornado, fælles, musBrug, nytår, steg: n => { for (let i = 0; i < n; i++) tegnFrame(sidst + 1000 / 60); sidst = performance.now(); } };

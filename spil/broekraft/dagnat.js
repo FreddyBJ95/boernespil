@@ -1,7 +1,9 @@
-// ===== Dag, nat og vejr i Den uendelige verden =====
-// Et døgn varer 8 minutter: lang dag, solnedgang, en kort nat med stjerner og ildfluer, og solopgang.
-// Vejret følger stedet: i vinterlandet sner det altid, andre steder kommer der af og til en regnbyge
-// med lidt stille torden — og bagefter en regnbue.
+// ===== Dag, aften og nat i alle verdener — og vejret i Den uendelige verden =====
+// Døgnet kan stå på ☀️ dag (verdenens egen himmel), 🌇 aften, 🌙 nat — eller 🔄 gå: et døgn varer 8 minutter med
+// lang dag, solnedgang, en kort nat med stjerner og ildfluer, og solopgang. Skifter man, spoler døgnet hurtigt frem.
+// Spiller man sammen, følger døgnet et fælles ur (serverens, ellers tablettens), så alle har samme tid.
+// Vejret (kun i Den uendelige verden) følger stedet: i vinterlandet sner det altid, andre steder kommer der af og
+// til en regnbyge med lidt stille torden — og bagefter en regnbue.
 // Om natten bliver himlen, tågen og blokkene mørkere; lamper og krystaller lyser stadig (verden.js: laget "lys").
 // Med den nye grafik (grafik.js) styres shadernes lys og himmel i stedet (s.U): solen og himlens lys bliver blå
 // om natten og varme ved solnedgang, og fakler og lamper lyser op omkring sig.
@@ -11,6 +13,10 @@ import * as THREE from "./three.js";
 const DØGN = 480;                                    // sekunder pr. døgn
 // Døgnets faser (0–1): dag, solnedgang, nat, solopgang
 const SOLNED = 0.62, NAT = 0.7, SOLOP = 0.92;
+// De faste tider: middag (solen står højest), solnedgang og midnat (månen står højt)
+export const DØGNTILSTANDE = ["dag", "aften", "nat", "cyklus"];
+const FAST = { dag: 0.34, aften: 0.65, nat: 0.81 };
+const SPOL = 0.22;                                   // så hurtigt spoler døgnet frem ved et skift (døgn pr. sekund)
 const glat = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 const F = {
@@ -21,6 +27,7 @@ const F = {
 };
 // Den nye grafik: solens og himlens lys, himlen foroven og i horisonten og gløden om solen — dag, solnedgang og nat
 const C = h => new THREE.Color(h);
+const BRAGGLØD = C("#ffb070");
 const NY = {
   dag: { sol: new THREE.Color(1.05, 1, 0.92), himmel: new THREE.Color(0.96, 1, 1.06), top: C("#4a9df5"), horisont: C("#d6ecff"), glød: C("#fff6b0").multiplyScalar(0.9) },
   sol: { sol: new THREE.Color(1.3, 0.78, 0.5), himmel: new THREE.Color(0.62, 0.55, 0.74), top: C("#34488f"), horisont: C("#ffa266"), glød: C("#ff7a3a") },
@@ -49,20 +56,57 @@ function prik(farve = "255,255,255") {
 
 export class DagNat {
   // s: { scene, kamera, himmel, horisont (Color), blokMat, dæmpMat: [materialer, der bliver mørke], lys: [HemisphereLight, DirectionalLight],
-  //      skyMat, årstid: () => "vinter" | …, lyd: { regn(styrke), torden() }, tid: 0–1 (hvor i døgnet man starter) }
+  //      skyMat, årstid: () => "vinter" | …, lyd: { regn(styrke), torden() }, tid: 0–1 (hvor i døgnet man starter),
+  //      tilstand: "dag" | "aften" | "nat" | "cyklus", ur: () => ms (et fælles ur, når man spiller sammen — ellers null),
+  //      vejr: regn og sne (kun Den uendelige verden), solVises: om verdenen har en sol, solFarve/solStr: solens farve og størrelse,
+  //      solRetning: hvor solen står ved middag, egenHimmel: verdenen har sin egen himmel (fx Underverdenen og rummet),
+  //      som bare bliver mørkere om natten i stedet for at blive nattehimmelblå, ildfluer: om der er ildfluer om natten }
   constructor(s) {
     this.s = s;
-    this.tid = Number.isFinite(s.tid) ? s.tid : 0.12;
-    this.lysniveau = 1; this.solglød = 0;
-    this.grundLys = s.lys.map(l => l.intensity);
+    this.tilstand = DØGNTILSTANDE.includes(s.tilstand) ? s.tilstand : "cyklus";
+    this.ur = s.ur || null;
+    const mål = this.målTid();
+    this.tid = mål ?? (Number.isFinite(s.tid) ? s.tid : 0.12);
+    this.lysniveau = 1; this.solglød = 0; this.bragGlød = 0; this.holdT = 0;
+    this.grundLys = s.lys.map(l => l.intensity); this.grundFarve = s.lys.map(l => l.color.clone());
+    this.grundJord = s.lys[0]?.groundColor?.clone();
     this.dæmpFarver = s.dæmpMat.map(m => m.color.clone());
     this.skyFarve = s.skyMat?.uniforms?.uFarve?.value.clone();
-    this.sol = himmelFirkant("#fff6b0", 36); this.måne = himmelFirkant("#eef2ff", 22, true);
+    this.sol = himmelFirkant(s.solFarve || "#fff6b0", s.solStr || 36); this.måne = himmelFirkant("#eef2ff", 22, true);
     s.scene.add(this.sol, this.måne);
-    if (s.U) { NY.dag.top.copy(s.U.uHimmelTop.value); NY.dag.horisont.copy(s.U.uHorisont.value); }   // dagens himmel er verdenens egen
-    this.lavStjerner(); this.lavIldfluer(); this.lavNedbør(); this.lavRegnbue();
+    // Solens vej over himlen: fra horisonten, gennem middagsstedet (hvor verdenens sol står) og ned i den modsatte side
+    this.middag = (s.solRetning || new THREE.Vector3(0.5, 0.75, -0.45)).clone().normalize();
+    const h = new THREE.Vector3(this.middag.x, 0, this.middag.z).normalize();
+    this.horisontVej = new THREE.Vector3(h.z, 0, -h.x);
+    if (s.U) this.P = this.lavFarver(s.U);
+    this.lavStjerner(); this.lavIldfluer();
+    if (s.vejr !== false) { this.lavNedbør(); this.lavRegnbue(); }
     this.regnTid = 0; this.næsteByge = 90 + Math.random() * 120; this.regnStyrke = 0; this.sneStyrke = 0;
     this.tordenTid = 0; this.glimt = 0; this.regnbueTid = 0;
+  }
+
+  // Den nye grafiks farver om dagen (verdenens egne), ved solnedgang og om natten
+  lavFarver(U) {
+    const dag = {
+      sol: U.uSolLys.value.clone(), himmel: U.uHimmelLys.value.clone(), top: U.uHimmelTop.value.clone(), horisont: U.uHorisont.value.clone(),
+      glød: this.s.solFarve ? U.uGloed.value.clone() : NY.dag.glød.clone(), solFarve: U.uSolFarve.value.clone(),
+    };
+    if (!this.s.egenHimmel) return {
+      dag, sol: { ...NY.sol, solFarve: C("#ffb46a").multiplyScalar(1.4) }, nat: { ...NY.nat, solFarve: C("#eef2ff").multiplyScalar(1.1) },
+    };
+    const mørk = k => ({                                // verdener med deres egen himmel bliver bare mørkere
+      sol: dag.sol.clone().multiplyScalar(k), himmel: dag.himmel.clone().multiplyScalar(k), top: dag.top.clone().multiplyScalar(0.5 + 0.5 * k),
+      horisont: dag.horisont.clone().multiplyScalar(0.5 + 0.5 * k), glød: dag.glød.clone(), solFarve: dag.solFarve.clone().multiplyScalar(k),
+    });
+    return { dag, sol: mørk(0.7), nat: mørk(0.4) };
+  }
+
+  // Vælg døgnets tilstand. Er det et andet end før, spoler døgnet hurtigt frem dertil (solen går ned, månen kommer op …)
+  sætTilstand(t) { this.tilstand = DØGNTILSTANDE.includes(t) ? t : "dag"; }
+  // Hvor i døgnet skal vi være? (null = døgnet går bare videre her på tabletten)
+  målTid() {
+    if (this.tilstand !== "cyklus") return FAST[this.tilstand];
+    return this.ur ? (this.ur() / 1000 / DØGN) % 1 : null;
   }
 
   get nat() { return this.lysniveau < 0.3; }
@@ -127,8 +171,13 @@ export class DagNat {
   }
 
   opdater(dt, tNu) {
-    const s = this.s, k = s.kamera.position;
-    this.tid = (this.tid + dt / DØGN) % 1;
+    const s = this.s, k = s.kamera.position, mål = this.målTid();
+    if (mål == null) this.tid = (this.tid + dt / DØGN) % 1;
+    else if (this.holdT > 0) this.holdT -= dt;           // en begivenhed holder himlen et øjeblik (fx stenringens finale)
+    else {                                               // spol frem mod målet (altid fremad i døgnet) og følg det så
+      const frem = ((mål - this.tid) % 1 + 1) % 1;
+      this.tid = frem < 0.002 || frem > 0.995 ? mål : (this.tid + Math.min(frem, dt * SPOL)) % 1;
+    }
     this.beregnLys();
     const regn = this.regnStyrke, lys = this.lysniveau * (1 - regn * 0.25), glød = this.solglød * (1 - regn);
 
@@ -145,15 +194,23 @@ export class DagNat {
       if (s.skyMat) s.skyMat.color.copy(blok).lerp(F.regn, regn * 0.6);
     }
     s.scene.fog.color.copy(s.horisont);
-    s.lys.forEach((l, i) => { l.intensity = this.grundLys[i] * (0.3 + 0.7 * lys); });
+    // dyr, figurer og andet med almindelige materialer: med den nye grafik får lyset samme farve som himlen og solen
+    // (blåt måneskin om natten, varmt ved solnedgang) — ellers bliver det bare svagere
+    if (s.U) {
+      s.lys.forEach((l, i) => { l.intensity = this.grundLys[i]; l.color.copy(this.grundFarve[i]).multiply(i ? s.U.uSolLys.value : s.U.uHimmelLys.value); });
+      if (this.grundJord) s.lys[0].groundColor.copy(this.grundJord).multiply(s.U.uHimmelLys.value);
+    }
+    else s.lys.forEach((l, i) => { l.intensity = this.grundLys[i] * (0.3 + 0.7 * lys); });
 
     // sol og måne går over himlen (solen står op i øst og går ned i vest)
     const solVej = new THREE.Vector3();
     const dagDel = this.tid < SOLNED + 0.06 ? Math.min(1, this.tid / (SOLNED + 0.06)) : null;
-    if (dagDel !== null) solVej.set(Math.cos(dagDel * Math.PI), Math.sin(dagDel * Math.PI) * 0.9 + 0.02, -0.35);
-    else solVej.set(0, -1, 0);
+    if (dagDel !== null) {
+      solVej.copy(this.horisontVej).multiplyScalar(Math.cos(dagDel * Math.PI)).addScaledVector(this.middag, Math.sin(dagDel * Math.PI));
+      solVej.y = Math.max(0.02, solVej.y);
+    } else solVej.set(0, -1, 0);
     this.sol.position.copy(k).addScaledVector(solVej.normalize(), 250); this.sol.lookAt(k);
-    this.sol.visible = dagDel !== null && regn < 0.7;
+    this.sol.visible = dagDel !== null && regn < 0.7 && s.solVises !== false;
     if (s.U) {                                           // den nye himmel tegner selv solen og gløden omkring den
       s.U.uSol.value.copy(solVej); s.U.uSolSynlig.value = this.sol.visible ? 1 : 0;
       this.sol.visible = false;
@@ -171,7 +228,7 @@ export class DagNat {
     this.stjerner.visible = this.stjerner.material.opacity > 0.01;
     const vinter = s.årstid() === "vinter";
     const fluer = this.ildfluer.geometry.attributes.position.array;
-    this.ildfluer.material.opacity = vinter ? 0 : Math.max(0, 1 - this.lysniveau * 2) * (1 - regn);
+    this.ildfluer.material.opacity = vinter || s.ildfluer === false ? 0 : Math.max(0, 1 - this.lysniveau * 2) * (1 - regn);
     this.ildfluer.visible = this.ildfluer.material.opacity > 0.01;
     if (this.ildfluer.visible) this.fluer.forEach((f, i) => {
       f.x += Math.sin(tNu * 0.7 + f.f) * dt * 0.6; f.z += Math.cos(tNu * 0.5 + f.f * 1.3) * dt * 0.6;
@@ -180,16 +237,28 @@ export class DagNat {
     });
     this.ildfluer.geometry.attributes.position.needsUpdate = true;
 
-    this.vejr(dt, vinter, k);
+    if (s.vejr !== false) this.vejr(dt, vinter, k);
+    this.visBragGlød();
+  }
+
+  // Himlen gløder orange efter et brag (spil.js sætter bragGlød og lader den falme)
+  visBragGlød() {
+    const k = this.bragGlød, s = this.s;
+    if (!(k > 0)) return;
+    if (s.U) {
+      s.U.uHimmelTop.value.lerp(BRAGGLØD, k * 0.5); s.U.uHorisont.value.lerp(BRAGGLØD, k * 0.65);
+      s.horisont.copy(s.U.uHorisont.value);
+    } else s.himmel.material.color.lerp(BRAGGLØD, k * 0.65).multiplyScalar(1 + k * 0.35);
+    s.scene.fog.color.lerp(BRAGGLØD, k * 0.35);
   }
 
   // Den nye grafik: solens og himlens lys, himlen og gløden blandes efter, hvor i døgnet man er, og om det regner.
   // (Skyggerne fra solen ligger fast — de er regnet ud, da verdenen blev bygget.)
   nytLys(lys, glød, regn) {
-    const U = this.s.U, g = glød * 0.7;
-    const mix = (n, ud) => ud.copy(NY.nat[n]).lerp(NY.dag[n], lys).lerp(NY.sol[n], g);
+    const U = this.s.U, g = glød * 0.7, P = this.P;
+    const mix = (n, ud) => ud.copy(P.nat[n]).lerp(P.dag[n], lys).lerp(P.sol[n], g);
     mix("sol", U.uSolLys.value); mix("himmel", U.uHimmelLys.value);
-    mix("top", U.uHimmelTop.value); mix("horisont", U.uHorisont.value); mix("glød", U.uGloed.value);
+    mix("top", U.uHimmelTop.value); mix("horisont", U.uHorisont.value); mix("glød", U.uGloed.value); mix("solFarve", U.uSolFarve.value);
     U.uSolLys.value.lerp(U.uHimmelLys.value, regn * 0.7);                       // i regnvejr er der ingen skarpe skygger
     U.uHimmelTop.value.lerp(NY.regn, regn * 0.5 * this.lysniveau); U.uHorisont.value.lerp(NY.regn, regn * 0.45 * this.lysniveau);
     if (this.glimt > 0) {
