@@ -440,9 +440,54 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-// Lava: den gløder af sig selv og flyder langsomt. Ovenpå driver mørke flager af størknet lava rundt med
-// gule revner imellem, og ned ad siderne løber den. (Mønstret følger verdenen, så det går i ét fra blok til blok.)
+// Lava: den gløder af sig selv og flyder. Alt tegnes ud fra hvor i verdenen man er (ikke en flise pr. blok), så
+// toppen, siderne og lavafaldene ser ens ud og går i ét fra blok til blok — med pixels i samme størrelse som resten
+// af verdenen (16 pr. blok). Smeltet lava i farver fra mørkerød til næsten hvid, der flyder langsomt hen over toppen
+// og hurtigt ned ad siderne. Ovenpå driver mørke flager af størknet lava med gule revner, og ned ad siderne løber
+// mørke striber.
 const LAVA_V = /* glsl */`
+varying vec3 vVerden;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vVerden = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const LAVA_F = /* glsl */`
+uniform sampler2D uSkyStoej;
+uniform float uTid;
+varying vec3 vVerden;
+${HIMMEL_GLSL}
+float st(vec2 q) { return texture2D(uSkyStoej, q).r; }
+void main() {
+  vec3 n = normalize(cross(dFdx(vVerden), dFdy(vVerden)));
+  float top = smoothstep(0.6, 0.9, abs(n.y));
+  vec3 p = (floor(vVerden * 16.0) + 0.5) / 16.0;                      // pixels som på blokkene
+  float h = p.x * n.z - p.z * n.x;                                     // vandret hen ad en side
+  // varmen: to lag støj — langsomt hen over toppen, hurtigt ned ad siderne (strakt, så det ligner strømme)
+  vec2 a = mix(vec2(h * 0.3, p.y * 0.08 + uTid * 0.34), p.xz * 0.16 + vec2(uTid * 0.012, uTid * 0.009), top);
+  vec2 b = mix(vec2(h * 0.8, p.y * 0.2 + uTid * 0.62), p.xz * 0.43 + vec2(-uTid * 0.02, uTid * 0.014), top);
+  float korn = fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  float varme = st(a) * 0.6 + st(b + 0.37) * 0.4 + (korn - 0.5) * 0.05;
+  vec3 c = mix(vec3(0.6, 0.08, 0.02), vec3(1.0, 0.36, 0.05), smoothstep(0.28, 0.47, varme));
+  c = mix(c, vec3(1.0, 0.7, 0.16), smoothstep(0.5, 0.63, varme));
+  c = mix(c, vec3(1.0, 0.93, 0.6), smoothstep(0.66, 0.77, varme));
+  c *= 0.9 + 0.1 * sin(uTid * 2.1 + vVerden.x * 0.6 + vVerden.z * 0.45);
+  // størknet lava: store flager, der driver rundt ovenpå — og mørke striber, der løber ned ad siderne
+  float s = mix(st(vec2(h * 0.2, p.y * 0.05 + uTid * 0.26) + 0.71),
+                st(p.xz * 0.08 + vec2(uTid * 0.006, uTid * 0.004)) * 0.62 + st(p.zx * 0.19 + vec2(0.5 - uTid * 0.009, 0.3)) * 0.38, top);
+  float g = mix(0.57, 0.49, top);
+  float skorpe = smoothstep(g, g + 0.07, s);
+  float revne = 1.0 - smoothstep(0.0, 0.03, abs(s - g - 0.008));      // gule revner langs kanten af flagerne
+  c = mix(c, vec3(0.05, 0.012, 0.008) * (0.7 + 0.6 * korn) + c * 0.04, skorpe * 0.96);
+  c += vec3(1.0, 0.68, 0.2) * revne * (0.6 + 0.6 * top);
+  gl_FragColor = vec4(taage(c, vVerden), 1.0);
+  #include <colorspace_fragment>
+}`;
+
+// Ild: flammer, der slikker opad. Hver flamme-plade tegnes med pixels (16 pr. blok) ud fra støj, der løber opad,
+// så ilden aldrig ser ens ud to gange: hvidglødende og gul forneden, orange i midten og røde tunger foroven.
+// Hver blok (og hver plade i den) får sit eget mønster, så en skovbrand ikke ser ud som mange ens kopier.
+const ILD_V = /* glsl */`
 varying vec2 vUv;
 varying vec3 vVerden;
 void main() {
@@ -450,28 +495,72 @@ void main() {
   vUv = uv; vVerden = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
-const LAVA_F = /* glsl */`
-uniform sampler2D map, uSkyStoej;
+const ILD_F = /* glsl */`
+uniform sampler2D uSkyStoej;
 uniform float uTid;
 varying vec2 vUv;
 varying vec3 vVerden;
 ${HIMMEL_GLSL}
+float st(vec2 q) { return texture2D(uSkyStoej, q).r; }
 void main() {
+  vec2 c = (floor(vec2(vUv.x, (vUv.y - 0.02) / 0.96) * 16.0) + 0.5) / 16.0;   // pixels: c.x hen ad pladen, c.y op
   vec3 n = normalize(cross(dFdx(vVerden), dFdy(vVerden)));
-  float top = smoothstep(0.6, 0.9, abs(n.y));
-  vec2 flyt = mix(vec2(0.0, uTid * 0.32), vec2(uTid * 0.04, uTid * 0.06), top);   // ned ad siderne, langsomt hen over toppen
-  vec3 t = texture2D(map, vUv + flyt).rgb;
-  float s = texture2D(uSkyStoej, vVerden.xz * 0.08 + vec2(uTid * 0.006, uTid * 0.004)).r * 0.62
-          + texture2D(uSkyStoej, vVerden.zx * 0.19 + vec2(0.5 - uTid * 0.009, 0.3)).r * 0.38;
-  float skorpe = smoothstep(0.49, 0.58, s) * top;                       // mørke flager af størknet lava
-  float revne = (1.0 - smoothstep(0.0, 0.035, abs(s - 0.5))) * top;     // gule revner langs kanten af flagerne
-  float puls = 0.86 + 0.14 * sin(uTid * 2.1 + vVerden.x * 0.6 + vVerden.z * 0.45);
-  vec3 c = t * vec3(1.2, 0.95, 0.8) * puls;
-  c = mix(c, vec3(0.045, 0.01, 0.006) + t * vec3(0.06, 0.02, 0.01), skorpe * 0.96);
-  c += vec3(1.0, 0.72, 0.22) * revne * 1.3;
-  gl_FragColor = vec4(taage(c, vVerden), 1.0);
+  vec2 b = floor(vVerden.xz + 0.001);
+  float plade = abs(dot(vVerden.xz - b - 0.5, n.xz)) * 3.0 + abs(n.x - n.z) * 1.7 + abs(n.x) * 0.9;
+  float fr = fract(sin(dot(b, vec2(12.9898, 78.233))) * 43758.5453) * 7.0 + plade;
+  float s = st(vec2(c.x * 0.5 + fr, c.y * 0.42 - uTid * 1.05)) * 0.62 + st(vec2(c.x * 1.2 + fr * 1.3 + 0.4, c.y * 0.95 - uTid * 2.2)) * 0.38;
+  float midte = 1.0 - abs(c.x - 0.5) * 2.0;
+  float f = midte * 1.2 - c.y * 1.12 + (s - 0.5) * 1.35 + 0.1;        // flammens form: bred forneden, tunger foroven
+  if (f < 0.1) discard;
+  vec3 col = mix(vec3(0.7, 0.1, 0.02), vec3(1.0, 0.4, 0.05), smoothstep(0.1, 0.26, f));
+  col = mix(col, vec3(1.0, 0.74, 0.18), smoothstep(0.32, 0.5, f));
+  col = mix(col, vec3(1.0, 0.95, 0.7), smoothstep(0.62, 0.8, f));
+  gl_FragColor = vec4(taage(col * 1.05, vVerden), 1.0);
   #include <colorspace_fragment>
 }`;
+
+// Røg (roeg.js): bløde skyer, der altid vender mod kameraet. Hver sky har sin egen størrelse, gennemsigtighed,
+// drejning og farve — lyset der, hvor den er (dagslys, lamper og bål), regnet i roeg.js. Kigger man mod solen
+// gennem røgen, lyser den op, fordi lyset spredes i den. Tæt på kameraet bliver den gennemsigtig, så man kan se.
+const RØG_V = /* glsl */`
+attribute vec3 iPos;
+attribute vec4 iData;
+attribute vec4 iLys;
+varying vec2 vUv;
+varying vec4 vData, vLys;
+varying vec3 vVerden;
+void main() {
+  // iData: størrelse, gennemsigtighed, drejning, tilfældigt tal · iLys: lyset på skyen (rgb) og hvor meget sol
+  float c = cos(iData.z), s = sin(iData.z);
+  vec2 d = vec2(position.x * c - position.y * s, position.x * s + position.y * c) * iData.x;
+  vec3 hoejre = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), op = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+  vec3 w = iPos + hoejre * d.x + op * d.y;
+  vUv = uv; vData = iData; vLys = iLys; vVerden = w;
+  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+}`;
+const RØG_F = /* glsl */`
+uniform sampler2D uSkyStoej;
+uniform vec3 uSolFarve;
+uniform float uTid;
+varying vec2 vUv;
+varying vec4 vData, vLys;
+varying vec3 vVerden;
+${HIMMEL_GLSL}
+void main() {
+  vec2 q = (floor(vUv * 12.0) + 0.5) / 12.0 - 0.5;                    // lidt pixels, så røgen passer til klodserne
+  float r = length(q) * 2.0;
+  float n = texture2D(uSkyStoej, q * 0.45 + vec2(vData.w * 5.3, vData.w * 2.9 + uTid * 0.015)).r;
+  vec3 v = vVerden - cameraPosition;
+  float a = (1.0 - smoothstep(0.2 + 0.4 * n, 1.0, r)) * vData.y * smoothstep(0.25, 1.4, length(v));
+  if (a < 0.012) discard;
+  float spred = pow(max(dot(normalize(v), uSol), 0.0), 6.0) * uSolSynlig * vLys.a;   // modlys: solen skinner igennem
+  vec3 c = vLys.rgb * (0.8 + 0.32 * n - 0.14 * r) + uSolFarve * spred * 0.45;
+  gl_FragColor = vec4(taage(c, vVerden), a);
+  #include <colorspace_fragment>
+}`;
+export function lavRøgMat(U) {
+  return new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: RØG_V, fragmentShader: RØG_F, transparent: true, depthWrite: false });
+}
 
 const HIMMEL_V = /* glsl */`
 varying vec3 vRetning;
@@ -564,8 +653,8 @@ export function lavMaterialer(nyAtlas, anim, cfg, U) {
     plante: blok({ ATLAS: "", SVAJ: "" }, nyAtlas.tekstur, { side: THREE.DoubleSide }),
     lys: blok({ ATLAS: "", GLOED: "" }, nyAtlas.tekstur),
     glas: blok({ ATLAS: "", GLAS: "", ALFA: "0.02" }, nyAtlas.tekstur, { transparent: true, depthWrite: false }),
-    lava: new THREE.ShaderMaterial({ uniforms: { ...U, map: { value: anim.lava } }, vertexShader: LAVA_V, fragmentShader: LAVA_F }),
-    ild: blok({ GLOED: "", ALFA: "0.4" }, anim.ild, { side: THREE.DoubleSide }),
+    lava: new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: LAVA_V, fragmentShader: LAVA_F }),
+    ild: new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: ILD_V, fragmentShader: ILD_F, side: THREE.DoubleSide }),
     portal: blok({ GLOED: "", ALFA: "0.01" }, anim.portal, { side: THREE.DoubleSide, transparent: true, depthWrite: false }),
     vand: new THREE.ShaderMaterial({
       uniforms: { ...U, map: { value: choko ? anim.chokolade : anim.vand },
@@ -575,13 +664,11 @@ export function lavMaterialer(nyAtlas, anim, cfg, U) {
     }),
   };
   for (const m of Object.values(M)) m.defaultAttributeValues.blokLys = [0, 0, 0, 0];   // klumper uden lyskilder har ikke lys med
-  M.ild.uniforms.uUvSkala.value.set(1, 1 / anim.rammer);
   M.portal.uniforms.uUvSkala.value.set(1, 1 / anim.portalRammer);
   M.portal.uniforms.uOpacitet.value = 0.85;
   return M;
 }
 export function animerMaterialer(M, anim, t) {
-  M.ild.uniforms.uUvFlyt.value.set(0, (Math.floor(t * 9) % anim.rammer) / anim.rammer);
   M.portal.uniforms.uUvFlyt.value.set(t * 0.15, (Math.floor(t * 8) % anim.portalRammer) / anim.portalRammer);
 }
 
@@ -661,6 +748,32 @@ export class NyVerden extends Verden {
       }
     }
     return false;
+  }
+  // Lyset der, hvor man står (til tingen i hånden, se spil.js) — et groft og billigt skøn: hvor meget himmel der er
+  // over en (søjlerne omkring en, midten tæller mest), om solen kan ses, og det farvede lys fra lyskilder tæt på,
+  // som kan se en. Svarer [himmel, sol, r, g, b].
+  lysHer(x, y, z) {
+    const u = this.håndLys || (this.håndLys = new Float32Array(5)), ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+    let h = 0;
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (this.topAf(ix + dx, iz + dz) < iy) h += dx || dz ? 1 : 4;
+    u[0] = h / 28;
+    u[1] = u[0] > 0 ? this.solFri(x, y, z) : 0;
+    let r = 0, g = 0, b = 0, sigt = 0;
+    const cx = ix >> 4, cy = iy >> 4, cz = iz >> 4;
+    if (this.kilder.size) for (let i = cx - 1; i <= cx + 1; i++) for (let j = cy - 1; j <= cy + 1; j++) for (let k = cz - 1; k <= cz + 1; k++) {
+      const l = this.kilder.get(`${i},${j},${k}`);
+      if (l) for (let q = 0; q < l.length; q += 4) {
+        const sx = l[q], sy = l[q + 1], sz = l[q + 2], id = l[q + 3], n = LYS[id];
+        const px = sx + 0.5, py = sy + LYSHØJDE[id], pz = sz + 0.5, a = Math.hypot(px - x, py - y, pz - z);
+        if (a >= n + 1) continue;
+        if (sigt++ > 24 || !this.sigtFri(ix, iy, iz, { x: sx, y: sy, z: sz, px, py, pz })) continue;   // en væg imellem (højst 24 tjek)
+        const f = 1 - a / (n * 0.85 + 1), v = SPREDT * lysKurve(Math.max(0, n - a) / LMAX) + (DIREKTE[id] && f > 0 ? DIREKT * f * f * f : 0);
+        const c = PALET[FARVENR[id]].rgb;
+        r += c[0] * v; g += c[1] * v; b += c[2] * v;
+      }
+    }
+    u[2] = Math.min(LYSMAX, r); u[3] = Math.min(LYSMAX, g); u[4] = Math.min(LYSMAX, b);
+    return u;
   }
   // Markér alle klumper i en kasse til at blive bygget om. Er det de samme klumper som lige før (fx når en
   // bombe sprænger mange blokke på én gang), er de allerede markeret.

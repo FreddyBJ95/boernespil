@@ -35,6 +35,7 @@ import { Fyrværkeri } from "./fyrvaerkeri.js";
 import { Brandvæsen } from "./brand.js";
 import { Atom, STØRRELSE } from "./atom.js";
 import { Brag } from "./brag.js";
+import { Røg } from "./roeg.js";
 import { Tornadoer } from "./tornado.js";
 import { Nytår } from "./nytaar.js";
 
@@ -506,45 +507,118 @@ function genfød(dt) {                                            // nye zombier
   }
 }
 
-// ---------- Hånden: den valgte blok, et dyre-æg eller hammeren ----------
+// ---------- Hånden: den valgte blok, et dyre-æg, et værktøj eller hammeren ----------
+// Hånden tegnes i sin egen lille scene oven på verdenen (så den aldrig stikker ind i en væg eller forsvinder i
+// vandet) og har sit eget lys: et studielys oppefra til venstre, der får farven af lyset der, hvor man står —
+// mørkt i en hule, varmt ved et bål, farvet ved en lampe og orange, når noget springer i luften.
+const håndScene = new THREE.Scene();
+const håndKamera = new THREE.PerspectiveCamera(70, 1, 0.01, 20);
+const håndHimmel = new THREE.HemisphereLight("#ffffff", "#ffffff", 1.25);
+const håndSol = new THREE.DirectionalLight("#ffffff", 2.2);
+const håndFyld = new THREE.DirectionalLight("#ffffff", 0.5);                     // et svagt, køligt lys fra højre
+håndSol.position.set(-0.6, 1, 0.75);
+håndFyld.position.set(1, -0.2, 0.4);
+håndScene.add(håndKamera, håndHimmel, håndSol, håndFyld);
 const hånd = new THREE.Group();
-kamera.add(hånd);
-let håndModel = null, håndFlamme = null, sving = 0;
+håndKamera.add(hånd);
+let håndModel = null, håndDele = null, håndBlok = null, håndNøgle = "", håndSlags = "", håndRekyl = 1, sving = 0, frem = 1;
 const valgtTing = () => (gemt.valgt < 0 ? { hammer: true } : gemt.hotbar[gemt.valgt]);
 const ægFarver = s => (s.æg === "?" ? ["#ffffff", "#ff7eb6"] : dyrDef(s.æg).æg);
 function opdaterHånd() {
   if (håndModel) { hånd.remove(håndModel); håndModel.traverse(c => { if (c.isMesh) { c.geometry.dispose(); c.material.dispose(); } }); }
-  const s = valgtTing();
-  håndFlamme = null;
-  if (s.v) {
-    ({ model: håndModel, flamme: håndFlamme } = værktøjModel(s.v));
-  } else if (s.hammer) {
-    håndModel = new THREE.Group();
-    const skaft = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.1, 0.14), new THREE.MeshLambertMaterial({ color: "#8a5a2b" }));
-    const hoved = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.3, 0.3), new THREE.MeshLambertMaterial({ color: "#9aa3ad" }));
-    const flade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.34), new THREE.MeshLambertMaterial({ color: "#c8d0d8" }));
-    hoved.position.y = 0.5; flade.position.set(0.33, 0.5, 0);
-    håndModel.add(skaft, hoved, flade);
-    håndModel.rotation.set(0.2, 0.3, 0.5);
+  const s = valgtTing(), værk = s.v ? VÆRKTØJ[s.v] : null;
+  const nøgle = s.hammer ? "hammer" : s.v ? "v" + s.v : s.æg ? "æg" + s.æg : "b" + s.blok;
+  if (nøgle !== håndNøgle) { håndNøgle = nøgle; frem = 0; }                     // noget nyt: det kommer op fra neden
+  håndDele = null; håndBlok = null;
+  håndSlags = værk?.våben ? "våben" : "";
+  håndRekyl = { gevær: 0.55, maling: 0.5, bazooka: 1.3, atom: 1.5 }[værk?.våben] || 1;
+  if (s.v || s.hammer) {
+    håndDele = værktøjModel(s.hammer ? "hammer" : s.v);
+    håndModel = håndDele.model;
   } else if (s.æg) {
     const [a, b] = ægFarver(s);
     håndModel = new THREE.Group();
-    const æg = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), new THREE.MeshLambertMaterial({ color: a }));
+    const æg = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 16), new THREE.MeshPhongMaterial({ color: a, shininess: 50, specular: 0x333333 }));
     æg.scale.set(0.75, 1, 0.75);
     håndModel.add(æg);
     for (const [x, y, z] of [[0.33, 0.2, 0.1], [-0.2, -0.1, 0.3], [0.1, -0.3, 0.3], [-0.3, 0.25, -0.1], [0.2, 0, -0.3]]) {
-      const p = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshLambertMaterial({ color: b }));
-      p.position.set(x, y, z); p.renderOrder = 11; håndModel.add(p);
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshPhongMaterial({ color: b, shininess: 50, specular: 0x333333 }));
+      p.position.set(x, y, z); håndModel.add(p);
     }
     håndModel.rotation.set(0.15, 0.75, 0);
   } else {
     håndModel = atlas.blokMesh(s.blok);
     håndModel.rotation.set(0.15, 0.75, 0);
+    if (!BLOKKE[s.blok]?.lyser) håndBlok = håndModel.material;                    // blokken har ikke sit eget lys: den følger lyset omkring en
+    if (BLOKKE[s.blok]?.glas) Object.assign(håndModel.material, { alphaTest: 0.02, transparent: true, depthWrite: false });   // glas kan ses igennem
   }
-  håndModel.scale.setScalar(0.22);
-  // hånden tegnes oven på alt andet — også oven på vandet, når man svømmer
-  håndModel.traverse(c => { if (c.material) { c.material.depthTest = false; c.material.fog = false; c.material.transparent = true; } if (!c.renderOrder) c.renderOrder = 10; });
+  håndModel.scale.multiplyScalar(0.22);                                           // (en model kan selv være lidt mindre)
+  håndModel.position.multiplyScalar(0.22);
   hånd.add(håndModel);
+}
+
+// Lyset der, hvor man står: dagslyset (mørkt under jorden og i huler), lyset fra lamper og bål tæt på — og glimtet
+// fra et brag. Det måles lidt ad gangen og glider blødt over, så hånden ikke blinker, når man går forbi en fakkel.
+const håndLys = new THREE.Color(1, 1, 1), håndLysMål = new THREE.Color(1, 1, 1), håndLysNu = new THREE.Color(1, 1, 1);
+let håndLysT = 0;
+function opdaterHåndLys(dt) {
+  if ((håndLysT -= dt) <= 0) {
+    håndLysT = 0.15;
+    const p = kamera.position;
+    if (NY && verden.lysHer) {
+      const [himmel, sol, r, g, b] = verden.lysHer(p.x, p.y, p.z), bl = nyU.uBlokLys.value;
+      håndLysMål.copy(nyU.uHimmelLys.value).lerp(nyU.uSolLys.value, 0.3 + 0.5 * sol).multiplyScalar(0.07 + 0.93 * himmel);
+      const k = Math.min(1, Math.max(0.25, 1 - (håndLysMål.r * 0.3 + håndLysMål.g * 0.55 + håndLysMål.b * 0.15)));   // lamper betyder mest i mørke
+      håndLysMål.r += bl.r * r * k; håndLysMål.g += bl.g * g * k; håndLysMål.b += bl.b * b * k;
+    } else håndLysMål.setScalar(halvlys.intensity / (cfg.lys[2] || 1));            // den gamle grafik: kun dag og nat
+  }
+  håndLys.lerp(håndLysMål, 1 - Math.exp(-dt * 6));
+  håndLysNu.copy(håndLys);
+  if (NY && nyU.uBrag.value.w > 0) {                                                // et brag lyser hånden op, mens det brænder
+    const B = nyU.uBrag.value, F = nyU.uBragFarve.value, p = kamera.position;
+    const v = B.w / (1 + ((p.x - B.x) ** 2 + (p.y - B.y) ** 2 + (p.z - B.z) ** 2) * F.w);
+    håndLysNu.r += F.x * v; håndLysNu.g += F.y * v; håndLysNu.b += F.z * v;
+  }
+  håndLysNu.r = Math.min(1.6, håndLysNu.r); håndLysNu.g = Math.min(1.6, håndLysNu.g); håndLysNu.b = Math.min(1.6, håndLysNu.b);
+  håndHimmel.color.copy(håndLysNu); håndHimmel.groundColor.copy(håndLysNu).multiplyScalar(0.4);
+  håndSol.color.copy(håndLysNu);
+  håndFyld.color.copy(håndLysNu).multiply(KØLIG);
+  if (håndBlok) håndBlok.color.setRGB(Math.min(1, håndLysNu.r), Math.min(1, håndLysNu.g), Math.min(1, håndLysNu.b));
+}
+const KØLIG = new THREE.Color(0.75, 0.88, 1.1);
+
+// Tingen i hånden gynger, når man går, halter lidt efter, når man drejer, slår ned, når man hakker — og våbnene
+// sparker bagud og op ved hvert skud. Når man vælger noget nyt, kommer det op fra neden.
+let sidstYaw = 0, sidstPitch = 0;
+const svaj = { x: 0, y: 0 };
+function bevægHånd(dt, tid, bob) {
+  const skud = sving === 1 && håndSlags === "våben";
+  opdaterVærktøj(håndDele, tid, dt, skud);
+  sving = Math.max(0, sving - dt * (håndSlags === "våben" ? 5 : 4));
+  const s = håndSlags === "våben" ? 0 : Math.sin(sving * Math.PI), k = håndSlags === "våben" ? sving * sving * håndRekyl : 0;
+  frem = Math.min(1, frem + dt * 4);
+  const op = 1 - (1 - frem) ** 3;
+  // drejer man hurtigt, halter tingen lidt bagefter (men højst et lille stykke)
+  const dy = Math.atan2(Math.sin(sp.yaw - sidstYaw), Math.cos(sp.yaw - sidstYaw)), dp = sp.pitch - sidstPitch;
+  sidstYaw = sp.yaw; sidstPitch = sp.pitch;
+  const t = 1 - Math.exp(-dt * 10), fart = dt > 0 ? 1 / dt : 0;
+  svaj.x += (Math.max(-0.07, Math.min(0.07, dy * fart * 0.018)) - svaj.x) * t;
+  svaj.y += (Math.max(-0.07, Math.min(0.07, -dp * fart * 0.018)) - svaj.y) * t;
+  const ånde = Math.sin(tid * 1.7) * 0.005;                                         // lidt åndedræt, når man står stille
+  hånd.position.set(0.4 + Math.cos(gangFase * Math.PI * 2) * 0.012 + svaj.x, -0.36 + bob * 0.4 - s * 0.1 + svaj.y + ånde - (1 - op) * 0.35, -0.9 - s * 0.1 + k * 0.14);
+  hånd.rotation.set(-s * 0.8 + k * 0.3 - (1 - op) * 0.6, svaj.x * 1.5, svaj.x * 0.6);
+}
+
+// Tegn hånden oven på verdenen: dybden ryddes først, så den aldrig forsvinder ind i en væg
+function tegnHånd() {
+  if (håndKamera.aspect !== kamera.aspect || håndKamera.fov !== kamera.fov) {
+    håndKamera.aspect = kamera.aspect; håndKamera.fov = kamera.fov; håndKamera.updateProjectionMatrix();
+  }
+  renderer.autoClear = false;
+  renderer.state.buffers.depth.setMask(true);
+  renderer.clearDepth();
+  renderer.render(håndScene, håndKamera);
+  renderer.autoClear = true;
 }
 
 // ---------- Hak-markering og småstykker ----------
@@ -561,6 +635,7 @@ let stykNr = 0, nyeFarver = false;
 const dummy = new THREE.Object3D(), tmp = new THREE.Vector3();
 // Et lille stykke der flyver: g = tyngde (negativ = stiger op som røg), str = størrelse
 const brag = new Brag(scene, nyU);                                // ildkugler, trykbølger og lysglimt fra alle brag (brag.js)
+const røg = new Røg(scene, verden, nyU || lavFælles(gcfg, lavSkyStøj()));   // røg fra ild, bål og fakler (roeg.js)
 function partikel(x, y, z, farve, vx, vy, vz, liv, g = 1, str = 1) {
   const n = stykNr; stykNr = (stykNr + 1) % STYK;
   Object.assign(styk[n], { x, y, z, vx, vy, vz, liv, g, str });
@@ -1079,8 +1154,7 @@ function opdaterGløder(dt) {
     if (g.ild.length && Math.random() < 0.6) {
       const [x, y, z] = g.ild[Math.floor(Math.random() * g.ild.length)];
       partikel(x + Math.random(), y + 0.8, z + Math.random(), ILD[Math.floor(Math.random() * 3)], (Math.random() - 0.5) * 0.6, 1.5 + Math.random() * 1.5, (Math.random() - 0.5) * 0.6, 0.6, -0.05, 0.7);
-      if (Math.random() < 0.25) partikel(x + 0.5, y + 1.2, z + 0.5, RØG, (Math.random() - 0.5) * 0.4, 1, (Math.random() - 0.5) * 0.4, 1.5, -0.06, 2.2);
-      if (Math.random() < 0.04) simLyd("knitre", x, y, z);
+      if (Math.random() < 0.04) simLyd("knitre", x, y, z);           // (røgen kommer fra roeg.js)
     }
     if (g.portal?.length && Math.random() < 0.5) {
       const [x, y, z] = g.portal[Math.floor(Math.random() * g.portal.length)];
@@ -1703,8 +1777,8 @@ function konfettiSkud() {
 const spids = new THREE.Vector3(), GNIST = ["#fff3a0", "#ffd23f", "#ffffff", "#ffb347"].map(f => new THREE.Color(f));
 let gnistLyd = 0;
 function stjernedrys(n, fart) {
-  if (!håndFlamme) return;
-  håndFlamme.getWorldPosition(spids);
+  if (!håndDele?.flamme) return;
+  håndDele.flamme.getWorldPosition(spids).applyMatrix4(kamera.matrixWorld);       // fra hånd-scenen ud i verdenen
   for (let i = 0; i < n; i++) partikel(spids.x, spids.y, spids.z, GNIST[i % GNIST.length], (Math.random() - 0.5) * fart, (Math.random() - 0.3) * fart, (Math.random() - 0.5) * fart, 0.25 + Math.random() * 0.3, 0.3, 0.3);
 }
 
@@ -2458,9 +2532,9 @@ function tegnFrame(nu) {
   if ((skjulT -= dt) <= 0) { skjulT = 0.25; verden.skjulFjerne(kamera.position.x, kamera.position.z, scene.fog.far + 8); }   // kun det, man kan se
   animerVæsker();
   tegnPortalSlør(dt);
-  opdaterVærktøj(håndFlamme, tid);
   opdaterStykker(dt);
   brag.opdater(dt);
+  røg.opdater(dt, kamera.position);
   atom.opdater(dt); opdaterHimmelGlød(dt);
   for (const s of skyer) {                                                        // skyerne driver og følger med
     s.position.x += dt * 0.8;
@@ -2493,14 +2567,13 @@ function tegnFrame(nu) {
   opdaterSne(dt, tid); opdaterNordlys(tid); opdaterLysstråler(tid);
   for (const m of følgerKamera) { m.position.copy(kamera.position).addScaledVector(m.userData.retning, m.userData.afstand); m.lookAt(kamera.position); }
 
-  sving = Math.max(0, sving - dt * 4);
-  const s = Math.sin(sving * Math.PI);
-  hånd.position.set(0.4 + Math.cos(gangFase * Math.PI * 2) * 0.012, -0.36 + bob * 0.4 - s * 0.1, -0.9 - s * 0.1);
-  hånd.rotation.x = -s * 0.8;
+  bevægHånd(dt, tid, bob);
   const påFøniks = !!(stenring?.føniks.rytter || guldslot?.føniks.rytter);
   document.body.classList.toggle("på-føniks", påFøniks);
   hånd.visible = iGang && !skyd.kører && !tog?.kører && !ballon?.flyver && !påFøniks && !fotoTilstand;
+  if (hånd.visible) opdaterHåndLys(dt);
   renderer.render(scene, kamera);
+  if (hånd.visible) tegnHånd();
 }
 
 // ---------- Start ----------
@@ -2811,5 +2884,5 @@ if (ONLINE) {
 
 if (ONLINE) forberedOnline();
 window.broekraftKlar = true;
-if (location.hostname === "localhost") window.broekraft = { verden, sp, kamera, scene, renderer, nyU, dagNat, eksploder, atomEksplosion };   // til fejlsøgning på computeren
+if (location.hostname === "localhost") window.broekraft = { verden, sp, kamera, scene, renderer, nyU, dagNat, eksploder, atomEksplosion, røg };   // til fejlsøgning på computeren
 if (location.search.includes("debug")) window.bk = { sp, kamera, verden, dagNat, land, kort, tog, ballon, smådyr, føljagt, givBlok, eventyr, stenring, stenJagt, guldslot, brugKraft, dyr, tast, cfg, andre, sim, get net() { return net; }, get tale() { return tale; }, get graf() { return graf; }, afspillere, skyd, fyr, tændPortal, visPortalValg, brand, tændSprængstof, atom, tornado, musBrug, nytår, steg: n => { for (let i = 0; i < n; i++) tegnFrame(sidst + 1000 / 60); sidst = performance.now(); } };

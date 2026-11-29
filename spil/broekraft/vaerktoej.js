@@ -174,97 +174,578 @@ export function værktøjIkon(id) {
   return ikoner[id];
 }
 
-// ---------- 3D-model til hånden ----------
-const kasse = (b, h, d, farve, x = 0, y = 0, z = 0, lys = false) => {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(b, h, d), lys ? new THREE.MeshBasicMaterial({ color: farve }) : new THREE.MeshLambertMaterial({ color: farve }));
-  m.position.set(x, y, z);
-  return m;
-};
-// Svarer { model, flamme } — flammen blafrer (se opdaterVærktøj)
-export function værktøjModel(id) {
-  const model = new THREE.Group();
-  let flamme = null;
-  if (id === "tænder") {
-    model.add(kasse(0.14, 1.1, 0.14, "#e8c98a"), kasse(0.26, 0.26, 0.26, "#e0302a", 0, 0.62, 0));
-    flamme = new THREE.Group();
-    flamme.add(kasse(0.24, 0.34, 0.24, "#ff8c1a", 0, 0, 0, true), kasse(0.14, 0.22, 0.14, "#fff3a0", 0, -0.02, 0, true));
-    flamme.position.y = 0.9;
-    model.add(flamme);
-    model.rotation.set(0.25, 0.3, 0.45);
-  } else if (id === "gevær" || id === "maling") {            // løbet peger frem (-z)
-    const [krop, mørk, løb] = id === "gevær" ? ["#ff8a1e", "#d96a0a", "#3a7be0"] : ["#ff6fb5", "#d94a92", "#9b4de0"];
-    model.add(kasse(0.42, 0.42, 1.3, krop), kasse(0.44, 0.1, 1.2, mørk, 0, -0.18, 0), kasse(0.22, 0.22, 0.7, løb, 0, 0.04, -0.95));
-    model.add(kasse(0.26, 0.62, 0.3, "#2a2a2a", 0, -0.46, 0.35), kasse(0.08, 0.2, 0.08, "#2a2a2a", 0, 0.3, 0.1));
-    if (id === "maling") {
-      const tank = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), new THREE.MeshLambertMaterial({ color: "#ffffff" }));
-      tank.position.set(0, 0.42, 0.05); model.add(tank);
-      for (const [f, x, z] of [["#e03a3a", -0.15, 0.1], ["#3a7be0", 0.12, -0.08], ["#4cb748", 0.05, 0.22]]) model.add(kasse(0.1, 0.1, 0.1, f, x, 0.68, z, true));
+
+// ---------- 3D-modellerne i hånden ----------
+// Tingene i hånden er små legetøjsmodeller af afrundede klodser, rør, kugler og ringe: blank plastik, skinnende
+// metal og dele, der lyser. De tegnes i en lille scene for sig med deres eget lys (se spil.js), så de altid står
+// skarpt, men alligevel bliver mørke i en hule og farvede ved en lampe.
+// Målene er i klodser (spil.js skalerer modellen og dens placering ned), og løbet peger frem (-z).
+
+// En kasse med afrundede kanter: en kasse med tre felter på hver led, hvor de yderste felter bøjes rundt om kanten
+function rundKasse(b, h, d, r) {
+  const H = [b / 2, h / 2, d / 2], g = new THREE.BoxGeometry(b, h, d, 3, 3, 3);
+  r = Math.min(r, H[0], H[1], H[2]) * 0.98;
+  if (r < 0.002) return g;
+  const p = g.attributes.position, n = g.attributes.normal, a = [0, 0, 0], c = [0, 0, 0];
+  for (let i = 0; i < p.count; i++) {
+    a[0] = p.getX(i); a[1] = p.getY(i); a[2] = p.getZ(i);
+    for (let k = 0; k < 3; k++) {
+      if (Math.abs(Math.abs(a[k]) - H[k] / 3) < 1e-5) a[k] = Math.sign(a[k]) * (H[k] - r);   // de indre linjer flyttes ud mod kanten
+      c[k] = Math.max(r - H[k], Math.min(H[k] - r, a[k]));                                     // det nærmeste punkt i den indre kasse
     }
-    model.rotation.set(0.05, 0.12, 0);
-  } else if (id === "bazooka") {                             // på skulderen, spidsen frem
-    model.add(kasse(0.5, 0.5, 2.3, "#4f7a2e"), kasse(0.54, 0.54, 0.12, "#2a2a2a", 0, 0, 0.5), kasse(0.54, 0.54, 0.12, "#2a2a2a", 0, 0, -0.5));
-    model.add(kasse(0.36, 0.36, 0.4, "#e0302a", 0, 0, -1.3), kasse(0.2, 0.2, 0.2, "#ff6b5e", 0, 0, -1.55));
-    model.add(kasse(0.2, 0.55, 0.24, "#2a2a2a", 0, -0.5, 0.1), kasse(0.1, 0.22, 0.1, "#2a2a2a", -0.2, 0.34, 0.2));
-    model.rotation.set(0.04, 0.1, 0); model.position.set(0.1, 0.2, 0.2);
-  } else if (id === "raket") {                               // rød raket med gul spids og pind
-    const kegle = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.45, 8), new THREE.MeshLambertMaterial({ color: "#f5c542" }));
-    kegle.position.y = 0.75; model.add(kegle);
-    model.add(kasse(0.42, 1.0, 0.42, "#e0302a"), kasse(0.44, 0.1, 0.44, "#ffe066", 0, 0.2, 0), kasse(0.44, 0.1, 0.44, "#ffe066", 0, -0.2, 0));
-    model.add(kasse(0.07, 1.6, 0.07, "#8a5a2b", 0.26, -0.8, 0));
-    model.rotation.set(0.2, 0.4, 0.25);
-  } else if (id === "romerlys") {                           // blåt og hvidt stribet rør
-    for (let i = 0; i < 5; i++) model.add(kasse(0.34, 0.26, 0.34, i % 2 ? "#ffffff" : "#3a6fe0", 0, -0.5 + i * 0.26, 0));
-    flamme = new THREE.Group();
-    flamme.add(kasse(0.2, 0.2, 0.2, "#ff6fd0", 0, 0, 0, true));
-    flamme.position.y = 0.9; model.add(flamme);
-    model.rotation.set(0.25, 0.3, 0.3);
-  } else if (id === "lygte") {                               // papirlygte, der gløder
-    model.add(kasse(0.8, 1, 0.8, "#ffb347", 0, 0, 0, true), kasse(0.84, 0.1, 0.84, "#e8891c", 0, 0.5, 0), kasse(0.5, 0.08, 0.5, "#8a5a2b", 0, -0.55, 0));
-    flamme = new THREE.Group(); flamme.add(kasse(0.25, 0.3, 0.25, "#fff3a0", 0, 0, 0, true)); flamme.position.y = -0.3; model.add(flamme);
-    model.rotation.set(0.2, 0.5, 0);
-  } else if (id === "konfetti") {                           // tragt, der peger frem
-    const tragt = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.1, 10, 1, true), new THREE.MeshLambertMaterial({ color: "#ff6fd0", side: THREE.DoubleSide }));
-    tragt.rotation.x = Math.PI / 2; tragt.position.z = -0.3; model.add(tragt);
-    model.add(kasse(0.26, 0.6, 0.3, "#2a2a2a", 0, -0.4, 0.35), kasse(0.3, 0.3, 0.5, "#9b4de0", 0, 0, 0.35));
-    model.rotation.set(0.05, 0.1, 0);
-  } else if (id === "brandslange") {                        // mundstykket peger frem, slangen hænger bagud
-    model.add(kasse(0.26, 0.26, 0.9, "#d9a520"), kasse(0.16, 0.16, 0.25, "#b8860b", 0, 0, -0.55), kasse(0.34, 0.34, 0.12, "#8a6a10", 0, 0, 0.3));
-    model.add(kasse(0.24, 0.24, 0.7, "#e0302a", 0, -0.05, 0.7), kasse(0.24, 0.8, 0.24, "#e0302a", 0, -0.45, 1.0), kasse(0.2, 0.45, 0.24, "#2a2a2a", 0, -0.3, 0.05));
-    model.rotation.set(0.05, 0.12, 0);
-  } else if (id === "atomkaster") {                         // tykt rør på skulderen med en lille atombombe foran
-    model.add(kasse(0.5, 0.5, 1.8, "#8a929c"), kasse(0.56, 0.56, 0.12, "#3a4048", 0, 0, 0.4), kasse(0.56, 0.56, 0.12, "#3a4048", 0, 0, -0.3));
-    const bombe = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 8), new THREE.MeshLambertMaterial({ color: "#f5d02a" }));
-    bombe.position.z = -1.1;
-    model.add(bombe, kasse(0.76, 0.12, 0.12, "#1a1a1a", 0, 0, -1.1), kasse(0.2, 0.55, 0.24, "#2a2a2a", 0, -0.5, 0.2));
-    model.rotation.set(0.04, 0.1, 0); model.position.set(0.1, 0.1, 0.2);
-  } else if (VÆRKTØJ[id].bil) {                             // en lille legetøjsbil i hånden
-    const [lak, stribe] = { brandbil: ["#d8262a", "#f4f4f0"], ambulance: ["#f4f4f0", "#e0302a"], politi: ["#f4f4f0", "#2a4ad8"] }[VÆRKTØJ[id].bil];
-    model.add(kasse(0.6, 0.35, 1.2, lak, 0, 0.1, 0), kasse(0.6, 0.3, 0.45, lak, 0, 0.42, 0.3), kasse(0.62, 0.1, 1.22, stribe, 0, 0.08, 0));
-    model.add(kasse(0.5, 0.18, 0.05, "#9fd8ff", 0, 0.45, 0.53, true), kasse(0.14, 0.08, 0.14, "#3a7bff", -0.15, 0.62, 0.3, true), kasse(0.14, 0.08, 0.14, "#3a7bff", 0.15, 0.62, 0.3, true));
-    for (const s of [-1, 1]) for (const z of [-0.4, 0.4]) model.add(kasse(0.1, 0.22, 0.22, "#2a2a2a", s * 0.32, -0.08, z));
-    model.rotation.set(0.25, 0.8, 0);
-  } else if (id === "tornado") {                            // en lille tornado, der vugger i hånden
-    flamme = new THREE.Group();
-    for (let i = 0; i < 6; i++) flamme.add(kasse(0.16 + i * 0.13, 0.2, 0.16 + i * 0.13, i % 2 ? "#c8ccd2" : "#8a929c", Math.sin(i) * 0.06, -0.5 + i * 0.2, 0));
-    model.add(flamme);
-    model.rotation.set(0.2, 0.3, 0.2);
-  } else if (id === "stjernekaster") {                       // tynd tråd med et glimt, der gnistrer
-    model.add(kasse(0.07, 1.5, 0.07, "#9aa3ad"), kasse(0.1, 0.5, 0.1, "#6b7078", 0, -0.55, 0));
-    flamme = new THREE.Group();
-    flamme.add(kasse(0.26, 0.26, 0.26, "#fff3a0", 0, 0, 0, true), kasse(0.14, 0.44, 0.14, "#ffffff", 0, 0, 0, true), kasse(0.44, 0.14, 0.14, "#ffd23f", 0, 0, 0, true));
-    flamme.position.y = 0.78;
-    model.add(flamme);
-    model.rotation.set(0.3, 0.3, 0.5);
-  } else {
-    const [lys, mørk] = VÆRKTØJ[id].væske;
-    model.add(kasse(0.8, 0.8, 0.8, "#b8bec6"), kasse(0.84, 0.08, 0.84, "#6b7078", 0, 0.4, 0));
-    model.add(kasse(0.68, 0.06, 0.68, mørk, 0, 0.38, 0, true), kasse(0.4, 0.07, 0.4, lys, 0.08, 0.39, 0.08, true));
-    model.add(kasse(0.06, 0.5, 0.06, "#6b7078", -0.42, 0.62, 0), kasse(0.06, 0.5, 0.06, "#6b7078", 0.42, 0.62, 0), kasse(0.9, 0.06, 0.06, "#6b7078", 0, 0.88, 0));
-    model.rotation.set(0.35, 0.6, 0);
+    const dx = a[0] - c[0], dy = a[1] - c[1], dz = a[2] - c[2], l = Math.hypot(dx, dy, dz) || 1;
+    n.setXYZ(i, dx / l, dy / l, dz / l);
+    p.setXYZ(i, c[0] + (dx / l) * r, c[1] + (dy / l) * r, c[2] + (dz / l) * r);
   }
-  return { model, flamme };
+  return g;
 }
-export function opdaterVærktøj(flamme, tid) {
-  if (!flamme) return;
-  flamme.scale.set(1 + Math.sin(tid * 23) * 0.12, 1 + Math.sin(tid * 17 + 1) * 0.2, 1 + Math.cos(tid * 19) * 0.12);
+
+// Et blødt, rundt lysskær (en glorie om flammer og lamper): tegnes én gang og deles af alle modellerne
+let glødTekstur = null;
+function glød() {
+  if (glødTekstur) return glødTekstur;
+  const k = document.createElement("canvas"); k.width = k.height = 64;
+  const g = k.getContext("2d"), f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  f.addColorStop(0, "rgba(255,255,255,1)"); f.addColorStop(0.35, "rgba(255,255,255,0.45)"); f.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = f; g.fillRect(0, 0, 64, 64);
+  glødTekstur = new THREE.CanvasTexture(k);
+  glødTekstur.colorSpace = THREE.SRGBColorSpace;
+  return glødTekstur;
+}
+
+// Hvor blankt materialet er
+const GLANS = { plast: { shininess: 70, specular: 0x3a3a3a }, metal: { shininess: 90, specular: 0xa8a8a8 }, glas: { shininess: 140, specular: 0xffffff } };
+
+// Byggesættet til én model. Delene i en model deler materialerne (og de smides ud sammen med modellen, se spil.js).
+//  art: "plast" blank plastik · "metal" skinnende metal · "glas" meget blankt · "mat" gummi, træ og papir
+//       "lys" lyser selv · "plus" lyser og lægges oven i det bagved (flammer og glimt) · "glorie" et blødt lysskær
+function byggesæt(model) {
+  const M = new Map();
+  const mat = (art, farve) => {
+    const k = art + farve;
+    if (M.has(k)) return M.get(k);
+    const plus = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+    const m = art === "lys" ? new THREE.MeshBasicMaterial({ color: farve })
+      : art === "plus" ? new THREE.MeshBasicMaterial({ color: farve, ...plus })
+      : art === "glorie" ? new THREE.MeshBasicMaterial({ color: farve, map: glød(), side: THREE.DoubleSide, ...plus })
+      : art === "mat" ? new THREE.MeshLambertMaterial({ color: farve })
+      : new THREE.MeshPhongMaterial({ color: farve, ...GLANS[art] });
+    M.set(k, m);
+    return m;
+  };
+  const læg = (geo, art, farve, p, til = model) => {
+    const m = new THREE.Mesh(geo, mat(art, farve));
+    if (p) m.position.set(p[0], p[1], p[2]);
+    til.add(m);
+    return m;
+  };
+  return {
+    mat, læg,
+    kasse: (b, h, d, art, farve, p, r = 0.05, til) => læg(rundKasse(b, h, d, r), art, farve, p, til),
+    // et rør langs z — rFor er radius forrest (mod -z), rBag bagerst
+    rør: (rFor, rBag, l, art, farve, p, til, n = 16) => læg(new THREE.CylinderGeometry(rFor, rBag, l, n).rotateX(-Math.PI / 2), art, farve, p, til),
+    // en lodret stang (rTop foroven)
+    stang: (rTop, rBund, l, art, farve, p, til, n = 16) => læg(new THREE.CylinderGeometry(rTop, rBund, l, n), art, farve, p, til),
+    kugle: (r, art, farve, p, til, n = 16) => læg(new THREE.SphereGeometry(r, n, Math.max(6, Math.round(n * 0.75))), art, farve, p, til),
+    // en ring rundt om z-aksen (drej den for at lægge den ned)
+    ring: (r, t, art, farve, p, til, bue = Math.PI * 2) => læg(new THREE.TorusGeometry(r, t, 8, 28, bue), art, farve, p, til),
+    kegle: (r, h, art, farve, p, til, n = 12) => læg(new THREE.ConeGeometry(r, h, n), art, farve, p, til),
+    // et blødt lysskær, der vender mod en
+    glorie: (r, farve, p, til) => læg(new THREE.PlaneGeometry(r * 2, r * 2), "glorie", farve, p, til),
+  };
+}
+
+// ---------- Fælles dele ----------
+// En flamme: tre lysende kegler og en kugle i hinanden (orange, gul og hvid) og en glorie — den blafrer (opdaterVærktøj)
+function lavFlamme(B, til, str = 1) {
+  const f = new THREE.Group();
+  B.kegle(0.15, 0.5, "plus", "#ff6a10", [0, 0.2, 0], f);
+  B.kugle(0.15, "plus", "#ff6a10", [0, -0.05, 0], f, 10);
+  B.kegle(0.09, 0.32, "plus", "#ffc030", [0, 0.12, 0], f);
+  B.kegle(0.045, 0.16, "plus", "#fff6d0", [0, 0.04, 0], f, 8);
+  B.glorie(0.5, "#b84a10", [0, 0.08, 0], f);
+  f.scale.setScalar(str);
+  til.add(f);
+  return f;
+}
+// Mundingsglimtet: en stjerne, en hvid kerne og en kegle af lys, der blinker et øjeblik ved hvert skud
+function lavGlimt(B, til, z, str = 1, farve = "#ffc84a") {
+  const g = new THREE.Group(), form = new THREE.Shape();
+  for (let i = 0; i < 16; i++) {
+    const v = (i / 16) * Math.PI * 2, r = i % 2 ? 0.2 : i % 4 ? 0.46 : 0.78;
+    if (i) form.lineTo(Math.cos(v) * r, Math.sin(v) * r); else form.moveTo(r, 0);
+  }
+  B.læg(new THREE.ShapeGeometry(form), "plus", farve, [0, 0, 0], g).material.side = THREE.DoubleSide;
+  B.læg(new THREE.CircleGeometry(0.2, 12), "plus", "#ffffff", [0, 0, 0.01], g);
+  B.læg(new THREE.ConeGeometry(0.28, 1.1, 10, 1, true).rotateX(Math.PI / 2), "plus", farve, [0, 0, -0.55], g);
+  B.glorie(0.9, farve, [0, 0, 0.02], g);
+  g.position.z = z; g.scale.setScalar(str); g.visible = false;
+  til.add(g);
+  return g;
+}
+// Atomtegnet: en prik og tre vinger — fladt, så det kan sidde på en bombe eller en skærm (det vender mod +z)
+function atomTegn(B, til, farve, p, art = "mat") {
+  const g = new THREE.Group();
+  g.position.set(p[0], p[1], p[2]);
+  B.læg(new THREE.CircleGeometry(0.028, 12), art, farve, [0, 0, 0.002], g);
+  for (let i = 0; i < 3; i++) B.læg(new THREE.RingGeometry(0.045, 0.12, 10, 1, Math.PI / 3 + (i * Math.PI * 2) / 3, Math.PI / 3), art, farve, [0, 0, 0], g);
+  til.add(g);
+  return g;
+}
+// Et pistolgreb med riller og en aftrækker i en bøjle (z: hvor grebet sidder)
+function pistolgreb(B, z, farve, rille, aftrækker, str = 1) {
+  const greb = B.kasse(0.28 * str, 0.66 * str, 0.32 * str, "mat", farve, [0, -0.46 * str, z], 0.1 * str);
+  greb.rotation.x = -0.28;
+  for (let i = 0; i < 3; i++) B.kasse(0.3 * str, 0.045 * str, 0.34 * str, "plast", rille, [0, (-0.08 - i * 0.13) * str, 0], 0.02, greb);
+  B.ring(0.13 * str, 0.028 * str, "metal", "#2b2f38", [0, -0.3 * str, z - 0.33 * str], undefined).rotation.y = Math.PI / 2;
+  B.kasse(0.07 * str, 0.16 * str, 0.07 * str, "plast", aftrækker, [0, -0.29 * str, z - 0.36 * str], 0.02).rotation.x = 0.25;
+  return greb;
+}
+// En rille-ring rundt om et rør (fx greb og bånd)
+const bånd = (B, r, l, art, farve, z, til) => B.rør(r, r, l, art, farve, [0, 0, z], til, 20);
+
+// ---------- Våbnene ----------
+// Geværet: en orange skumblaster med kikkertsigte, en tromle med seks skumpile, der drejer ved hvert skud,
+// et blåt løb med gul munding, forgreb, pistolgreb og kolbe — og tre grønne lamper på siden
+function bygGevær(B, d) {
+  const ORANGE = "#ff8a1e", GUL = "#ffd23f", BLÅ = "#3a7be0", MØRK = "#2b2f38";
+  B.kasse(0.46, 0.5, 1.2, "plast", ORANGE, [0, 0, 0.15], 0.12);                      // kroppen
+  B.kasse(0.48, 0.07, 1.02, "plast", GUL, [0, 0.07, 0.15], 0.03);                    // gul stribe langs siderne
+  B.kasse(0.26, 0.08, 1.0, "metal", MØRK, [0, 0.28, 0.12], 0.03);                    // skinnen på toppen
+  for (let i = 0; i < 5; i++) B.kasse(0.28, 0.05, 0.06, "metal", MØRK, [0, 0.33, -0.25 + i * 0.18], 0.01);
+  // kikkertsigtet med en lysende linse
+  B.kasse(0.1, 0.16, 0.08, "metal", MØRK, [0, 0.4, -0.12], 0.02);
+  B.kasse(0.1, 0.16, 0.08, "metal", MØRK, [0, 0.4, 0.24], 0.02);
+  B.rør(0.11, 0.11, 0.62, "metal", MØRK, [0, 0.5, 0.05]);
+  B.rør(0.15, 0.12, 0.12, "metal", MØRK, [0, 0.5, -0.29]);
+  B.rør(0.12, 0.15, 0.1, "metal", MØRK, [0, 0.5, 0.39]);
+  B.rør(0.11, 0.11, 0.02, "lys", "#7fe8ff", [0, 0.5, -0.355]);
+  B.rør(0.09, 0.09, 0.02, "lys", "#c8fff4", [0, 0.5, 0.445]);
+  // tromlen med seks skumpile med røde spidser
+  const tromle = new THREE.Group();
+  tromle.position.set(0, 0.02, -0.6);
+  d.model.add(tromle);
+  B.rør(0.27, 0.27, 0.34, "plast", BLÅ, [0, 0, 0], tromle, 18);
+  B.rør(0.28, 0.28, 0.05, "metal", "#c8d0d8", [0, 0, -0.15], tromle, 18);
+  B.rør(0.28, 0.28, 0.05, "metal", "#c8d0d8", [0, 0, 0.15], tromle, 18);
+  for (let i = 0; i < 6; i++) {
+    const v = (i / 6) * Math.PI * 2, x = Math.cos(v) * 0.17, y = Math.sin(v) * 0.17;
+    B.rør(0.06, 0.06, 0.36, "plast", GUL, [x, y, 0], tromle, 10);
+    B.kugle(0.062, "plast", "#ff4a3a", [x, y, -0.19], tromle, 10);
+  }
+  // løbet med en gul munding
+  B.rør(0.12, 0.13, 0.75, "metal", BLÅ, [0, 0.04, -1.1]);
+  B.kasse(0.07, 0.08, 0.6, "metal", MØRK, [0, 0.19, -1.05], 0.02);
+  B.rør(0.17, 0.17, 0.14, "plast", GUL, [0, 0.04, -1.47], undefined, 20);
+  B.ring(0.15, 0.035, "plast", GUL, [0, 0.04, -1.54]);
+  B.rør(0.1, 0.1, 0.02, "mat", "#141418", [0, 0.04, -1.545]);
+  B.kasse(0.06, 0.12, 0.06, "metal", MØRK, [0, 0.25, -1.42], 0.02);                  // kornet
+  // forgrebet under løbet med riller
+  B.kasse(0.32, 0.2, 0.5, "plast", BLÅ, [0, -0.15, -1.0], 0.08);
+  for (let i = 0; i < 3; i++) B.kasse(0.34, 0.16, 0.04, "mat", MØRK, [0, -0.16, -1.16 + i * 0.15], 0.02);
+  pistolgreb(B, 0.45, MØRK, ORANGE, GUL);
+  // kolben
+  B.kasse(0.32, 0.38, 0.5, "plast", ORANGE, [0, -0.06, 0.95], 0.1);
+  B.kasse(0.34, 0.44, 0.1, "mat", MØRK, [0, -0.08, 1.22], 0.04);
+  // tre grønne lamper på siden: der er skud nok
+  for (let i = 0; i < 3; i++) B.kasse(0.03, 0.07, 0.07, "lys", "#7dff6a", [-0.245, 0.18, 0.3 + i * 0.12], 0.01);
+  d.glimt = lavGlimt(B, d.model, -1.6, 0.8);
+  d.model.scale.setScalar(0.85);
+  d.model.position.set(0, 0.03, -0.1);
+  let mål = 0;
+  d.opdater = (tid, dt, skud) => {
+    if (skud) mål += Math.PI / 3;                                                     // tromlen drejer én pil frem
+    tromle.rotation.z += (mål - tromle.rotation.z) * Math.min(1, dt * 18);
+  };
+  d.model.rotation.set(0.05, 0.12, 0);
+}
+
+// Malingspistolen: lyserød og lilla, med en tank med fire lag maling, en dyse med en dråbe og malingsklatter
+function bygMaling(B, d) {
+  const LYSERØD = "#ff6fb5", LILLA = "#9b4de0", MØRK = "#4a2a5a", METAL = "#c8d0d8";
+  B.kasse(0.44, 0.48, 1.05, "plast", LYSERØD, [0, 0, 0.2], 0.14);
+  B.kasse(0.46, 0.08, 0.92, "plast", "#ffffff", [0, 0.05, 0.2], 0.03);
+  // tanken: fire lag maling bag glas, med metalringe og et blankt glimt
+  ["#e8333a", "#ffd23f", "#3a8ae8", "#4cc94a"].forEach((f, i) => B.stang(0.23, 0.23, 0.12, "glas", f, [0, 0.36 + i * 0.12, 0.1], undefined, 20));
+  B.stang(0.12, 0.14, 0.1, "metal", METAL, [0, 0.27, 0.1]);
+  B.ring(0.235, 0.03, "metal", METAL, [0, 0.31, 0.1]).rotation.x = Math.PI / 2;
+  B.ring(0.235, 0.03, "metal", METAL, [0, 0.79, 0.1]).rotation.x = Math.PI / 2;
+  B.stang(0.17, 0.24, 0.1, "metal", METAL, [0, 0.85, 0.1], undefined, 20);
+  B.kugle(0.07, "plast", LILLA, [0, 0.93, 0.1], undefined, 12);
+  B.kasse(0.02, 0.4, 0.05, "lys", "#ffffff", [-0.232, 0.55, 0.04], 0.01);           // glimtet i glasset
+  // dysen med en dråbe maling, der hænger
+  B.rør(0.09, 0.14, 0.6, "plast", LILLA, [0, 0.02, -0.6]);
+  B.rør(0.13, 0.1, 0.12, "plast", "#ffd23f", [0, 0.02, -0.95]);
+  B.rør(0.07, 0.07, 0.02, "mat", "#2a1030", [0, 0.02, -1.015]);
+  B.kugle(0.055, "glas", "#e8333a", [0, -0.1, -0.98], undefined, 10).scale.set(1, 1.4, 1);
+  // pumpen under dysen
+  B.kasse(0.3, 0.16, 0.45, "plast", LILLA, [0, -0.17, -0.55], 0.07);
+  for (let i = 0; i < 3; i++) B.kasse(0.32, 0.12, 0.04, "mat", MØRK, [0, -0.17, -0.7 + i * 0.15], 0.02);
+  pistolgreb(B, 0.48, MØRK, LYSERØD, "#ffd23f");
+  // malingsklatter på siden
+  for (const [f, y, z, r] of [["#e8333a", 0.1, 0.0, 0.07], ["#3a8ae8", -0.1, 0.38, 0.06], ["#ffd23f", 0.13, 0.52, 0.05], ["#4cc94a", -0.08, 0.06, 0.045]]) {
+    B.kugle(r, "plast", f, [-0.215, y, z], undefined, 10).scale.set(0.35, 1, 1);
+  }
+  d.glimt = lavGlimt(B, d.model, -1.05, 0.55, "#ff8ad0");
+  d.model.rotation.set(0.05, 0.12, 0);
+  d.model.scale.setScalar(0.85);
+  d.model.position.set(0, 0.04, -0.16);
+}
+
+// Bazookaen: et olivengrønt rør med kraver og bånd, et kikkertsigte med rød prik og en rød raket foran,
+// der forsvinder ved skud og glider frem igen
+function bygBazooka(B, d) {
+  const OLIVEN = "#5d8a34", MØRK = "#2b2f38", GUL = "#ffd23f";
+  B.rør(0.27, 0.27, 2.3, "plast", OLIVEN, [0, 0, 0], undefined, 24);
+  B.rør(0.34, 0.3, 0.24, "metal", MØRK, [0, 0, -1.22], undefined, 24);              // forreste krave
+  B.rør(0.27, 0.27, 0.02, "mat", "#121214", [0, 0, -1.345], undefined, 24);       // hullet foran
+  B.rør(0.29, 0.39, 0.36, "metal", MØRK, [0, 0, 1.3], undefined, 24);               // tragten bagved
+  B.rør(0.27, 0.27, 0.02, "mat", "#121214", [0, 0, 1.475], undefined, 24);
+  for (const z of [-0.55, 0.15, 0.75]) bånd(B, 0.29, 0.07, "metal", MØRK, z);
+  bånd(B, 0.285, 0.22, "plast", GUL, -0.9);                                          // gul-sort advarselsbånd
+  for (const z of [-0.97, -0.9, -0.83]) bånd(B, 0.29, 0.025, "mat", "#1a1a1a", z);
+  // raketten
+  const raket = new THREE.Group();
+  d.model.add(raket);
+  B.rør(0.2, 0.2, 0.3, "plast", "#e0302a", [0, 0, -1.45], raket);
+  B.rør(0.205, 0.205, 0.07, "plast", "#ffffff", [0, 0, -1.55], raket);
+  B.rør(0.0, 0.2, 0.42, "plast", "#e0302a", [0, 0, -1.81], raket);
+  B.kugle(0.04, "metal", "#e8ecf0", [0, 0, -2.01], raket, 8);
+  // kikkertsigtet på venstre side, kornet på toppen
+  B.kasse(0.12, 0.12, 0.1, "metal", MØRK, [-0.25, 0.1, -0.15], 0.02);
+  B.kasse(0.2, 0.24, 0.55, "metal", MØRK, [-0.36, 0.17, -0.15], 0.06);
+  B.rør(0.075, 0.075, 0.02, "lys", "#ff3a3a", [-0.36, 0.18, 0.135]);
+  B.rør(0.08, 0.08, 0.02, "lys", "#7fe8ff", [-0.36, 0.18, -0.435]);
+  B.kasse(0.06, 0.18, 0.06, "metal", MØRK, [0, 0.33, -1.1], 0.02);
+  // greb foran og bagved, og skulderstøtten
+  B.kasse(0.18, 0.5, 0.22, "mat", MØRK, [0, -0.45, -0.45], 0.07).rotation.x = 0.15;
+  pistolgreb(B, 0.4, MØRK, OLIVEN, GUL, 0.9);
+  B.kasse(0.36, 0.14, 0.5, "mat", "#3a3f48", [0, -0.3, 0.85], 0.06);
+  d.glimt = lavGlimt(B, d.model, -1.3, 1.1, "#ffa040");
+  let ny = 1;                                                                         // 0 lige efter skuddet, 1 når raketten er klar
+  d.opdater = (tid, dt, skud) => {
+    if (skud) ny = 0;
+    ny = Math.min(1, ny + dt * 1.4);
+    const k = Math.max(0, (ny - 0.35) / 0.65);                                        // den glider frem efter en lille pause
+    raket.position.z = (1 - k * k * (3 - 2 * k)) * 0.9;
+  };
+  d.model.rotation.set(0.04, 0.26, 0);
+  d.model.position.set(0.45, 0.9, 0.9);                                           // på skulderen
+}
+
+// Atomkasteren: et tykt metalrør med gul-sorte bånd, pulserende grønne ruder og en skærm med atomtegn —
+// og en gul atombombe foran, der vokser frem igen efter hvert skud
+function bygAtomkaster(B, d) {
+  const GRÅ = "#8a929c", MØRK = "#2f343c", GUL = "#f5d02a", GRØN = "#8cff64";
+  B.rør(0.32, 0.32, 1.9, "metal", GRÅ, [0, 0, 0], undefined, 24);
+  B.rør(0.37, 0.34, 0.24, "metal", MØRK, [0, 0, -1.04], undefined, 24);
+  B.rør(0.3, 0.3, 0.02, "mat", "#121214", [0, 0, -1.165], undefined, 24);        // hullet foran
+  B.rør(0.34, 0.42, 0.3, "metal", MØRK, [0, 0, 1.08], undefined, 24);
+  B.rør(0.3, 0.3, 0.02, "lys", GRØN, [0, 0, 1.235], undefined, 24);                 // den grønne kerne bagi
+  for (const z of [-0.6, 0.5]) {
+    bånd(B, 0.335, 0.2, "plast", GUL, z);
+    for (const s of [-0.06, 0.06]) bånd(B, 0.34, 0.035, "mat", "#1a1a1a", z + s);
+  }
+  // de grønne ruder på siden (de pulserer) i en mørk ramme
+  B.kasse(0.06, 0.2, 0.86, "metal", MØRK, [-0.3, 0.06, 0.0], 0.03);
+  for (let i = 0; i < 4; i++) B.kasse(0.03, 0.13, 0.16, "lys", GRØN, [-0.335, 0.06, -0.3 + i * 0.2], 0.012);
+  // skærmen på toppen med et lysende atomtegn
+  B.kasse(0.34, 0.1, 0.4, "metal", MØRK, [0, 0.36, 0.25], 0.03);
+  B.kasse(0.27, 0.02, 0.32, "lys", "#14301a", [0, 0.415, 0.25], 0.005);
+  atomTegn(B, d.model, GRØN, [0, 0.428, 0.25], "lys").rotation.x = -Math.PI / 2;
+  // bomben
+  const bombe = new THREE.Group();
+  bombe.position.z = -1.55;
+  d.model.add(bombe);
+  B.kugle(0.34, "plast", GUL, [0, 0, 0], bombe, 20).scale.set(1, 1, 1.25);
+  B.ring(0.335, 0.04, "plast", "#1a1a1a", [0, 0, 0.05], bombe);
+  B.kugle(0.07, "metal", "#c8d0d8", [0, 0, -0.42], bombe, 10);
+  atomTegn(B, bombe, "#1a1a1a", [-0.335, 0, -0.1]).rotation.y = -Math.PI / 2;
+  atomTegn(B, bombe, "#1a1a1a", [0, 0.335, -0.1]).rotation.x = -Math.PI / 2;
+  // greb
+  B.kasse(0.18, 0.5, 0.22, "mat", MØRK, [0, -0.48, -0.45], 0.07).rotation.x = 0.15;
+  pistolgreb(B, 0.4, MØRK, GUL, GUL, 0.9);
+  d.glimt = lavGlimt(B, d.model, -1.3, 1.2, "#b8ff70");
+  const grøn = B.mat("lys", GRØN), GRUND = new THREE.Color(GRØN);
+  let ny = 1;
+  d.opdater = (tid, dt, skud) => {
+    if (skud) ny = 0;
+    ny = Math.min(1, ny + dt * 0.9);
+    const k = Math.max(0, (ny - 0.25) / 0.75), s = k * k * (3 - 2 * k);
+    bombe.scale.setScalar(0.01 + 0.99 * s);
+    bombe.position.z = -1.0 - 0.55 * s;
+    grøn.color.copy(GRUND).multiplyScalar(0.6 + 0.4 * Math.sin(tid * 5) ** 2);       // ruderne pulserer
+  };
+  d.model.rotation.set(0.04, 0.26, 0);
+  d.model.position.set(0.45, 0.45, 0.9);
+}
+
+// ---------- Værktøjet ----------
+// Tænderen: en lang, rød grilltænder med en metalhals og en flamme, der blafrer
+function bygTænder(B, d) {
+  const RØD = "#e0302a", GUL = "#ffd23f";
+  B.kasse(0.3, 0.42, 0.9, "plast", RØD, [0, 0, 0.35], 0.12);
+  const greb = B.kasse(0.26, 0.6, 0.3, "plast", RØD, [0, -0.38, 0.62], 0.1);
+  greb.rotation.x = -0.3;
+  for (let i = 0; i < 3; i++) B.kasse(0.28, 0.04, 0.32, "mat", "#2b2f38", [0, -0.06 - i * 0.12, 0], 0.015, greb);
+  B.kasse(0.07, 0.2, 0.1, "plast", GUL, [0, -0.24, 0.28], 0.02).rotation.x = 0.2;    // aftrækkeren
+  B.kasse(0.16, 0.06, 0.2, "plast", GUL, [0, 0.23, 0.45], 0.02);                     // sikringen på toppen
+  B.kasse(0.02, 0.1, 0.32, "glas", "#9fd8ff", [-0.152, 0.06, 0.4], 0.008);           // ruden, hvor man ser gassen
+  B.rør(0.1, 0.11, 0.1, "metal", "#9aa3ad", [0, 0.05, -0.12]);
+  B.rør(0.065, 0.085, 1.2, "metal", "#c8d0d8", [0, 0.05, -0.75]);                    // den lange hals
+  B.rør(0.075, 0.07, 0.14, "metal", "#6b7078", [0, 0.05, -1.4]);
+  d.flamme = lavFlamme(B, d.model, 0.9);
+  d.flamme.position.set(0, 0.17, -1.5);
+  d.model.rotation.set(0.1, 0.15, 0);
+}
+
+// En spand: tilspidset metal med kant, bånd og hank — vandet er blankt, lavaen gløder og bobler
+function bygSpand(B, d, [lys, mørk], lava) {
+  const METAL = "#b8c0c8", MØRK = "#7a828c";
+  B.læg(new THREE.CylinderGeometry(0.46, 0.36, 0.82, 24, 1, true), "metal", METAL).material.side = THREE.DoubleSide;   // åben foroven
+  B.stang(0.36, 0.36, 0.02, "metal", MØRK, [0, -0.41, 0], undefined, 24);
+  B.ring(0.46, 0.04, "metal", MØRK, [0, 0.41, 0]).rotation.x = Math.PI / 2;
+  for (const [y, r] of [[-0.15, 0.393], [0.15, 0.43]]) B.ring(r, 0.022, "metal", MØRK, [0, y, 0]).rotation.x = Math.PI / 2;
+  B.stang(0.43, 0.43, 0.04, lava ? "lys" : "glas", mørk, [0, 0.355, 0], undefined, 24);
+  B.stang(lava ? 0.26 : 0.36, lava ? 0.26 : 0.36, 0.03, lava ? "lys" : "glas", lys, [0.03, 0.37, 0.03], undefined, 24);
+  const bobler = [];
+  if (lava) {
+    for (const [x, z, r] of [[0.15, -0.1, 0.06], [-0.18, 0.12, 0.05], [0.05, 0.2, 0.045]]) bobler.push(B.kugle(r, "lys", "#fff0a0", [x, 0.38, z], undefined, 10));
+    for (const [x, z] of [[-0.12, -0.2], [0.22, 0.12]]) B.kugle(0.07, "mat", "#5a1808", [x, 0.375, z], undefined, 10).scale.set(1, 0.25, 1);
+    B.glorie(0.6, "#ff8a30", [0, 0.5, 0]);
+  } else {
+    B.kugle(0.06, "lys", "#ffffff", [-0.16, 0.38, -0.1], undefined, 8).scale.set(1.6, 0.2, 0.8);   // glimt i vandet
+  }
+  // hanken: en bue med et greb og nitter
+  B.ring(0.45, 0.028, "metal", MØRK, [0, 0.42, 0], undefined, Math.PI);
+  const greb = B.stang(0.06, 0.06, 0.32, "mat", "#2b2f38", [0, 0.87, 0], undefined, 10);
+  greb.rotation.z = Math.PI / 2;
+  for (const s of [-1, 1]) B.kugle(0.05, "metal", MØRK, [s * 0.455, 0.42, 0], undefined, 8);
+  if (lava) d.opdater = tid => bobler.forEach((b, i) => b.scale.setScalar(0.5 + 0.6 * Math.abs(Math.sin(tid * (2.1 + i * 0.7) + i))));
+  d.model.rotation.set(0.35, 0.6, 0);
+}
+
+// Brandslangen: en messingdyse med et rødt håndtag og en rød slange, der bugter sig bagud og ned
+function bygBrandslange(B, d) {
+  const MESSING = "#d9a520", MØRK = "#8a6a10";
+  B.rør(0.09, 0.16, 0.7, "metal", MESSING, [0, 0, -0.45]);
+  B.rør(0.12, 0.12, 0.1, "metal", MØRK, [0, 0, -0.85]);
+  B.ring(0.1, 0.025, "metal", MØRK, [0, 0, -0.9]);
+  B.rør(0.06, 0.06, 0.02, "mat", "#101418", [0, 0, -0.9]);
+  for (let i = 0; i < 3; i++) bånd(B, 0.158 - i * 0.012, 0.04, "mat", "#2b2f38", -0.18 - i * 0.1);
+  B.rør(0.2, 0.2, 0.2, "metal", MØRK, [0, 0, -0.02]);
+  B.kasse(0.1, 0.06, 0.5, "plast", "#e0302a", [0, 0.2, -0.25], 0.02).rotation.x = 0.12;   // håndtaget, der åbner for vandet
+  B.kasse(0.08, 0.14, 0.08, "metal", MØRK, [0, 0.13, -0.02], 0.02);
+  pistolgreb(B, 0.25, "#2b2f38", "#e0302a", MESSING, 0.85);
+  // slangen
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const kurve = new THREE.CatmullRomCurve3([V(0, 0, 0.1), V(0, -0.04, 0.5), V(0.1, -0.35, 0.95), V(0.25, -0.95, 1.15), V(0.35, -1.7, 1.1)]);
+  B.læg(new THREE.TubeGeometry(kurve, 28, 0.13, 10), "plast", "#d8262a");
+  B.rør(0.17, 0.17, 0.14, "metal", MESSING, [0, 0, 0.16]);
+  d.model.rotation.set(0.05, 0.12, 0);
+}
+
+// ---------- Fyrværkeriet ----------
+// Raketten: rød med guldbånd, hvide stjerner, finner, en gul næse og en lang pind
+function bygRaket(B, d) {
+  const RØD = "#e0302a", GULD = "#ffd23f";
+  B.stang(0.22, 0.22, 1.0, "plast", RØD, [0, 0, 0], undefined, 20);
+  for (const y of [-0.3, 0.05, 0.32]) B.stang(0.226, 0.226, 0.06, "metal", GULD, [0, y, 0], undefined, 20);
+  for (const [y, v] of [[-0.12, 2.6], [0.2, 3.4], [-0.12, 3.9]]) B.læg(new THREE.OctahedronGeometry(0.06), "plast", "#ffffff", [Math.cos(v) * 0.22, y, Math.sin(v) * 0.22]);
+  B.stang(0.0, 0.24, 0.45, "plast", GULD, [0, 0.72, 0], undefined, 20);
+  B.kugle(0.05, "metal", "#ffffff", [0, 0.95, 0], undefined, 8);
+  for (let i = 0; i < 4; i++) {
+    const v = (i * Math.PI) / 2 + 0.4;
+    B.kasse(0.2, 0.32, 0.04, "plast", GULD, [Math.cos(v) * 0.28, -0.4, Math.sin(v) * 0.28], 0.015).rotation.y = -v;
+  }
+  B.stang(0.035, 0.035, 1.5, "mat", "#a8743a", [0.25, -0.95, 0], undefined, 8);
+  B.stang(0.02, 0.02, 0.16, "mat", "#2a2a2a", [0, -0.58, 0], undefined, 6);          // lunten
+  d.model.rotation.set(0.2, 0.4, 0.25);
+}
+// Romerlyset: et rør med blå og hvide striber og en lyserød kugle i toppen, der blafrer
+function bygRomerlys(B, d) {
+  for (let i = 0; i < 6; i++) B.stang(0.17, 0.17, 0.22, "plast", i % 2 ? "#ffffff" : "#3a6fe0", [0, -0.55 + i * 0.22, 0], undefined, 18);
+  B.stang(0.19, 0.19, 0.06, "metal", "#ffd23f", [0, 0.6, 0], undefined, 18);
+  B.stang(0.19, 0.19, 0.06, "metal", "#ffd23f", [0, -0.66, 0], undefined, 18);
+  B.stang(0.12, 0.12, 0.02, "mat", "#1a1a1a", [0, 0.635, 0], undefined, 14);
+  B.stang(0.08, 0.1, 0.5, "mat", "#a8743a", [0, -0.92, 0], undefined, 10);
+  d.flamme = new THREE.Group();
+  d.flamme.position.y = 0.8;
+  d.model.add(d.flamme);
+  B.kugle(0.12, "plus", "#ff6fd0", [0, 0, 0], d.flamme, 12);
+  B.kugle(0.06, "plus", "#ffffff", [0, 0, 0], d.flamme, 8);
+  B.glorie(0.45, "#ff6fd0", [0, 0, 0], d.flamme);
+  d.model.rotation.set(0.25, 0.3, 0.3);
+}
+// Ønskelygten: en rund papirlygte, der gløder lysest forneden, hvor flammen sidder
+function bygLygte(B, d) {
+  const profil = [[0.2, -0.5], [0.42, -0.36], [0.5, -0.05], [0.47, 0.28], [0.35, 0.48], [0.12, 0.56], [0, 0.57]].map(([r, y]) => new THREE.Vector2(r, y));
+  const geo = new THREE.LatheGeometry(profil, 20), p = geo.attributes.position, farver = [];
+  const nede = new THREE.Color("#fff0a0"), oppe = new THREE.Color("#ff8a2a"), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { c.copy(nede).lerp(oppe, (p.getY(i) + 0.5) / 1.07); farver.push(c.r, c.g, c.b); }
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(farver, 3));
+  const skærm = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  d.model.add(skærm);
+  for (const [y, r] of [[-0.36, 0.425], [0.28, 0.475]]) B.ring(r, 0.02, "lys", "#d86a10", [0, y, 0]).rotation.x = Math.PI / 2;
+  B.kasse(0.42, 0.03, 0.03, "mat", "#5a4030", [0, -0.5, 0], 0.01);
+  B.kasse(0.03, 0.03, 0.42, "mat", "#5a4030", [0, -0.5, 0], 0.01);
+  B.glorie(0.9, "#ffb050", [0, 0, 0.6]);
+  d.flamme = lavFlamme(B, d.model, 0.5);
+  d.flamme.position.y = -0.46;
+  d.model.rotation.set(0.2, 0.5, 0);
+}
+// Konfettikanonen: en stribet kegle, der peger frem, fuld af konfetti, med et greb og en snor at trække i
+function bygKonfetti(B, d) {
+  const STRIBER = ["#ff6fd0", "#ffd23f", "#4fc8ff", "#7dff6a"];
+  for (let i = 0; i < 4; i++) B.rør(0.12 + (i + 1) * 0.07, 0.12 + i * 0.07, 0.25, "plast", STRIBER[i], [0, 0.05, -0.12 - i * 0.25 - 0.125], undefined, 20);
+  B.ring(0.4, 0.03, "metal", "#ffd23f", [0, 0.05, -1.12]);
+  B.rør(0.36, 0.36, 0.01, "mat", "#3a2a4a", [0, 0.05, -1.126], undefined, 20);
+  const FARVER = ["#ff3a6a", "#ffd23f", "#3a8ae8", "#4cc94a", "#ffffff", "#ff8a1e"];
+  for (let i = 0; i < 16; i++) {
+    const v = Math.random() * Math.PI * 2, r = Math.random() * 0.3;
+    const s = B.kasse(0.09, 0.02, 0.06, "plast", FARVER[i % FARVER.length], [Math.cos(v) * r, 0.05 + Math.sin(v) * r, -1.12 - Math.random() * 0.12], 0.005);
+    s.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+  }
+  B.kasse(0.3, 0.32, 0.5, "plast", "#9b4de0", [0, 0.02, 0.3], 0.08);
+  pistolgreb(B, 0.45, "#2b2f38", "#9b4de0", "#ffd23f", 0.85);
+  B.stang(0.015, 0.015, 0.3, "mat", "#ffffff", [0, 0.02, 0.7], undefined, 6).rotation.x = Math.PI / 2;   // snoren
+  B.ring(0.07, 0.02, "plast", "#ffd23f", [0, 0.02, 0.88]).rotation.y = Math.PI / 2;
+  d.model.rotation.set(0.05, 0.1, 0);
+}
+// Stjernekasteren: en tynd tråd med et lysende glimt i toppen, hvor gnisterne springer til alle sider
+function bygStjernekaster(B, d) {
+  B.stang(0.03, 0.03, 1.5, "metal", "#9aa3ad", [0, 0, 0], undefined, 6);
+  B.stang(0.07, 0.07, 0.8, "mat", "#5a5f66", [0, 0.25, 0], undefined, 8);
+  B.stang(0.05, 0.07, 0.08, "mat", "#2a2a2a", [0, 0.69, 0], undefined, 8);
+  d.flamme = new THREE.Group();
+  d.flamme.position.y = 0.76;
+  d.model.add(d.flamme);
+  B.kugle(0.1, "plus", "#fff3a0", [0, 0, 0], d.flamme, 10);
+  B.glorie(0.5, "#ffd23f", [0, 0, 0], d.flamme);
+  const gnister = new THREE.Group();
+  d.flamme.add(gnister);
+  for (let i = 0; i < 10; i++) {
+    const l = 0.18 + Math.random() * 0.25, g = B.kasse(0.025, l, 0.025, "lys", i % 3 ? "#ffd23f" : "#ffffff", [0, 0, 0], 0, gnister);
+    g.geometry.translate(0, l / 2 + 0.06, 0);
+    g.rotation.set(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3);
+  }
+  d.opdater = () => gnister.children.forEach(g => { g.rotation.x += 2.2 + Math.random(); g.rotation.z += 1.3 + Math.random(); });
+  d.model.rotation.set(0.3, 0.3, 0.5);
+}
+
+// Tornadomageren: en lille tornado af ringe, der snurrer og vugger, med småstykker, der flyver rundt
+function bygTornado(B, d) {
+  B.stang(0.22, 0.26, 0.12, "plast", "#5a6ab0", [0, -0.72, 0], undefined, 18);
+  B.ring(0.24, 0.025, "lys", "#9fd8ff", [0, -0.66, 0]).rotation.x = Math.PI / 2;
+  const hvirvel = new THREE.Group();
+  d.model.add(hvirvel);
+  const ringe = [];
+  for (let i = 0; i < 9; i++) {
+    const r = B.ring(0.06 + i * 0.065, 0.035 + i * 0.008, "mat", i % 2 ? "#c8ccd2" : "#9aa2ac", [0, -0.6 + i * 0.16, 0], hvirvel);
+    r.rotation.x = Math.PI / 2;
+    ringe.push(r);
+  }
+  const stykker = new THREE.Group();
+  stykker.position.y = 0.3;
+  d.model.add(stykker);
+  for (const [v, f, y] of [[0, "#8a5a2b", 0], [2.1, "#4cb748", 0.25], [4.2, "#8a929c", -0.2]]) B.kasse(0.08, 0.08, 0.08, "plast", f, [Math.cos(v) * 0.62, y, Math.sin(v) * 0.62], 0.02, stykker);
+  d.opdater = tid => {
+    hvirvel.rotation.y = tid * 7;
+    ringe.forEach((r, i) => { r.position.x = Math.sin(tid * 3 + i * 0.6) * 0.05 * (i / 8); r.position.z = Math.cos(tid * 2.6 + i * 0.5) * 0.04 * (i / 8); });
+    stykker.rotation.y = tid * 4;
+  };
+  d.model.rotation.set(0.2, 0.3, 0.2);
+}
+
+// En legetøjsbil: rund karrosseri, ruder, hjul med fælge, lygter og en sirene, der blinker skiftevis
+function bygBil(B, d, slags) {
+  const [lak, stribe, sirene] = {
+    brandbil: ["#d8262a", "#f4f4f0", ["#3a7bff", "#3a7bff"]],
+    ambulance: ["#f4f4f0", "#e0302a", ["#3a7bff", "#ff4a3a"]],
+    politi: ["#f4f4f0", "#2a4ad8", ["#3a7bff", "#ff4a3a"]],
+  }[slags];
+  const GLAS = "#9fd8ff";
+  B.kasse(0.62, 0.32, 1.25, "plast", lak, [0, 0.12, 0], 0.08);                       // underdelen
+  B.kasse(0.64, 0.07, 1.22, "plast", stribe, [0, 0.1, 0], 0.03);
+  B.kasse(0.66, 0.08, 0.14, "metal", "#9aa3ad", [0, 0.02, -0.62], 0.03);             // kofangere
+  B.kasse(0.66, 0.08, 0.14, "metal", "#9aa3ad", [0, 0.02, 0.62], 0.03);
+  const [hz, hd, hh] = slags === "ambulance" ? [0.15, 0.9, 0.45] : slags === "brandbil" ? [-0.32, 0.5, 0.34] : [0.05, 0.6, 0.3];
+  B.kasse(0.58, hh, hd, "plast", lak, [0, 0.28 + hh / 2, hz], 0.07);                 // førerhuset (ambulancen: den høje kasse)
+  const ry = 0.28 + hh * 0.6, front = hz - hd / 2, sd = Math.min(0.3, hd * 0.7);
+  B.kasse(0.6, hh * 0.42, sd, "glas", GLAS, [0, ry, front + sd / 2 + 0.05], 0.03);                // sideruderne
+  B.kasse(0.5, hh * 0.42, 0.02, "glas", GLAS, [0, ry, front - 0.006], 0.008);                       // forruden
+  // hjul med fælge
+  for (const s of [-1, 1]) for (const z of [-0.4, 0.4]) {
+    const dæk = B.stang(0.15, 0.15, 0.12, "mat", "#22252a", [s * 0.31, -0.06, z], undefined, 16);
+    dæk.rotation.z = Math.PI / 2;
+    B.stang(0.08, 0.08, 0.13, "metal", "#d8dee4", [s * 0.315, -0.06, z], undefined, 12).rotation.z = Math.PI / 2;
+  }
+  // forlygter og baglygter
+  for (const x of [-0.2, 0.2]) {
+    B.kasse(0.12, 0.08, 0.04, "lys", "#fff3a0", [x, 0.16, -0.63], 0.02);
+    B.kasse(0.1, 0.07, 0.04, "lys", "#ff3a3a", [x, 0.16, 0.63], 0.02);
+  }
+  // sirenen på taget (hver lampe har sit eget materiale, så de kan blinke skiftevis)
+  const tag = 0.28 + hh, lamper = sirene.map((f, i) => {
+    const m = new THREE.Mesh(rundKasse(0.16, 0.08, 0.14, 0.03), new THREE.MeshBasicMaterial({ color: f }));
+    m.position.set(i ? 0.1 : -0.1, tag + 0.04, hz + (slags === "ambulance" ? -0.3 : 0));
+    m.userData.grund = new THREE.Color(f);
+    d.model.add(m);
+    return m;
+  });
+  if (slags === "brandbil") {                                                          // stigen ovenpå
+    for (const x of [-0.14, 0.14]) B.kasse(0.04, 0.04, 0.66, "metal", "#d0d6de", [x, 0.31, 0.27], 0.01);
+    for (let i = 0; i < 5; i++) B.kasse(0.28, 0.03, 0.03, "metal", "#d0d6de", [0, 0.31, 0.0 + i * 0.13], 0.01);
+  } else if (slags === "ambulance") {                                                  // et rødt kors på siden
+    B.kasse(0.02, 0.22, 0.07, "plast", "#e0302a", [-0.30, 0.52, 0.25], 0.005);
+    B.kasse(0.02, 0.07, 0.22, "plast", "#e0302a", [-0.30, 0.52, 0.25], 0.005);
+  }
+  d.opdater = tid => {
+    const t = Math.floor(tid * 5) % 2;
+    lamper.forEach((m, i) => m.material.color.copy(m.userData.grund).multiplyScalar(i === t ? 1 : 0.2));
+  };
+  d.model.rotation.set(0.25, 0.8, 0);
+}
+
+// Hammeren: en klohammer med træskaft, gummigreb og et stålhoved med slagflade og klo
+function bygHammer(B, d) {
+  const STÅL = "#9aa3ad";
+  B.stang(0.07, 0.085, 1.25, "mat", "#a8743a", [0, -0.05, 0], undefined, 12);
+  B.stang(0.1, 0.1, 0.46, "plast", "#d8302a", [0, -0.45, 0], undefined, 14);
+  for (let i = 0; i < 4; i++) B.ring(0.1, 0.018, "mat", "#2b2f38", [0, -0.62 + i * 0.11, 0]).rotation.x = Math.PI / 2;
+  B.stang(0.11, 0.11, 0.05, "plast", "#2b2f38", [0, -0.69, 0], undefined, 14);
+  B.kasse(0.2, 0.14, 0.2, "metal", "#6b7078", [0, 0.45, 0], 0.03);
+  B.kasse(0.6, 0.24, 0.26, "metal", STÅL, [0.04, 0.6, 0], 0.05);
+  B.stang(0.15, 0.15, 0.14, "metal", STÅL, [0.38, 0.6, 0], undefined, 16).rotation.z = Math.PI / 2;
+  B.stang(0.155, 0.155, 0.05, "metal", "#d8dee4", [0.47, 0.6, 0], undefined, 16).rotation.z = Math.PI / 2;   // slagfladen
+  for (const z of [-0.06, 0.06]) B.kasse(0.42, 0.09, 0.07, "metal", STÅL, [-0.4, 0.53, z], 0.03).rotation.z = 0.45;   // kløen
+  d.model.rotation.set(0.2, 0.3, 0.5);
+}
+
+const MODELLER = {
+  gevær: bygGevær, maling: bygMaling, bazooka: bygBazooka, atomkaster: bygAtomkaster, tænder: bygTænder, brandslange: bygBrandslange,
+  raket: bygRaket, romerlys: bygRomerlys, lygte: bygLygte, konfetti: bygKonfetti, stjernekaster: bygStjernekaster, tornado: bygTornado, hammer: bygHammer,
+};
+
+// Svarer { model, flamme, glimt, opdater }: flammen blafrer, glimtet blinker ved hvert skud,
+// og opdater(tid, dt, skud) bevæger resten (en tromle, der drejer, en sirene, der blinker, en tornado, der snurrer)
+export function værktøjModel(id) {
+  const model = new THREE.Group(), B = byggesæt(model);
+  const d = { model, flamme: null, glimt: null, opdater: null };
+  if (MODELLER[id]) MODELLER[id](B, d);
+  else if (VÆRKTØJ[id]?.bil) bygBil(B, d, VÆRKTØJ[id].bil);
+  else bygSpand(B, d, VÆRKTØJ[id]?.væske || ["#8fc4ff", "#3a7fe0"], id === "lava");
+  return d;
+}
+// Hvert billede: flammen blafrer, glimtet vises et øjeblik efter et skud (drejet lidt tilfældigt), og resten bevæger sig
+export function opdaterVærktøj(d, tid, dt = 0, skud = false) {
+  if (!d) return;
+  const { flamme, glimt } = d;
+  if (flamme) flamme.scale.set(1 + Math.sin(tid * 23) * 0.12, 1 + Math.sin(tid * 17 + 1) * 0.2, 1 + Math.cos(tid * 19) * 0.12);
+  if (glimt) {
+    glimt.userData.t = skud ? 0.07 : Math.max(0, (glimt.userData.t || 0) - dt);
+    glimt.visible = glimt.userData.t > 0;
+    if (skud) { glimt.rotation.z = Math.random() * Math.PI; glimt.userData.s ??= glimt.scale.x; glimt.scale.setScalar(glimt.userData.s * (0.8 + Math.random() * 0.4)); }
+  }
+  d.opdater?.(tid, dt, skud);
 }
