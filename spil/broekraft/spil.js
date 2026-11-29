@@ -685,7 +685,7 @@ function sætBlok(hit) {
   const der = verden.hent(tx, ty, tz);
   if (der && !BLOKKE[der].kryds && !BLOKKE[der].væske) return;                 // man kan bygge ned i vand
   const b = BLOKKE[s.blok];
-  if (b.kryds && !verden.fast[verden.hent(tx, ty - 1, tz)]) return;             // blomster skal stå på noget
+  if (b.kryds && !b.form && !verden.fast[verden.hent(tx, ty - 1, tz)]) return;  // blomster skal stå på noget (fakler må sidde på en væg)
   if (!b.kryds && (overlap(tx, ty, tz, sp.pos, B, HØJ) || dyr.some(d => overlap(tx, ty, tz, d.pos, d.b, d.h)))) return;
   if (ONLINE) net?.sæt(tx, ty, tz, s.blok);                                        // serveren bestemmer
   else verden.sæt(tx, ty, tz, s.blok);

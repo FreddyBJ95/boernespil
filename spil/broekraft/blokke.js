@@ -24,6 +24,8 @@
 //  kiste:        guldkisten derhjemme i Den uendelige verden — tryk på den og se alt dit guld (eventyr.js)
 //  sokkel:       en sokkel i stenringen — de seks magiske sten sættes i her (sten.js)
 //  butik:        købes for guld i butikken i Den uendelige verden og vises så i inventaret (eventyr.js)
+//  form:         en lyskilde med sin egen lille 3D-model i den nye grafik: "fakkel", "lanterne", "stearinlys" eller "ildsted"
+//                (i dag tegnes de som en plante på kryds). En fakkel ved en væg sidder på væggen, og en lanterne under et loft hænger.
 //  Nye blokke skal altid tilføjes NEDERST, så gemte verdener stadig passer.
 //  lyd:          "græs" | "sten" | "træ" | "sand" | "glas" | "uld" | "metal" | "vand" | "lava" | "ild"
 // Et nyt mønster er en funktion i MØNSTRE der tegner 16×16 pixels med set(x, y, farve).
@@ -233,6 +235,11 @@ export const BLOKKE = [
   // --- Morellgården: hvidmalet træpanel til husene og grus til gårdspladsen og grusvejene ---
   { navn: "Hvidt træ", tekstur: "hvidtTræ", lyd: "træ" },
   { navn: "Grus", tekstur: "grus", lyd: "sand" },
+  // --- Lys til huler: fakler, lanterner, stearinlys og bål, der lyser op omkring sig (grafik.js) ---
+  { navn: "Fakkel", tekstur: "fakkel", kryds: true, lyser: true, form: "fakkel", lyd: "træ" },
+  { navn: "Lanterne", tekstur: "lanterne", kryds: true, lyser: true, form: "lanterne", lyd: "metal" },
+  { navn: "Stearinlys", tekstur: "stearinlys", kryds: true, lyser: true, form: "stearinlys", lyd: "uld" },
+  { navn: "Ildsted", tekstur: { top: "ildstedGløder", side: "ildsted", bund: "ildstedGløder" }, kryds: true, lyser: true, form: "ildsted", lyd: "træ" },
 ];
 
 export const ID = {};
@@ -987,6 +994,56 @@ const MØNSTRE = {
   garageport: (set, r) => alle((x, y) => {
     const kant = x === 0 || x === 15, fuge = y % 3 === 2;
     set(x, y, lys(hex(kant ? "#6a1a10" : fuge ? "#9a2a1c" : "#d83a2a"), 1 + (r() - 0.5) * 0.08));
+  }),
+  // --- Lys til huler. Tegningerne er også dele til 3D-modellerne i grafik.js, så pixlerne skal blive, hvor de er ---
+  // Fakkel: en pind (x 7–8, y 8–15) med en glød i toppen (y 6–7) og en lille flamme
+  fakkel: (set, r) => {
+    alle((x, y) => set(x, y, [0, 0, 0], 0));
+    for (let y = 8; y < T; y++) { set(7, y, lys(hex("#9a6634"), 1 + (r() - 0.5) * 0.12)); set(8, y, lys(hex("#6b4220"), 1 + (r() - 0.5) * 0.12)); }
+    set(7, 6, hex("#fff3b0")); set(8, 6, hex("#ffe27a")); set(7, 7, hex("#ffd04a")); set(8, 7, hex("#ffb02e"));
+    set(7, 5, hex("#ffc23a")); set(8, 5, hex("#ff8a1a")); set(7, 4, hex("#ff7a1a"));
+  },
+  // Lanterne: hank (y 3–5), låg (y 6–7) og et glas, der gløder (x 5–10, y 8–15)
+  lanterne: (set, r) => {
+    alle((x, y) => set(x, y, [0, 0, 0], 0));
+    const M = hex("#3a3f4a"), M2 = hex("#262a32"), H = hex("#5d6576");
+    for (const [x, y] of [[7, 3], [8, 3], [6, 4], [9, 4], [6, 5], [9, 5]]) set(x, y, M);
+    for (let x = 6; x <= 9; x++) { set(x, 6, H); set(x, 7, M); }
+    for (let y = 8; y <= 15; y++) for (let x = 5; x <= 10; x++) {
+      if (x === 5 || x === 10 || y === 8 || y === 15) { set(x, y, x === 10 || y === 15 ? M2 : M); continue; }
+      const d = Math.hypot(x - 7.5, y - 11.5);
+      set(x, y, lys(hex(d < 1.2 ? "#fff1b0" : d < 2.2 ? "#ffd56a" : "#ffad3a"), 1 + (r() - 0.5) * 0.06));
+    }
+  },
+  // Stearinlys: en messingskål (y 15), selve lyset (x 6–9, y 8–14), en væge og en flamme
+  stearinlys: (set, r) => {
+    alle((x, y) => set(x, y, [0, 0, 0], 0));
+    for (let x = 4; x <= 11; x++) set(x, 15, hex(x === 4 || x === 11 ? "#a87a2a" : "#d2a443"));
+    for (let y = 8; y <= 14; y++) for (let x = 6; x <= 9; x++) set(x, y, lys(hex(y === 8 ? "#fffaf0" : x === 9 ? "#e2d4b0" : "#f4ead2"), 1 + (r() - 0.5) * 0.04));
+    set(7, 7, hex("#3a2a1a")); set(8, 7, hex("#3a2a1a"));
+    set(7, 6, hex("#ffd04a")); set(8, 6, hex("#ffe27a")); set(7, 5, hex("#fff3b0")); set(8, 5, hex("#ffb02e")); set(7, 4, hex("#ff8a1a")); set(8, 3, hex("#ff7a1a"));
+  },
+  // Ildsted: et lille bål med to brændestykker på kryds
+  ildsted: (set, r) => {
+    alle((x, y) => set(x, y, [0, 0, 0], 0));
+    for (let x = 3; x <= 12; x++) {
+      const h = Math.max(2, Math.round(10 - Math.abs(x - 7.5) * 1.6 + (r() - 0.5) * 3));
+      for (let i = 0; i < h; i++) {
+        const t = i / h;
+        set(x, 12 - i, hex(t < 0.35 ? (Math.abs(x - 7.5) < 2.5 ? "#fff3a0" : "#ffd23f") : t < 0.7 ? "#ff9a1f" : "#ff4d2e"));
+      }
+    }
+    for (let x = 1; x <= 14; x++) for (let y = 12; y <= 15; y++) {
+      const øverst = y <= 13;
+      if (!øverst && (x < 2 || x > 13)) continue;
+      const ende = øverst ? x === 1 || x === 14 : x === 2 || x === 13;
+      set(x, y, lys(hex(ende ? "#c8a06a" : (x + y) % 3 === 0 ? "#4a2e16" : øverst ? "#7a4f28" : "#5e3c1e"), 1 + (r() - 0.5) * 0.12));
+    }
+  },
+  // Aske og gløder under bålet
+  ildstedGløder: (set, r) => alle((x, y) => {
+    const v = r();
+    set(x, y, lys(hex(v < 0.12 ? "#ffb02e" : v < 0.3 ? "#ff5a1a" : v < 0.5 ? "#8a2a10" : "#3a3030"), 1 + (r() - 0.5) * 0.15));
   }),
 };
 
