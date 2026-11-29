@@ -27,6 +27,7 @@
 import { lavLand, MIDT } from "./uendelig.js";
 import { bygMorellgården } from "./morellgaarden.js";
 import { bygHerøya, heroeyaSkorstene } from "./heroeya.js";
+import { bygVandland } from "./vandland.js";
 
 // Hvor vulkanen i Dinodalen står (bruges både af opskriften og af spil.js)
 const dinoVulkan = (BX, BZ) => [Math.min(BX - 22, BX / 2 + 30), Math.max(22, BZ / 2 - 28)];
@@ -1853,6 +1854,19 @@ export const VERDENER = [
     vis: ["Stålplade", "Beton", "Advarselsstriber"],
     hent: ["Henter højdekortet fra Kartverket…", "Bygger fabrikshallerne…", "Fylder tankene…", "Tænder skorstenen…"],
     generer(a) { bygHerøya(a); },
+  },
+
+  {
+    id: "vandland", navn: "Vandlandet", ikon: "🏊",
+    tekst: "Et badeland med et højt tårn og tre rutsjebaner, der ender i hver sin pool. Gå op ad trappen, og glid ned — wiii! Prøv også springbrættet.",
+    himmel: ["#3a9cf5", "#d8f0ff"], tåge: [40, 100], hav: "#2aa0e8", sol: "#fff6b0", skyer: "#ffffff",
+    lys: ["#ffffff", "#8ab0c0", 2.3, 1.4], stemning: "glad", tyngde: 28,
+    størrelse: [96, 48, 96], startYaw: 0,                          // man starter med tårnet og rutsjebanerne forude
+    dyr: ["and", "and", "fro", "krabbe", "pingvin"], antal: 8,
+    hotbar: ["Poolfliser", "Poolkant", "Rød rutsjebane", "Gul rutsjebane", "Blå rutsjebane", "Springbræt", "v:vand", "Turkis lampe", "Badering"],
+    vis: ["Blå rutsjebane", "Poolfliser", "Badering"],
+    hent: ["Fylder poolerne…", "Pudser rutsjebanerne…", "Slår parasollerne op…", "Pumper baderingene op…"],
+    generer(a) { bygVandland(a); },
   },
 
   {

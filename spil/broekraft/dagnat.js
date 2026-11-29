@@ -3,6 +3,8 @@
 // Vejret følger stedet: i vinterlandet sner det altid, andre steder kommer der af og til en regnbyge
 // med lidt stille torden — og bagefter en regnbue.
 // Om natten bliver himlen, tågen og blokkene mørkere; lamper og krystaller lyser stadig (verden.js: laget "lys").
+// Med den nye grafik (grafik.js) styres shadernes lys og himmel i stedet (s.U): solen og himlens lys bliver blå
+// om natten og varme ved solnedgang, og fakler og lamper lyser op omkring sig.
 
 import * as THREE from "./three.js";
 
@@ -16,6 +18,14 @@ const F = {
   himmelDag: new THREE.Color("#ffffff"), himmelNat: new THREE.Color("#1c2658"), himmelSol: new THREE.Color("#ffb08a"),
   blokDag: new THREE.Color("#ffffff"), blokNat: new THREE.Color("#5a6490"), blokSol: new THREE.Color("#ffd2b0"),
   regn: new THREE.Color("#9aa6b4"),
+};
+// Den nye grafik: solens og himlens lys, himlen foroven og i horisonten og gløden om solen — dag, solnedgang og nat
+const C = h => new THREE.Color(h);
+const NY = {
+  dag: { sol: new THREE.Color(1.05, 1, 0.92), himmel: new THREE.Color(0.96, 1, 1.06), top: C("#4a9df5"), horisont: C("#d6ecff"), glød: C("#fff6b0").multiplyScalar(0.9) },
+  sol: { sol: new THREE.Color(1.3, 0.78, 0.5), himmel: new THREE.Color(0.62, 0.55, 0.74), top: C("#34488f"), horisont: C("#ffa266"), glød: C("#ff7a3a") },
+  nat: { sol: new THREE.Color(0.3, 0.38, 0.62), himmel: new THREE.Color(0.2, 0.25, 0.46), top: C("#070b24"), horisont: C("#1d2856"), glød: C("#5a6ab0").multiplyScalar(0.35) },
+  regn: C("#8e99a8"),
 };
 
 // En firkantet sol eller måne, der følger kameraet (ligesom de andre verdeners sol)
@@ -46,8 +56,10 @@ export class DagNat {
     this.lysniveau = 1; this.solglød = 0;
     this.grundLys = s.lys.map(l => l.intensity);
     this.dæmpFarver = s.dæmpMat.map(m => m.color.clone());
+    this.skyFarve = s.skyMat?.uniforms?.uFarve?.value.clone();
     this.sol = himmelFirkant("#fff6b0", 36); this.måne = himmelFirkant("#eef2ff", 22, true);
     s.scene.add(this.sol, this.måne);
+    if (s.U) { NY.dag.top.copy(s.U.uHimmelTop.value); NY.dag.horisont.copy(s.U.uHorisont.value); }   // dagens himmel er verdenens egen
     this.lavStjerner(); this.lavIldfluer(); this.lavNedbør(); this.lavRegnbue();
     this.regnTid = 0; this.næsteByge = 90 + Math.random() * 120; this.regnStyrke = 0; this.sneStyrke = 0;
     this.tordenTid = 0; this.glimt = 0; this.regnbueTid = 0;
@@ -122,17 +134,18 @@ export class DagNat {
 
     // farver: himmel, horisont/tåge og blokke
     const mix = (dag, nat, sol, ud) => ud.copy(nat).lerp(dag, lys).lerp(sol, glød * 0.55).lerp(F.regn, regn * 0.35 * this.lysniveau);
-    mix(F.horisontDag, F.horisontNat, F.horisontSol, s.horisont);
-    s.scene.fog.color.copy(s.horisont);
-    mix(F.himmelDag, F.himmelNat, F.himmelSol, s.himmel.material.color);
-    const blok = mix(F.blokDag, F.blokNat, F.blokSol, new THREE.Color());
-    s.dæmpMat.forEach((m, i) => m.color.copy(this.dæmpFarver[i]).multiply(blok));
-    if (this.glimt > 0) {                                // lynglimt
-      this.glimt = Math.max(0, this.glimt - dt * 3);
-      s.horisont.lerp(F.himmelDag, this.glimt * 0.6); s.himmel.material.color.lerp(F.himmelDag, this.glimt * 0.6);
+    if (this.glimt > 0) this.glimt = Math.max(0, this.glimt - dt * 3);   // lynglimt
+    if (s.U) this.nytLys(lys, glød, regn);
+    else {
+      mix(F.horisontDag, F.horisontNat, F.horisontSol, s.horisont);
+      mix(F.himmelDag, F.himmelNat, F.himmelSol, s.himmel.material.color);
+      const blok = mix(F.blokDag, F.blokNat, F.blokSol, new THREE.Color());
+      s.dæmpMat.forEach((m, i) => m.color.copy(this.dæmpFarver[i]).multiply(blok));
+      if (this.glimt > 0) { s.horisont.lerp(F.himmelDag, this.glimt * 0.6); s.himmel.material.color.lerp(F.himmelDag, this.glimt * 0.6); }
+      if (s.skyMat) s.skyMat.color.copy(blok).lerp(F.regn, regn * 0.6);
     }
+    s.scene.fog.color.copy(s.horisont);
     s.lys.forEach((l, i) => { l.intensity = this.grundLys[i] * (0.3 + 0.7 * lys); });
-    if (s.skyMat) s.skyMat.color.copy(blok).lerp(F.regn, regn * 0.6);
 
     // sol og måne går over himlen (solen står op i øst og går ned i vest)
     const solVej = new THREE.Vector3();
@@ -141,6 +154,10 @@ export class DagNat {
     else solVej.set(0, -1, 0);
     this.sol.position.copy(k).addScaledVector(solVej.normalize(), 250); this.sol.lookAt(k);
     this.sol.visible = dagDel !== null && regn < 0.7;
+    if (s.U) {                                           // den nye himmel tegner selv solen og gløden omkring den
+      s.U.uSol.value.copy(solVej); s.U.uSolSynlig.value = this.sol.visible ? 1 : 0;
+      this.sol.visible = false;
+    }
     const natDel = this.tid > NAT - 0.04 ? (this.tid - (NAT - 0.04)) / (1 - NAT + 0.04) : null;
     if (natDel !== null) {
       const v = new THREE.Vector3(Math.cos(natDel * Math.PI), Math.sin(natDel * Math.PI) * 0.8 + 0.05, -0.3).normalize();
@@ -164,6 +181,23 @@ export class DagNat {
     this.ildfluer.geometry.attributes.position.needsUpdate = true;
 
     this.vejr(dt, vinter, k);
+  }
+
+  // Den nye grafik: solens og himlens lys, himlen og gløden blandes efter, hvor i døgnet man er, og om det regner.
+  // (Skyggerne fra solen ligger fast — de er regnet ud, da verdenen blev bygget.)
+  nytLys(lys, glød, regn) {
+    const U = this.s.U, g = glød * 0.7;
+    const mix = (n, ud) => ud.copy(NY.nat[n]).lerp(NY.dag[n], lys).lerp(NY.sol[n], g);
+    mix("sol", U.uSolLys.value); mix("himmel", U.uHimmelLys.value);
+    mix("top", U.uHimmelTop.value); mix("horisont", U.uHorisont.value); mix("glød", U.uGloed.value);
+    U.uSolLys.value.lerp(U.uHimmelLys.value, regn * 0.7);                       // i regnvejr er der ingen skarpe skygger
+    U.uHimmelTop.value.lerp(NY.regn, regn * 0.5 * this.lysniveau); U.uHorisont.value.lerp(NY.regn, regn * 0.45 * this.lysniveau);
+    if (this.glimt > 0) {
+      U.uHimmelTop.value.lerp(F.himmelDag, this.glimt * 0.5); U.uHorisont.value.lerp(F.himmelDag, this.glimt * 0.6);
+      U.uHimmelLys.value.addScalar(this.glimt * 0.6);
+    }
+    this.s.horisont.copy(U.uHorisont.value);
+    if (this.skyFarve) this.s.skyMat.uniforms.uFarve.value.copy(this.skyFarve).lerp(F.regn, regn * 0.6);
   }
 
   vejr(dt, vinter, k) {

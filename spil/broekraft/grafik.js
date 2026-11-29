@@ -1,5 +1,5 @@
-// ===== Ny grafik til Broekraft (mockup) =====
-// Samme blokke og verdener som før, men med:
+// ===== Den nye grafik i Broekraft =====
+// Samme blokke og verdener som før (verden.js), men med:
 //  · sollys og skygger: siderne mod solen er varme, skyggesiderne kølige, og træer kaster skygge på græsset
 //  · en blød himmel med sol og glød, som tågen i horisonten passer til
 //  · levende vand: lyst og turkis på lavt vand, mørkt på dybt, med skum ved kysten og glimt af solen
@@ -10,6 +10,8 @@
 // Alt lyset regnes ud én gang, når en klump bygges, og gemmes i blokkenes hjørner — så det koster
 // ikke noget at tegne. Samtidig fylder 3D-modellen under halvdelen af før: hjørnerne gemmes som små
 // heltal, og kopien i JavaScript slippes, så snart grafikkortet har fået sin.
+// spil.js bruger den i alle verdener, når iPad'en kan WebGL 2 (ellers tegnes alt som før med verden.js).
+// grafik-mockup.html viser den gamle og den nye grafik side om side.
 
 import * as THREE from "./three.js";
 import { BLOKKE, ID } from "./blokke.js";
@@ -56,12 +58,13 @@ const hash = (x, y, z) => {
 const BLAD = BLOKKE.map(b => !!b && /blade$/i.test(b.navn));                      // svajer lidt
 const GRØN = new Set(["Græs", "Blade", "Jungleblade", "Palmeblade", "Højt græs", "Bregne"].map(n => ID[n]).filter(Boolean));
 const NATUR = BLOKKE.map(b => !!b && ["græs", "sand", "sten"].includes(b.lyd));  // små forskelle fra blok til blok
-const ATLAS_LAG = new Set(["fast", "blad", "plante", "lys"]);
+const GLAS = BLOKKE.map(b => !!b?.glas);                                          // farvet glas: halvt gennemsigtigt
+const ATLAS_LAG = new Set(["fast", "blad", "plante", "lys", "glas"]);
 const GAMLE_LAG = new Set(["lava", "ild", "portal"]);                              // bygges som før og pakkes bagefter
-export const NYE_LAG = ["fast", "blad", "plante", "lys", "vand", "lava", "ild", "portal"];
+export const NYE_LAG = ["fast", "blad", "plante", "lys", "glas", "vand", "lava", "ild", "portal"];
 const lagNøgle = (nøgle, lag) => (lag === "fast" ? nøgle : `${nøgle}|${lag}`);
 const klumpNøgle = (x, y, z) => `${x >> 4},${y >> 4},${z >> 4}`;
-const nytLag = () => ({ pos: [], uv: [], farve: [], idx: [] });
+const nytLag = () => ({ pos: [], uv: [], farve: [], idx: [], lys: [], harLys: false });   // lys: lyset fra lyskilder (RGB + blafren)
 function frigiv() { this.array = null; }           // grafikkortet har sin egen kopi nu
 
 // ---------- Lys fra lamper, fakler og bål (som i Minecraft) ----------
@@ -79,6 +82,34 @@ const NIVEAU = {
 };
 export const LYS = Uint8Array.from(BLOKKE, b => (!b ? 0 : b.væske === "lava" ? 13 : NIVEAU[b.navn] ?? (b.lyser ? 12 : 0)));
 const FORM = BLOKKE.map(b => b?.form || null);     // lyskilder med deres egen lille 3D-model (se blokke.js)
+// Lysets farve. Står en lyskilde ikke her, er lyset varmt som fra en fakkel. (Nye lamper kan få "lysfarve" i blokke.js.)
+const VARMT = "#ffb878";
+const LYSFARVE = {
+  Lampe: "#ffe2b8", Glødesten: "#ffd68a", Havlygte: "#a4f2ff", Lygtemand: "#ffaa55", Ild: "#ffa860", Portal: "#c47cff",
+  Lyskæde: "#ffe8a8", Stjerneblok: "#fff0a0", Regnbuelys: "#ffd8f4", Krystal: "#9ee6ff", Hjerteblok: "#ff86b8",
+  Glimmerguld: "#ffd868", Guldkiste: "#ffd868", Atomslim: "#8cff64", Kontrolpult: "#8cc8ff", Glødesvamp: "#7ce0ff",
+  Magma: "#ff7a40", Ur: "#ffe2b0",
+};
+const FLAMMER = new Set(["Fakkel", "Ildsted", "Stearinlys", "Ild", "Lanterne", "Lygtemand"]);   // flammer blafrer, lamper lyser roligt
+// Hver farve får et nummer (lyskilder med samme farve breder sig sammen) — og farven som lineær RGB, hvor den største er 1
+const lin = h => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2));
+const PALET = [], FARVENR = new Int16Array(BLOKKE.length).fill(-1);
+BLOKKE.forEach((b, id) => {
+  if (!b || !LYS[id]) return;
+  const h = b.lysfarve || (b.væske === "lava" ? "#ff8a40" : LYSFARVE[b.navn] || VARMT), flamme = FLAMMER.has(b.navn) || !!b.ild;
+  let nr = PALET.findIndex(p => p.hex === h && p.flamme === flamme);
+  if (nr < 0) {
+    const c = lin(h), m = Math.max(...c);
+    nr = PALET.push({ hex: h, flamme, rgb: c.map(v => v / m) }) - 1;
+  }
+  FARVENR[id] = nr;
+});
+// Lava og portaler er store flader — de gløder kun (de kaster ingen skygger). Hvor i blokken lyset sidder:
+const DIREKTE = BLOKKE.map(b => !!b && !b.væske && !b.portal);
+const LYSHØJDE = BLOKKE.map(b => ({ fakkel: 0.72, stearinlys: 0.62, lanterne: 0.4, ildsted: 0.45 })[b?.form] ?? (b?.væske ? 0.9 : 0.5));
+const NDIR = 10;                                   // så mange lyskilder pr. klump kaster lys og skygger (resten gløder bare)
+const lysKurve = v => Math.pow(v / (4 - 3 * v), 1.6);   // lysniveau (0–1) → lysstyrke, som i Minecraft
+const DIREKT = 0.75, SPREDT = 0.3, LYSMAX = 2;        // hvor stærkt det direkte og det spredte lys er (og det klareste, der gemmes)
 const GULV = 0.3, HULE = [0.85, 0.86, 0.92];         // et svagt, køligt skær i helt mørke huler, så man lige kan ane formerne
 const dagslys = h => (h / HMAX) * (h / HMAX);     // dagslys-trin → lysstyrke (falder hurtigt ind i en hule)
 const NB = [1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1];   // de seks naboer
@@ -235,7 +266,7 @@ export function lavNytAtlas(atlas) {
   // Gennemsigtige pixels får farven fra naboerne, så blomsterne ikke får mørke kanter langt væk
   for (let gang = 0; gang < 2; gang++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = (y * W + x) * 4;
-    if (px[k + 3] > 127) continue;
+    if (px[k + 3] > 0) continue;                                             // (farvet glas er halvt gennemsigtigt og beholder sin farve)
     let r = 0, g = 0, b = 0, n = 0;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx, ny = y + dy;
@@ -298,25 +329,31 @@ vec3 taage(vec3 c, vec3 verden) {
   return mix(c, himmelFarve(normalize(vec3(v.x, max(v.y, 0.0) * 0.35, v.z))), f);
 }`;
 
+// Lysglimtet fra en sprængning (brag.js): orange lys, der lyser alt op omkring braget et kort øjeblik
+const BRAG_GLSL = /* glsl */`
+uniform vec4 uBrag, uBragFarve;
+vec3 bragLys(vec3 p) { vec3 d = p - uBrag.xyz; return uBragFarve.rgb * uBrag.w / (1.0 + dot(d, d) * uBragFarve.w); }`;
+
 const BLOK_V = /* glsl */`
-attribute vec4 farve;
+attribute vec4 farve, blokLys;
 uniform float uTid;
 uniform vec2 uUvSkala, uUvFlyt;
 varying vec2 vUv;
 varying vec3 vLys, vVerden;
-varying float vSol, vBlok;
+varying float vSol;
+varying vec4 vBlok;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
-  // alfa gemmer to tal: solens andel (eller hvor meget planten svajer) og lyset fra lyskilder (0–15 hver)
-  float a = floor(farve.a * 255.0 + 0.5), hoej = floor(a / 16.0);
-  vBlok = (a - hoej * 16.0) / 15.0;
+  // farve.a: hvor meget af lyset der kommer fra solen (planter og blade: hvor meget de svajer)
   #ifdef SVAJ
     float t = uTid * 1.7 + w.x * 0.37 + w.z * 0.29;
-    w.xz += vec2(sin(t), cos(t * 0.83)) * 0.075 * (hoej / 15.0);
+    w.xz += vec2(sin(t), cos(t * 0.83)) * 0.075 * farve.a;
     vSol = 0.5;
   #else
-    vSol = hoej / 15.0;
+    vSol = farve.a;
   #endif
+  // lyset fra lyskilder i farver (gemt som kvadratroden) og hvor meget af det, der blafrer
+  vBlok = vec4(blokLys.rgb * blokLys.rgb * ${LYSMAX.toFixed(1)}, blokLys.a);
   vUv = uv * uUvSkala + uUvFlyt;
   vLys = pow(farve.rgb * ${DMAX.toFixed(2)}, vec3(2.2));
   vVerden = w.xyz;
@@ -329,8 +366,10 @@ uniform vec3 uSolLys, uHimmelLys, uBlokLys;
 uniform float uTid, uOpacitet;
 varying vec2 vUv;
 varying vec3 vLys, vVerden;
-varying float vSol, vBlok;
+varying float vSol;
+varying vec4 vBlok;
 ${HIMMEL_GLSL}
+${BRAG_GLSL}
 void main() {
   #ifdef ATLAS
     vec2 tx = vUv * uAtlasStr, a = dFdx(tx), b = dFdy(tx);
@@ -347,36 +386,41 @@ void main() {
       lys *= 1.0 - vSol * smoothstep(0.56, 0.76, s) * 0.4;
     #endif
     lys *= mix(uHimmelLys, uSolLys, vSol);
-    // lyset fra fakler, lamper og bål: varmt, blafrer en anelse og betyder mest, hvor dagslyset er svagt
-    float blaf = 0.95 + 0.05 * sin(uTid * 7.0 + vVerden.x * 0.8 + vVerden.z * 0.6) * sin(uTid * 4.3 + vVerden.y * 0.9);
-    // (lysniveauet bliver til lysstyrke som i Minecraft: tæt på lyskilden er det klart, og så falder det hurtigt)
-    float bl = pow(vBlok / (4.0 - 3.0 * vBlok), 1.6);
-    lys += uBlokLys * bl * blaf * clamp(1.0 - dot(lys, vec3(0.3, 0.55, 0.15)), 0.2, 1.0);
+    // lyset fra fakler, lamper og bål: flammer blafrer en anelse, og lyset betyder mest, hvor dagslyset er svagt
+    float blaf = 0.91 + 0.09 * sin(uTid * 7.0 + vVerden.x * 0.8 + vVerden.z * 0.6) * sin(uTid * 4.3 + vVerden.y * 0.9);
+    lys += uBlokLys * vBlok.rgb * mix(1.0, blaf, vBlok.a) * clamp(1.0 - dot(lys, vec3(0.3, 0.55, 0.15)), 0.25, 1.0);
+    if (uBrag.w > 0.0) lys += bragLys(vVerden);
   #endif
-  gl_FragColor = vec4(taage(t.rgb * lys, vVerden), uOpacitet);
+  #ifdef GLAS
+    float alfa = t.a;                                                  // farvet glas: så meget kan man se igennem
+  #else
+    float alfa = uOpacitet;
+  #endif
+  gl_FragColor = vec4(taage(t.rgb * lys, vVerden), alfa);
   #include <colorspace_fragment>
 }`;
 
 const VAND_V = /* glsl */`
-attribute vec4 farve;
+attribute vec4 farve, blokLys;
 uniform float uTid;
 varying vec2 vUv;
 varying vec4 vData;
-varying vec3 vVerden;
+varying vec3 vVerden, vBlok;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   w.y += ((sin(w.x * 1.4 + uTid * 1.8) + sin(w.z * 1.1 + uTid * 1.3)) * 0.03 - 0.07) * farve.a;
-  vUv = uv; vData = farve; vVerden = w.xyz;
+  vUv = uv; vData = farve; vVerden = w.xyz; vBlok = blokLys.rgb * blokLys.rgb * ${LYSMAX.toFixed(1)};
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const VAND_F = /* glsl */`
 uniform sampler2D map;
 uniform float uTid;
-uniform vec3 uGrund, uDyb, uSolLys, uHimmelLys, uSolFarve;
+uniform vec3 uGrund, uDyb, uSolLys, uHimmelLys, uSolFarve, uBlokLys;
 varying vec2 vUv;
 varying vec4 vData;
-varying vec3 vVerden;
+varying vec3 vVerden, vBlok;
 ${HIMMEL_GLSL}
+${BRAG_GLSL}
 void main() {
   float a = smoothstep(0.2, 0.5, texture2D(map, vUv + vec2(uTid * 0.05, uTid * 0.13)).g);
   float b = smoothstep(0.2, 0.5, texture2D(map, vUv * 0.71 + vec2(0.37 - uTid * 0.08, uTid * 0.05)).g);
@@ -388,10 +432,44 @@ void main() {
   c = mix(c, himmelFarve(reflect(-V, n)), fres * 0.4);
   float glimt = top * pow(max(dot(reflect(-uSol, n), V), 0.0), 140.0) * uSolSynlig;
   float skum = top * smoothstep(0.78, 0.97, vData.b + (a - 0.5) * 0.25 + sin(uTid * 1.6 + vVerden.x * 0.9 + vVerden.z * 0.7) * 0.05);
-  c = c * pow(vData.r, 2.2) * mix(uHimmelLys, uSolLys, 0.6);
+  c = c * pow(vData.r, 2.2) * mix(uHimmelLys, uSolLys, 0.6) + mix(uGrund, vec3(1.0), 0.4) * uBlokLys * vBlok * 0.7;   // fakler spejler sig
   c = mix(c, vec3(0.92) * mix(uHimmelLys, uSolLys, 0.7), skum * 0.7) + uSolFarve * glimt * 1.4;
+  if (uBrag.w > 0.0) c += mix(uGrund, vec3(1.0), 0.5) * bragLys(vVerden) * 0.6;
   float alfa = clamp(mix(0.74, 0.94, dyb) + fres * 0.2 + skum * 0.3 + glimt, 0.0, 1.0);
   gl_FragColor = vec4(taage(c, vVerden), alfa);
+  #include <colorspace_fragment>
+}`;
+
+// Lava: den gløder af sig selv og flyder langsomt. Ovenpå driver mørke flager af størknet lava rundt med
+// gule revner imellem, og ned ad siderne løber den. (Mønstret følger verdenen, så det går i ét fra blok til blok.)
+const LAVA_V = /* glsl */`
+varying vec2 vUv;
+varying vec3 vVerden;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vUv = uv; vVerden = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const LAVA_F = /* glsl */`
+uniform sampler2D map, uSkyStoej;
+uniform float uTid;
+varying vec2 vUv;
+varying vec3 vVerden;
+${HIMMEL_GLSL}
+void main() {
+  vec3 n = normalize(cross(dFdx(vVerden), dFdy(vVerden)));
+  float top = smoothstep(0.6, 0.9, abs(n.y));
+  vec2 flyt = mix(vec2(0.0, uTid * 0.32), vec2(uTid * 0.04, uTid * 0.06), top);   // ned ad siderne, langsomt hen over toppen
+  vec3 t = texture2D(map, vUv + flyt).rgb;
+  float s = texture2D(uSkyStoej, vVerden.xz * 0.08 + vec2(uTid * 0.006, uTid * 0.004)).r * 0.62
+          + texture2D(uSkyStoej, vVerden.zx * 0.19 + vec2(0.5 - uTid * 0.009, 0.3)).r * 0.38;
+  float skorpe = smoothstep(0.49, 0.58, s) * top;                       // mørke flager af størknet lava
+  float revne = (1.0 - smoothstep(0.0, 0.035, abs(s - 0.5))) * top;     // gule revner langs kanten af flagerne
+  float puls = 0.86 + 0.14 * sin(uTid * 2.1 + vVerden.x * 0.6 + vVerden.z * 0.45);
+  vec3 c = t * vec3(1.2, 0.95, 0.8) * puls;
+  c = mix(c, vec3(0.045, 0.01, 0.006) + t * vec3(0.06, 0.02, 0.01), skorpe * 0.96);
+  c += vec3(1.0, 0.72, 0.22) * revne * 1.3;
+  gl_FragColor = vec4(taage(c, vVerden), 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -427,7 +505,7 @@ varying vec3 vLys, vVerden;
 ${HIMMEL_GLSL}
 void main() {
   vec3 v = vVerden - cameraPosition;
-  vec3 c = uFarve * vLys * mix(uHimmelLys, uSolLys, 0.6);
+  vec3 c = mix(uFarve * vLys * mix(uHimmelLys, uSolLys, 0.6), uHorisont, 0.25);   // (om natten bliver skyerne blålige, ikke sorte)
   gl_FragColor = vec4(mix(c, himmelFarve(normalize(v)), smoothstep(90.0, 190.0, length(v.xz))), 1.0);
   #include <colorspace_fragment>
 }`;
@@ -441,11 +519,13 @@ export function lavFælles(cfg, skyStøj) {
     uTaageNaer: { value: cfg.tåge[0] }, uTaageFjern: { value: cfg.tåge[1] * 1.15 },
     uSolLys: { value: new THREE.Color(1, 1, 1) }, uHimmelLys: { value: new THREE.Color(1, 1, 1) },
     uSkyStoej: { value: skyStøj }, uSolFarve: { value: new THREE.Color(cfg.sol || "#ffffff").multiplyScalar(1.5) },
-    uBlokLys: { value: new THREE.Color(1.3, 0.74, 0.36) },                  // farven på lyset fra fakler og bål
+    uBlokLys: { value: new THREE.Color(1.3, 1.3, 1.3) },                    // hvor stærkt lyset fra lyskilder er (farven står i LYSFARVE)
+    uBrag: { value: new THREE.Vector4() }, uBragFarve: { value: new THREE.Vector4(1, 0.6, 0.25, 0.02) },   // lysglimt fra brag (brag.js)
   };
 }
 
-// Tid på dagen (kun til mockuppen — i spillet styrer dagnat.js det samme)
+// Tid på dagen: "dag", "aften" eller "nat". Spillet sætter "dag" — i Den uendelige verden styrer dagnat.js det samme
+// lidt efter lidt hele døgnet rundt.
 export function sætTid(U, cfg, tid) {
   const C = h => new THREE.Color(h);
   if (!cfg.sol) {                    // verdener uden sol (fx Underverdenen) har deres egen himmel hele døgnet — natten gør dem bare mørkere
@@ -483,7 +563,8 @@ export function lavMaterialer(nyAtlas, anim, cfg, U) {
     blad: blok({ ATLAS: "", SVAJ: "" }, nyAtlas.tekstur),
     plante: blok({ ATLAS: "", SVAJ: "" }, nyAtlas.tekstur, { side: THREE.DoubleSide }),
     lys: blok({ ATLAS: "", GLOED: "" }, nyAtlas.tekstur),
-    lava: blok({ GLOED: "" }, anim.lava),
+    glas: blok({ ATLAS: "", GLAS: "", ALFA: "0.02" }, nyAtlas.tekstur, { transparent: true, depthWrite: false }),
+    lava: new THREE.ShaderMaterial({ uniforms: { ...U, map: { value: anim.lava } }, vertexShader: LAVA_V, fragmentShader: LAVA_F }),
     ild: blok({ GLOED: "", ALFA: "0.4" }, anim.ild, { side: THREE.DoubleSide }),
     portal: blok({ GLOED: "", ALFA: "0.01" }, anim.portal, { side: THREE.DoubleSide, transparent: true, depthWrite: false }),
     vand: new THREE.ShaderMaterial({
@@ -493,13 +574,13 @@ export function lavMaterialer(nyAtlas, anim, cfg, U) {
       vertexShader: VAND_V, fragmentShader: VAND_F, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     }),
   };
+  for (const m of Object.values(M)) m.defaultAttributeValues.blokLys = [0, 0, 0, 0];   // klumper uden lyskilder har ikke lys med
   M.ild.uniforms.uUvSkala.value.set(1, 1 / anim.rammer);
   M.portal.uniforms.uUvSkala.value.set(1, 1 / anim.portalRammer);
   M.portal.uniforms.uOpacitet.value = 0.85;
   return M;
 }
 export function animerMaterialer(M, anim, t) {
-  M.lava.uniforms.uUvFlyt.value.set(t * 0.03, t * 0.06);
   M.ild.uniforms.uUvFlyt.value.set(0, (Math.floor(t * 9) % anim.rammer) / anim.rammer);
   M.portal.uniforms.uUvFlyt.value.set(t * 0.15, (Math.floor(t * 8) % anim.portalRammer) / anim.portalRammer);
 }
@@ -511,25 +592,36 @@ export class NyVerden extends Verden {
     super(frø, atlas, materialer.fast, scene, mål);
     Object.assign(this, { nyAtlas, nyMat: materialer, lysOps: lysOpsætning(cfg) });
     this.tintStøj = lavStøj(frø + 99);
-    this.højeste = this.BY - 1;                                    // den højeste blok i verdenen (skyggerne stopper dér)
-    this.kilder = new Map();                                       // klump → lyskilderne i den: [x, y, z, niveau, …]
+    this.højeste = this.online ? 0 : this.BY - 1;                  // den højeste blok i verdenen (skyggerne stopper dér)
+    this.kilder = new Map();                                       // klump → lyskilderne i den: [x, y, z, blok, …]
     this.toppe = null;                                             // den højeste blok, der dækker for himlen, i hver søjle
+    this.topSøjler = this.online ? new Map() : null;               // online og uendelig: det samme, søjle for søjle (16×16)
+    this.sidsteBoks = null;                                        // de klumper, der sidst blev markeret (se snavsBoks)
     // Arbejdspladser, der genbruges for hver klump (så det ikke koster ny hukommelse at bygge)
     this.solCache = { x0: 0, y0: 0, z0: 0, v: new Int8Array(18 * 18 * 18) };   // klumpen og en kant på én blok
     this.hLys = new Uint8Array(HR * HR * HR);                      // dagslyset omkring klumpen
-    this.bLys = new Uint8Array(BR * BR * BR);                      // lyset fra lyskilderne omkring klumpen
+    this.bLys = Array.from({ length: 4 }, () => new Uint8Array(BR * BR * BR));   // lyset omkring klumpen (op til fire farver)
+    this.grupper = [];                                             // farverne, der når klumpen: { nr, rgb, flamme, b }
+    this.direkte = [];                                             // de lyskilder, der lyser direkte på klumpen
+    this.sigt = Array.from({ length: NDIR }, () => new Int8Array(18 * 18 * 18));   // kan cellen se lyskilden? (-1 = ikke regnet)
     this.kø = new Int32Array(HR * HR * HR);
     this.bøtter = Array.from({ length: LMAX + 1 }, () => []);
-    this.ud = [0, 0, 0];
+    this.ud = [0, 0];
+    this.celler = new Int32Array(12);                              // de op til fire luftceller foran et hjørne
+    this.lysUd = new Float32Array(4);                              // lyset fra lyskilder i et hjørne: r, g, b, hvor meget der blafrer
   }
   // Hukommelsen til lyset (arbejdspladserne og listen over lyskilder)
   get lysBytes() {
     let n = 0;
     for (const l of this.kilder.values()) n += l.length * 8;
-    return n + this.hLys.byteLength + this.bLys.byteLength + this.kø.byteLength + (this.toppe?.byteLength || 0) + this.solCache.v.byteLength;
+    n += (this.topSøjler?.size || 0) * 512;
+    n += this.bLys.length * this.bLys[0].byteLength + this.sigt.length * this.sigt[0].byteLength;
+    return n + this.hLys.byteLength + this.kø.byteLength + (this.toppe?.byteLength || 0) + this.solCache.v.byteLength;
   }
   // Kaldes efter generer(): hvor højt er det højeste, der kan kaste skygge — og hvor er alle lyskilderne?
+  // (Online og i Den uendelige verden sker det samme for hver søjle, når den kommer — se søjle().)
   målHøjde() {
+    if (this.online) return;
     this.højeste = this.BY - 1;
     this.toppe = new Int16Array(this.BX * this.BZ);
     let h = 0;
@@ -549,7 +641,7 @@ export class NyVerden extends Verden {
   tilføjKilde(x, y, z, id) {
     const k = klumpNøgle(x, y, z);
     if (!this.kilder.has(k)) this.kilder.set(k, []);
-    this.kilder.get(k).push(x, y, z, LYS[id]);
+    this.kilder.get(k).push(x, y, z, id);
   }
   fjernKilde(x, y, z) {
     const k = klumpNøgle(x, y, z), l = this.kilder.get(k);
@@ -557,37 +649,49 @@ export class NyVerden extends Verden {
     for (let q = 0; q < l.length; q += 4) if (l[q] === x && l[q + 1] === y && l[q + 2] === z) { l.splice(q, 4); break; }
     if (!l.length) this.kilder.delete(k);
   }
-  // Er der en lyskilde, hvis lys kan nå hen til (x, y, z)?
+  // Er der en lyskilde, hvis lys kan nå hen til (x, y, z)? (Lyset fra en kilde på niveau n når n + 1 blokke ud.)
   kildeNær(x, y, z) {
+    if (!this.kilder.size) return false;
     const cx = x >> 4, cy = y >> 4, cz = z >> 4;
     for (let i = cx - 1; i <= cx + 1; i++) for (let j = cy - 1; j <= cy + 1; j++) for (let k = cz - 1; k <= cz + 1; k++) {
       const l = this.kilder.get(`${i},${j},${k}`);
-      if (l) for (let q = 0; q < l.length; q += 4) if (Math.abs(l[q] - x) + Math.abs(l[q + 1] - y) + Math.abs(l[q + 2] - z) < l[q + 3]) return true;
+      if (l) for (let q = 0; q < l.length; q += 4) {
+        const dx = l[q] - x, dy = l[q + 1] - y, dz = l[q + 2] - z, r = LYS[l[q + 3]] + 1;
+        if (dx * dx + dy * dy + dz * dz < r * r) return true;
+      }
     }
     return false;
   }
-  // Markér alle klumper i en kasse til at blive bygget om
+  // Markér alle klumper i en kasse til at blive bygget om. Er det de samme klumper som lige før (fx når en
+  // bombe sprænger mange blokke på én gang), er de allerede markeret.
   snavsBoks(x0, y0, z0, x1, y1, z1) {
-    for (let cx = Math.max(0, x0 >> 4); cx <= x1 >> 4; cx++) for (let cy = Math.max(0, y0 >> 4); cy <= y1 >> 4; cy++)
-      for (let cz = Math.max(0, z0 >> 4); cz <= z1 >> 4; cz++) this.snavs(cx, cy, cz);
+    const a = Math.max(0, x0 >> 4), b = Math.max(0, y0 >> 4), c = Math.max(0, z0 >> 4);
+    const d = x1 >> 4, e = Math.min(y1 >> 4, (this.BY >> 4) - 1), f = z1 >> 4, m = this.sidsteBoks;
+    if (m && m[0] === a && m[1] === b && m[2] === c && m[3] === d && m[4] === e && m[5] === f) return;
+    this.sidsteBoks = [a, b, c, d, e, f];
+    for (let cx = a; cx <= d; cx++) for (let cy = b; cy <= e; cy++) for (let cz = c; cz <= f; cz++) this.snavs(cx, cy, cz);
   }
-  // Når en blok skifter, kan lyset og skyggerne ændre sig i klumperne omkring den — de bygges om lidt efter lidt
+  // Når en blok skifter, kan lyset og skyggerne ændre sig i klumperne omkring den — de bygges om lidt efter lidt.
+  // Skifter blokken ikke mellem "dækker" og "dækker ikke" (fx en blomst eller vand), er det kun lyskilderne, der tæller.
   sæt(x, y, z, id) {
     const før = this.hent(x, y, z), topFør = this.topAf(x, z);
-    const sket = super.sæt(x, y, z, id);
-    if (!sket) return false;
+    if (!super.sæt(x, y, z, id)) return false;
     if (y > this.højeste) this.højeste = y;
-    if (this.toppe && this.inde(x, y, z)) this.toppe[x + z * this.BX] = this.søjleTop(x, z);
-    if (!this.data) return true;
+    this.sætTop(x, z);
     if (LYS[før]) this.fjernKilde(x, y, z);
     if (LYS[id]) this.tilføjKilde(x, y, z, id);
-    const r = LYS[før] || LYS[id] || this.kildeNær(x, y, z) ? LMAX : HMAX;     // lyset fra lyskilder og dagslyset
+    const lys = LYS[før] || LYS[id] || this.kildeNær(x, y, z), skygge = this.dækker[før] !== this.dækker[id];
+    if (!lys && !skygge) return true;
+    const r = lys ? LMAX + 1 : HMAX;                                            // lyset fra lyskilder og dagslyset
     this.snavsBoks(x - r, y - r, z - r, x + r, y + r, z + r);
+    if (!skygge) return true;
     const topNu = this.topAf(x, z);                                             // et hul i loftet: dagslyset falder ned
     if (topNu !== topFør) this.snavsBoks(x - HMAX, 0, z - HMAX, x + HMAX, Math.max(topNu, topFør), z + HMAX);
+    let lx = -1, ly = -1, lz = -1;
     for (let t = 4; t <= 40; t += 4) {                                          // skyggen bag blokken (væk fra solen)
-      const sx = Math.floor(x - SX * t), sy = Math.floor(y - SY * t), sz = Math.floor(z - SZ * t);
-      if (sy >= 0) this.snavs(sx >> 4, sy >> 4, sz >> 4);
+      const sx = Math.floor(x - SX * t) >> 4, sy = Math.floor(y - SY * t), sz = Math.floor(z - SZ * t) >> 4;
+      if (sy < 0) break;
+      if (sx !== lx || sy >> 4 !== ly || sz !== lz) { lx = sx; ly = sy >> 4; lz = sz; this.snavs(lx, ly, lz); }
     }
     return true;
   }
@@ -597,7 +701,58 @@ export class NyVerden extends Verden {
   }
   ryd() {
     for (const m of this.klumper.values()) { this.scene.remove(m); m.geometry.dispose(); }
-    this.klumper.clear(); this.gløder.clear(); this.snavset.clear();
+    this.klumper.clear(); this.gløder.clear(); this.snavset.clear(); this.sidsteBoks = null;
+  }
+  // Byg de klumper, der venter — men kun et par millisekunder pr. billede, så spillet ikke hakker
+  opdater(maks = 4, tid = maks > 24 ? Infinity : 7) {
+    this.sidsteBoks = null;
+    const slut = performance.now() + tid;
+    let n = 0;
+    for (const k of this.snavset) {
+      this.snavset.delete(k);
+      const [cx, cy, cz] = k.split(",").map(Number);
+      this.bygKlump(cx, cy, cz);
+      if (++n >= maks || performance.now() > slut) break;
+    }
+  }
+
+  // ---------- Online og Den uendelige verden: verdenen kommer søjle for søjle (16×16 blokke) ----------
+  // Når en søjle kommer, huskes dens højeste blokke og dens lyskilder. Når den glemmes, glemmes de også.
+  søjle(cx, cz, data) {
+    if (cx < 0 || cz < 0 || cx >= this.BX >> 4 || cz >= this.BZ >> 4) return;
+    this.glemSøjleLys(cx, cz);
+    super.søjle(cx, cz, data);
+    const nr = this.søjleNr(cx, cz), s = this.søjler.get(nr), t = new Int16Array(256), dk = this.dækker;
+    let maks = 0, lys = false;
+    for (let i = 0; i < 256; i++) {
+      let y = this.BY - 1;
+      while (y >= 0 && !dk[s[i + y * 256]]) y--;
+      t[i] = y; if (y > maks) maks = y;
+    }
+    this.topSøjler.set(nr, t);
+    if (maks > this.højeste) this.højeste = maks;
+    for (let i = 0; i < s.length; i++) {
+      const id = s[i];
+      if (!LYS[id] || (this.væske[id] === "lava" && this.væske[s[i + 256]] === "lava")) continue;   // kun lavaens overflade lyser
+      this.tilføjKilde(cx * 16 + (i & 15), i >> 8, cz * 16 + ((i >> 4) & 15), id);
+      lys = true;
+    }
+    // lyset kan også nå skråt over i søjlerne på hjørnerne
+    if (lys) for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let cy = 0; cy < this.BY >> 4; cy++) this.snavs(cx + dx, cy, cz + dz);
+  }
+  glemSøjleLys(cx, cz) {
+    for (let cy = 0; cy < this.BY >> 4; cy++) this.kilder.delete(`${cx},${cy},${cz}`);
+    this.topSøjler?.delete(this.søjleNr(cx, cz));
+  }
+  glemSøjle(cx, cz, stille = false) {
+    if (cx >= 0 && cz >= 0 && cx < this.BX >> 4 && cz < this.BZ >> 4) this.glemSøjleLys(cx, cz);
+    super.glemSøjle(cx, cz, stille);
+    this.sidsteBoks = null;
+  }
+  rydAlt() {                                    // ny tilslutning: glem alt og vent på nye søjler
+    super.rydAlt();
+    this.kilder.clear(); this.topSøjler?.clear(); this.sidsteBoks = null;
+    if (this.online) this.højeste = 0;
   }
 
   // Den højeste blok, der dækker for himlen, i en søjle (regnes én gang og huskes i toppe — uden for verdenen er der ingen)
@@ -606,8 +761,14 @@ export class NyVerden extends Verden {
     return -1;
   }
   topAf(x, z) {
-    if (!this.toppe) return this.søjleTop(x, z);
-    return x < 0 || z < 0 || x >= this.BX || z >= this.BZ ? -1 : this.toppe[x + z * this.BX];
+    if (x < 0 || z < 0 || x >= this.BX || z >= this.BZ) return -1;
+    if (this.topSøjler) { const t = this.topSøjler.get(this.søjleNr(x >> 4, z >> 4)); return t ? t[(x & 15) + (z & 15) * 16] : -1; }
+    return this.toppe ? this.toppe[x + z * this.BX] : this.søjleTop(x, z);
+  }
+  sætTop(x, z) {                                // en blok er skiftet: regn søjlens top igen
+    if (x < 0 || z < 0 || x >= this.BX || z >= this.BZ) return;
+    if (this.topSøjler) { const t = this.topSøjler.get(this.søjleNr(x >> 4, z >> 4)); if (t) t[(x & 15) + (z & 15) * 16] = this.søjleTop(x, z); }
+    else if (this.toppe) this.toppe[x + z * this.BX] = this.søjleTop(x, z);
   }
   // Kan midten af en celle se solen? En stråle går mod solen, blok for blok, indtil den rammer noget (skygge),
   // kommer over det højeste i verdenen, eller har gået 40 skridt (længere skygger er der ingen, der savner).
@@ -670,28 +831,54 @@ export class NyVerden extends Verden {
     const v = this.hLys[(x - this.kx + HMAX) + (y - this.ky + HMAX) * HR + (z - this.kz + HMAX) * HR * HR];
     return v === 255 ? 0 : v;
   }
-  // Lyset fra lyskilderne i og omkring klumpen. Alle lyskilder, der kan nå klumpen, spreder deres lys på én
-  // gang — de stærkeste først, så hver celle kun får sit lys én gang (det stærkeste, der når den).
+  // Lyset fra lyskilderne i og omkring klumpen (regnes først, når en side skal bruge det). Det er to slags lys:
+  //  · det direkte lys går i lige linjer fra lyskilden: det er klarest tæt på og falder blødt og rundt, de sider,
+  //    der vender mod lyset, bliver klarest, og blokke imellem kaster skygge
+  //  · det spredte lys breder sig blok for blok rundt om hjørner (som i Minecraft), så skyggerne ikke er helt sorte.
+  //    Lyskilder med samme farve breder sig sammen (op til fire farver pr. klump) — og hvor farverne mødes, blandes de.
   lavBloklys() {
     this.bKlar = true;
-    const b = this.bLys, B = this.bøtter, dk = this.dækker, S = BR, rx = this.kx - LMAX, ry = this.ky - LMAX, rz = this.kz - LMAX;
     const ax = this.kx - 1, ay = this.ky - 1, az = this.kz - 1, bx = this.kx + 16, by = this.ky + 16, bz = this.kz + 16;
     const afstand = (x, y, z) => Math.max(0, ax - x, x - bx) + Math.max(0, ay - y, y - by) + Math.max(0, az - z, z - bz);
-    let nogen = false;
-    const cx = this.kx >> 4, cy = this.ky >> 4, cz = this.kz >> 4;
+    const G = this.grupper, D = this.direkte, cx = this.kx >> 4, cy = this.ky >> 4, cz = this.kz >> 4;
+    G.length = 0; D.length = 0;
     for (let i = cx - 1; i <= cx + 1; i++) for (let j = cy - 1; j <= cy + 1; j++) for (let k = cz - 1; k <= cz + 1; k++) {
       const l = this.kilder.get(`${i},${j},${k}`);
-      if (!l) continue;
-      for (let q = 0; q < l.length; q += 4) {
-        const x = l[q], y = l[q + 1], z = l[q + 2], n = l[q + 3];
-        if (afstand(x, y, z) >= n) continue;                                     // for langt væk til at nå klumpen
-        if (!nogen) { nogen = true; b.fill(0); }
-        const p = (x - rx) + (y - ry) * S + (z - rz) * S * S;
-        if (b[p] < n) { b[p] = n; B[n].push(p); }
+      if (l) for (let q = 0; q < l.length; q += 4) {
+        const x = l[q], y = l[q + 1], z = l[q + 2], id = l[q + 3], n = LYS[id];
+        const ex = Math.max(0, ax - x, x - bx), ey = Math.max(0, ay - y, y - by), ez = Math.max(0, az - z, z - bz), e = Math.hypot(ex, ey, ez);
+        if (DIREKTE[id] && e < n + 1) D.push({ x, y, z, id, n, vægt: n - e });
+        if (afstand(x, y, z) >= n) continue;                                     // det spredte lys når ikke klumpen
+        const nr = FARVENR[id];
+        let g = G.find(g => g.nr === nr);
+        if (!g) {
+          if (G.length < this.bLys.length) G.push(g = { nr, ...PALET[nr], b: this.bLys[G.length], kilder: [] });
+          else g = G[G.length - 1];                                              // mange farver: de sidste deles om én
+        }
+        g.kilder.push(x, y, z, n);
       }
     }
-    this.bTom = !nogen;
-    if (!nogen) return;
+    this.bTom = !D.length && !G.length;
+    if (this.bTom) return;
+    if (D.length > NDIR) { D.sort((a, b) => b.vægt - a.vægt); D.length = NDIR; }   // de stærkeste lyser direkte
+    D.forEach((d, i) => {
+      const p = PALET[FARVENR[d.id]], væg = FORM[d.id] === "fakkel" ? this.vægVed(d.x, d.y, d.z) : null;
+      const hænger = FORM[d.id] === "lanterne" && this.dækker[this.hent(d.x, d.y + 1, d.z)] && !this.fast[this.hent(d.x, d.y - 1, d.z)];
+      const R = d.n * 0.85 + 1;                                                  // så langt når det direkte lys
+      Object.assign(d, { rgb: p.rgb, flamme: p.flamme, R, R2: R * R,
+        px: d.x + 0.5 + (væg ? væg[0] * 0.31 : 0), py: d.y + (væg ? 0.92 : hænger ? 0.55 : LYSHØJDE[d.id]), pz: d.z + 0.5 + (væg ? væg[1] * 0.31 : 0) });
+      this.sigt[i].fill(-1);
+    });
+    for (const g of G) this.spredLys(g.b, g.kilder, afstand);
+  }
+  // Det spredte lys fra lyskilder med én farve: de stærkeste først, så hver celle kun får sit lys én gang
+  spredLys(b, kilder, afstand) {
+    const B = this.bøtter, dk = this.dækker, S = BR, rx = this.kx - LMAX, ry = this.ky - LMAX, rz = this.kz - LMAX;
+    b.fill(0);
+    for (let q = 0; q < kilder.length; q += 4) {
+      const p = (kilder[q] - rx) + (kilder[q + 1] - ry) * S + (kilder[q + 2] - rz) * S * S, n = kilder[q + 3];
+      if (b[p] < n) { b[p] = n; B[n].push(p); }
+    }
     for (let l = LMAX; l >= 2; l--) {
       const kø = B[l], nl = l - 1;
       for (let k = 0; k < kø.length; k++) {
@@ -713,25 +900,81 @@ export class NyVerden extends Verden {
     }
     B[1].length = 0;
   }
-  bloklysCelle(x, y, z) {
-    if (!this.bKlar) this.lavBloklys();
-    if (this.bTom) return 0;
-    return this.bLys[(x - this.kx + LMAX) + (y - this.ky + LMAX) * BR + (z - this.kz + LMAX) * BR * BR];
+  // Kan cellen se lyskilden nr. i? (huskes for klumpen, så hver celle kun regnes én gang pr. lyskilde)
+  sigtCelle(i, x, y, z) {
+    const c = this.solCache, d = this.direkte[i];
+    if (x < c.x0 || y < c.y0 || z < c.z0 || x >= c.x0 + 18 || y >= c.y0 + 18 || z >= c.z0 + 18) return this.sigtFri(x, y, z, d);
+    const v = this.sigt[i], j = (x - c.x0) + (y - c.y0) * 18 + (z - c.z0) * 324;
+    if (v[j] < 0) v[j] = this.sigtFri(x, y, z, d);
+    return v[j];
+  }
+  // En stråle fra cellens midte hen mod lyset, blok for blok: rammer den en væg først, er cellen i skygge
+  sigtFri(x, y, z, d) {
+    if (x === d.x && y === d.y && z === d.z) return 1;
+    const ox = x + 0.5, oy = y + 0.5, oz = z + 0.5, vx = d.px - ox, vy = d.py - oy, vz = d.pz - oz;
+    const sx = Math.sign(vx), sy = Math.sign(vy), sz = Math.sign(vz), dk = this.dækker;
+    const tdx = sx ? Math.abs(1 / vx) : Infinity, tdy = sy ? Math.abs(1 / vy) : Infinity, tdz = sz ? Math.abs(1 / vz) : Infinity;
+    let tx = tdx * 0.5, ty = tdy * 0.5, tz = tdz * 0.5;
+    for (let k = 0; k < 64; k++) {
+      if (tx < ty && tx < tz) { x += sx; tx += tdx; } else if (ty < tz) { y += sy; ty += tdy; } else { z += sz; tz += tdz; }
+      if (x === d.x && y === d.y && z === d.z) return 1;
+      if (dk[this.hent(x, y, z)]) return 0;
+    }
+    return 1;
   }
   // Lyset i et hjørne: gennemsnittet af de luftceller foran hjørnet — sol, dagslys og lys fra lyskilder.
   // Det giver bløde skygger og bløde overgange fra lys til mørke (som "smooth lighting" i Minecraft).
   hjørneLys(x, y, z, F, c) {
-    const bx = x + F.n[0], by = y + F.n[1], bz = z + F.n[2], [a, b] = F.t, d1 = [0, 0, 0], d2 = [0, 0, 0];
+    const bx = x + F.n[0], by = y + F.n[1], bz = z + F.n[2], [a, b] = F.t, d1 = [0, 0, 0], d2 = [0, 0, 0], C = this.celler;
     d1[a] = c[a] ? 1 : -1; d2[b] = c[b] ? 1 : -1;
-    let s = 0, h = 0, l = 0, n = 0;
+    let s = 0, h = 0, n = 0;
     for (let k = 0; k < 4; k++) {
       const px = bx + (k & 1 ? d1[0] : 0) + (k & 2 ? d2[0] : 0), py = by + (k & 1 ? d1[1] : 0) + (k & 2 ? d2[1] : 0), pz = bz + (k & 1 ? d1[2] : 0) + (k & 2 ? d2[2] : 0);
       if (this.dækker[this.hent(px, py, pz)]) continue;
-      s += this.solCelle(px, py, pz); h += this.dagslysCelle(px, py, pz); l += this.bloklysCelle(px, py, pz); n++;
+      s += this.solCelle(px, py, pz); h += this.dagslysCelle(px, py, pz);
+      C[n * 3] = px; C[n * 3 + 1] = py; C[n * 3 + 2] = pz; n++;
     }
     const u = this.ud;
-    if (n) { u[0] = s / n; u[1] = h / n; u[2] = l / n; } else u[0] = u[1] = u[2] = 0;
+    if (n) { u[0] = s / n; u[1] = h / n; } else u[0] = u[1] = 0;
+    this.punktLys(x + c[0], y + c[1], z + c[2], F.n, n, F.skygge);
     return u;
+  }
+  // Lyset fra lyskilderne i et punkt med retningen N (null = alle veje, fx en blomst), ud fra de n luftceller i this.celler
+  punktLys(vx, vy, vz, N, n, skygge) {
+    const L = this.lysUd, C = this.celler;
+    L[0] = L[1] = L[2] = L[3] = 0;
+    if (!this.bKlar) this.lavBloklys();
+    if (this.bTom || !n) return;
+    let alt = 0, blaf = 0;
+    for (const g of this.grupper) {                                              // det spredte lys
+      let s = 0;
+      for (let k = 0; k < n; k++) s += g.b[(C[k * 3] - this.kx + LMAX) + (C[k * 3 + 1] - this.ky + LMAX) * BR + (C[k * 3 + 2] - this.kz + LMAX) * BR * BR];
+      if (!s) continue;
+      const v = SPREDT * lysKurve(s / n / LMAX) * (0.55 + 0.45 * skygge);
+      L[0] += g.rgb[0] * v; L[1] += g.rgb[1] * v; L[2] += g.rgb[2] * v; alt += v; if (g.flamme) blaf += v;
+    }
+    const D = this.direkte;
+    for (let i = 0; i < D.length; i++) {                                         // det direkte lys
+      const d = D[i], dx = d.px - vx, dy = d.py - vy, dz = d.pz - vz, a2 = dx * dx + dy * dy + dz * dz;
+      if (a2 >= d.R2) continue;
+      const a = Math.sqrt(a2) || 1e-3;
+      const lam = N ? ((N[0] * dx + N[1] * dy + N[2] * dz) / a + 0.25) / 1.25 : 0.8;   // vender siden mod lyset?
+      if (lam <= 0) continue;
+      let sigt = 0;
+      for (let k = 0; k < n; k++) sigt += this.sigtCelle(i, C[k * 3], C[k * 3 + 1], C[k * 3 + 2]);
+      if (!sigt) continue;
+      const f = 1 - a / d.R, v = DIREKT * f * f * f * lam * sigt / n;
+      L[0] += d.rgb[0] * v; L[1] += d.rgb[1] * v; L[2] += d.rgb[2] * v; alt += v; if (d.flamme) blaf += v;
+    }
+    L[3] = alt ? blaf / alt : 0;
+  }
+  // Gem lyset fra lyskilder i et hjørne som fire bytes: rød, grøn, blå (kvadratroden, så det svage lys får flere trin) og blafren
+  gemLys(lag, k = 1) {
+    const L = this.lysUd, r = L[0] * k, g = L[1] * k, b = L[2] * k;
+    if (r + g + b < 0.003) { lag.lys.push(0, 0, 0, 0); return; }
+    const e = v => Math.round(Math.sqrt(Math.min(1, v / LYSMAX)) * 255);
+    lag.harLys = true;
+    lag.lys.push(e(r), e(g), e(b), Math.round(L[3] * 255));
   }
   // Græs og blade er lidt gulere nogle steder og lidt blågrønnere andre steder
   tint(x, z) {
@@ -757,9 +1000,10 @@ export class NyVerden extends Verden {
       }
       if (b.ild) { this.flammer(x, y, z, L.ild); gløder.ild.push([x, y, z]); continue; }
       if (b.portal) { this.portalFlade(x, y, z, L.portal); gløder.portal.push([x, y, z]); continue; }
+      if (FORM[id] === "dør") { this.dør(x, y, z, id, L.fast, ox, oy, oz); continue; }
       if (FORM[id]) { this.lysModel(x, y, z, id, L, ox, oy, oz); continue; }
       if (b.kryds) { this.nyPlante(x, y, z, id, b.lyser ? L.lys : L.plante, b.lyser, ox, oy, oz); continue; }
-      this.blokFlader(x, y, z, id, b, b.lyser ? L.lys : BLAD[id] ? L.blad : L.fast, ox, oy, oz);
+      this.blokFlader(x, y, z, id, b, b.lyser ? L.lys : GLAS[id] ? L.glas : BLAD[id] ? L.blad : L.fast, ox, oy, oz);
     }
     const nøgle = `${cx},${cy},${cz}`;
     for (const navn of NYE_LAG) this.sætLag(nøgle, navn, L[navn]);
@@ -767,8 +1011,8 @@ export class NyVerden extends Verden {
   }
 
   // En almindelig blok: hver synlig side får sol (med skygge), dagslys, lys fra lyskilder og hjørneskygge i alle fire hjørner
-  blokFlader(x, y, z, id, b, { pos, uv, farve, idx }, ox, oy, oz) {
-    const O = this.lysOps, blad = BLAD[id];
+  blokFlader(x, y, z, id, b, lag, ox, oy, oz) {
+    const O = this.lysOps, blad = BLAD[id], { pos, uv, farve, idx } = lag;
     for (let f = 0; f < 6; f++) {
       const F = FLADER[f];
       const nid = this.hent(x + F.n[0], y + F.n[1], z + F.n[2]);
@@ -779,16 +1023,16 @@ export class NyVerden extends Verden {
       for (let k = 0; k < 4; k++) {
         const c = F.v[k];
         pos.push((x - ox + c[0]) * 16, (y - oy + c[1]) * 16, (z - oz + c[2]) * 16);
-        if (b.lyser) { ao.push(3); farve.push(KOD1, KOD1, KOD1, 0); continue; }
+        if (b.lyser) { ao.push(3); farve.push(KOD1, KOD1, KOD1, 0); lag.lys.push(0, 0, 0, 0); continue; }
         const a = this.ao(x, y, z, F, c), aoF = AO_NY[a];
         ao.push(a);
-        const [sol, dag, blok] = this.hjørneLys(x, y, z, F, c), hF = dagslys(dag);
+        const [sol, dag] = this.hjørneLys(x, y, z, F, c), hF = dagslys(dag);
         const sS = F.sol > 0 ? F.sol * sol * (0.6 + 0.4 * aoF) : 0, sH = F.himmel * hF * aoF, sJ = F.jord * hF * aoF;
         const sG = GULV * (1 - hF) * F.skygge * aoF;                              // det svage skær i mørke huler
         const rgb = [0, 1, 2].map(i => (O.sol[i] * sS + O.himmel[i] * sH + O.jord[i] * sJ + HULE[i] * sG) * (tint ? tint[i] : 1) * jit);
         const andel = (sS * O.solLum) / (sS * O.solLum + sH * O.himmelLum + sJ * O.jordLum + sG * 0.8 + 1e-4);
-        const bl = Math.round(Math.min(1, blok / LMAX * aoF * (0.55 + 0.45 * F.skygge)) * 15);
-        farve.push(kod(rgb[0]), kod(rgb[1]), kod(rgb[2]), (blad ? 5 : Math.round(andel * 15)) * 16 + bl);
+        farve.push(kod(rgb[0]), kod(rgb[1]), kod(rgb[2]), blad ? 85 : Math.round(andel * 255));   // (blade: hvor meget de svajer)
+        this.gemLys(lag, aoF);
       }
       uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
       if (ao[0] + ao[2] < ao[1] + ao[3]) idx.push(s + 1, s + 2, s + 3, s + 1, s + 3, s);
@@ -797,22 +1041,25 @@ export class NyVerden extends Verden {
   }
 
   // Blomster og græs: to flader på kryds, der svajer i toppen (tegnes fra begge sider af materialet)
-  nyPlante(x, y, z, id, { pos, uv, farve, idx }, lyser, ox, oy, oz) {
-    const [u0, v0, u1, v1] = this.nyAtlas.uv(id, "side"), O = this.lysOps;
-    let top = [KOD1, KOD1, KOD1], bund = top, bl = 0;
+  nyPlante(x, y, z, id, lag, lyser, ox, oy, oz) {
+    const [u0, v0, u1, v1] = this.nyAtlas.uv(id, "side"), O = this.lysOps, { pos, uv, farve, idx } = lag;
+    let top = [KOD1, KOD1, KOD1], bund = top;
+    this.lysUd.fill(0);
     if (!lyser) {
       const hF = dagslys(this.dagslysCelle(x, y, z)), sol = SY * 0.9 * this.solCelle(x, y, z), sG = GULV * (1 - hF) * 0.9;
       const tint = GRØN.has(id) ? this.tint(x, z) : [1, 1, 1], jit = 1 + (hash(x, y, z) - 0.5) * 0.1;
       const l = [0, 1, 2].map(i => (O.sol[i] * sol + O.himmel[i] * hF + HULE[i] * sG) * tint[i] * jit);
       top = l.map(kod); bund = l.map(v => kod(v * 0.75));
-      bl = Math.round(Math.min(1, this.bloklysCelle(x, y, z) / LMAX) * 15);
+      const C = this.celler; C[0] = x; C[1] = y; C[2] = z;
+      this.punktLys(x + 0.5, y + 0.6, z + 0.5, null, 1, 0.9);
     }
     for (const q of KRYDS) for (const vend of lyser ? [false, true] : [false]) {
       const s = pos.length / 3;
       for (const c of q) {
         pos.push(Math.round((x - ox + c[0]) * 16), (y - oy + c[1]) * 16, Math.round((z - oz + c[2]) * 16));
         const f = c[1] ? top : bund;
-        farve.push(f[0], f[1], f[2], lyser ? 0 : (c[1] ? 15 : 0) * 16 + bl);
+        farve.push(f[0], f[1], f[2], lyser || !c[1] ? 0 : 255);                   // toppen svajer
+        this.gemLys(lag, c[1] ? 1 : 0.8);
       }
       uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
       if (vend) idx.push(s, s + 2, s + 1, s, s + 3, s + 2); else idx.push(s, s + 1, s + 2, s, s + 2, s + 3);
@@ -820,13 +1067,15 @@ export class NyVerden extends Verden {
   }
 
   // Vand: hjørnerne husker, hvor dybt vandet er, og om det rører kysten (så shaderen kan lave skum)
-  nytVand(x, y, z, id, { pos, uv, farve, idx }, ox, oy, oz) {
-    const fuld = this.væske[this.hent(x, y + 1, z)] === "vand";
+  nytVand(x, y, z, id, lag, ox, oy, oz) {
+    const fuld = this.væske[this.hent(x, y + 1, z)] === "vand", { pos, uv, farve, idx } = lag, C = this.celler;
     const h = fuld ? [1, 1, 1, 1] : [this.hjørne(x, y, z, "vand"), this.hjørne(x + 1, y, z, "vand"), this.hjørne(x + 1, y, z + 1, "vand"), this.hjørne(x, y, z + 1, "vand")];
     const topH = (a, b) => h[a ? (b ? 2 : 1) : (b ? 3 : 0)];
     let d = 0;
     while (d < 6 && this.væske[this.hent(x, y - 1 - d, z)] === "vand") d++;
     const dyb = Math.round(Math.min(1, (d + 0.6) / 5) * 255), hF = dagslys(this.dagslysCelle(x, y, z));
+    C[0] = x; C[1] = y; C[2] = z;
+    this.punktLys(x + 0.5, y + 0.8, z + 0.5, null, 1, 1);                     // lys fra fakler på vandet
     for (let f = 0; f < 6; f++) {
       const F = FLADER[f], nid = this.hent(x + F.n[0], y + F.n[1], z + F.n[2]);
       if (this.væske[nid] === "vand") continue;
@@ -839,6 +1088,7 @@ export class NyVerden extends Verden {
         let skum = 0;
         if (top) for (const [dx, dz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) if (this.fast[this.hent(x + c[0] + dx, y, z + c[2] + dz)]) skum = 255;
         farve.push(Math.round(skygge * 255), dyb, skum, top ? 255 : 0);
+        this.gemLys(lag, top ? 1 : 0.8);
       }
       idx.push(s, s + 1, s + 2, s, s + 2, s + 3);
     }
@@ -877,6 +1127,36 @@ export class NyVerden extends Verden {
       idx.push(s, s + 1, s + 2, s, s + 2, s + 3);
     }
   }
+  // ---------- Døre: en tynd plade midt i blokken (lukket) eller ud mod siden ved hængslet (åben) ----------
+  // Døren står på tværs af en åbning: der, hvor der er flest vægge ved siden af, går den fra væg til væg.
+  dør(x, y, z, id, lag, ox, oy, oz) {
+    const b = BLOKKE[id], top = FORM[this.hent(x, y - 1, z)] === "dør", by = top ? y - 1 : y, dk = (a, c, e) => (this.dækker[this.hent(a, c, e)] ? 1 : 0);
+    let vx = 0, vz = 0;
+    for (const yy of [by, by + 1]) { vx += dk(x - 1, yy, z) + dk(x + 1, yy, z); vz += dk(x, yy, z - 1) + dk(x, yy, z + 1); }
+    const langsX = vx >= vz, side = top ? "top" : "side";
+    const m = b.åben ? (langsX ? [0, 0, 0, 4, 16, 16] : [0, 0, 0, 16, 16, 4]) : (langsX ? [0, 0, 6, 16, 16, 10] : [6, 0, 0, 10, 16, 16]);
+    const stor = b.åben ? !langsX : langsX;                          // pladen er bred langs x (ellers langs z)
+    const O = this.lysOps, hF = dagslys(this.dagslysCelle(x, y, z)), sol = this.solCelle(x, y, z), sG = GULV * (1 - hF), C = this.celler;
+    const { pos, uv, farve, idx } = lag, [u0, v0, u1, v1] = this.nyAtlas.uv(id, side), kant = this.del(id, side, 0, 0, 4, 16);
+    for (let f = 0; f < 6; f++) {
+      const F = FLADER[f], flade = stor ? F.n[2] !== 0 : F.n[0] !== 0;   // den store flade har hele døren på sig
+      const sS = F.sol > 0 ? F.sol * sol : 0, sH = F.himmel * hF, sJ = F.jord * hF;
+      const rgb = [0, 1, 2].map(i => O.sol[i] * sS + O.himmel[i] * sH + O.jord[i] * sJ + HULE[i] * sG * F.skygge);
+      const andel = Math.round((sS * O.solLum) / (sS * O.solLum + sH * O.himmelLum + sJ * O.jordLum + sG * 0.8 + 1e-4) * 255);
+      C[0] = x; C[1] = y; C[2] = z;
+      this.punktLys(x + 0.5, y + 0.5, z + 0.5, F.n, 1, F.skygge);
+      const s = pos.length / 3;
+      for (const c of F.v) {
+        pos.push((x - ox) * 16 + (c[0] ? m[3] : m[0]), (y - oy) * 16 + (c[1] ? m[4] : m[1]), (z - oz) * 16 + (c[2] ? m[5] : m[2]));
+        farve.push(kod(rgb[0]), kod(rgb[1]), kod(rgb[2]), andel);
+        this.gemLys(lag, 1);
+      }
+      if (flade) uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+      else { const [a0, b0, a1, b1] = kant; uv.push(a0, b0, a1, b0, a1, b1, a0, b1); }
+      idx.push(s, s + 1, s + 2, s, s + 2, s + 3);
+    }
+  }
+
   // Står lyskilden op ad en væg uden noget under sig? Så giver den retningen mod væggen.
   vægVed(x, y, z) {
     if (this.fast[this.hent(x, y - 1, z)]) return null;
@@ -941,6 +1221,7 @@ export class NyVerden extends Verden {
       sæt("position", new Uint16Array(lag.pos), 3);
       sæt("uv", ATLAS_LAG.has(navn) ? new Uint16Array(lag.uv) : new Float32Array(lag.uv), 2, ATLAS_LAG.has(navn));
       sæt("farve", new Uint8Array(lag.farve), 4, true);
+      if (lag.harLys && navn !== "lys") sæt("blokLys", new Uint8Array(lag.lys), 4, true);   // (uden lys bruges 0 — se lavMaterialer)
     }
     const idx = n > 65535 ? new Uint32Array(lag.idx) : new Uint16Array(lag.idx);
     g.setIndex(new THREE.BufferAttribute(idx, 1).onUpload(frigiv)); bytes += idx.byteLength;
@@ -951,7 +1232,7 @@ export class NyVerden extends Verden {
       m = new THREE.Mesh(g, this.nyMat[navn]);
       m.position.set(ox, oy, oz); m.scale.setScalar(1 / 16);
       m.matrixAutoUpdate = false; m.updateMatrix();
-      if (navn === "vand" || navn === "portal") m.renderOrder = navn === "vand" ? 1 : 2;
+      if (navn === "vand" || navn === "glas" || navn === "portal") m.renderOrder = navn === "portal" ? 2 : 1;   // det gennemsigtige til sidst
       m.userData.midt = [ox + CS / 2, oz + CS / 2];
       this.scene.add(m); this.klumper.set(k, m);
     }
@@ -1017,13 +1298,15 @@ function kasseGeometri(kasser) {
 
 // ---------- Havet: lavt og turkis ved kysten, mørkt længere ude ----------
 // Hvert felt under havet får sin egen firkant med dybden i hjørnerne; havet uden for verdenen er ét stort, dybt stykke.
-export function lavHav(verden, cfg, M) {
+// Et stykke af verdenen ad gangen (x0, z0 til x1, z1) — online kommer havet søjle for søjle. ude: også havet udenfor.
+export function lavHav(verden, cfg, M, x0 = 0, z0 = 0, x1 = verden.BX, z1 = verden.BZ, ude = true) {
   if (!cfg.hav) return null;
-  const { BX, BZ } = verden, top = new Int16Array(BX * BZ);
-  for (let x = 0; x < BX; x++) for (let z = 0; z < BZ; z++) top[x + z * BX] = verden.topY(x, z);
-  const erHav = (x, z) => x < 0 || z < 0 || x >= BX || z >= BZ || top[x + z * BX] < HAV;
-  const dybde = (x, z) => (x < 0 || z < 0 || x >= BX || z >= BZ ? 4 : Math.max(0, Math.min(4, HAV - top[x + z * BX] - 1)));
-  const lava = !!cfg.lavahav, pos = [], uv = [], farve = [], idx = [], hjørne = new Int32Array((BX + 1) * (BZ + 1)).fill(-1);
+  const { BX, BZ } = verden, W = x1 - x0 + 2, top = new Int16Array(W * (z1 - z0 + 2));
+  for (let z = z0 - 1; z <= z1; z++) for (let x = x0 - 1; x <= x1; x++) top[(x - x0 + 1) + (z - z0 + 1) * W] = x < 0 || z < 0 || x >= BX || z >= BZ ? -1 : verden.topY(x, z);
+  const t = (x, z) => top[(x - x0 + 1) + (z - z0 + 1) * W];
+  const erHav = (x, z) => x < 0 || z < 0 || x >= BX || z >= BZ || t(x, z) < HAV;
+  const dybde = (x, z) => (x < 0 || z < 0 || x >= BX || z >= BZ ? 4 : Math.max(0, Math.min(4, HAV - t(x, z) - 1)));
+  const CW = x1 - x0 + 1, lava = !!cfg.lavahav, pos = [], uv = [], farve = [], idx = [], hjørne = new Int32Array(CW * (z1 - z0 + 1)).fill(-1);
   const RUNDT = [[-1, -1], [0, -1], [-1, 0], [0, 0]];
   // Hvert hjørne husker dybden (16 trin) og om det rører kysten. Felter, hvor alle fire hjørner er ens,
   // slås sammen i rækker — så store verdener ikke får tusindvis af hjørner. Havfladen ligger stille
@@ -1035,35 +1318,37 @@ export function lavHav(verden, cfg, M) {
   };
   const ens = (x, z) => { const v = data(x, z); return v === data(x + 1, z) && v === data(x, z + 1) && v === data(x + 1, z + 1) ? v : -1; };
   const punkt = (x, z) => {                                        // et hjørne deles af felterne omkring det
-    const k = x + z * (BX + 1);
+    const k = (x - x0) + (z - z0) * CW;
     if (hjørne[k] >= 0) return hjørne[k];
     const v = data(x, z);
     pos.push(x, HAV, z); uv.push(x, z);
     farve.push(lava ? KOD1 : 255, Math.round((v >> 1) / 15 * 255), lava ? 255 : (v & 1) * 255, 0);
     return (hjørne[k] = pos.length / 3 - 1);
   };
-  for (let z = 0; z < BZ; z++) for (let x = 0; x < BX;) {
+  for (let z = z0; z < z1; z++) for (let x = x0; x < x1;) {
     if (!erHav(x, z)) { x++; continue; }
     const v = ens(x, z);
-    let x1 = x + 1;
-    if (v >= 0) while (x1 < BX && erHav(x1, z) && ens(x1, z) === v) x1++;
-    const a = punkt(x, z), b = punkt(x1, z), c = punkt(x1, z + 1), d = punkt(x, z + 1);
+    let xe = x + 1;
+    if (v >= 0) while (xe < x1 && erHav(xe, z) && ens(xe, z) === v) xe++;
+    const a = punkt(x, z), b = punkt(xe, z), c = punkt(xe, z + 1), d = punkt(x, z + 1);
     idx.push(a, d, c, a, c, b);
-    x = x1;
+    x = xe;
   }
   const str = Math.max(900, Math.max(BX, BZ) * 3), a = BX / 2 - str / 2, b = BX / 2 + str / 2, c = BZ / 2 - str / 2, e = BZ / 2 + str / 2;
-  for (const [x0, z0, x1, z1] of [[a, c, 0, e], [BX, c, b, e], [0, c, BX, 0], [0, BZ, BX, e]]) {
+  if (ude) for (const [ax, az, bx, bz] of [[a, c, 0, e], [BX, c, b, e], [0, c, BX, 0], [0, BZ, BX, e]]) {
     const s = pos.length / 3;
-    for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) { pos.push(x, HAV, z); uv.push(x, z); farve.push(lava ? KOD1 : 255, 255, lava ? 255 : 0, 0); }
+    for (const [x, z] of [[ax, az], [bx, az], [bx, bz], [ax, bz]]) { pos.push(x, HAV, z); uv.push(x, z); farve.push(lava ? KOD1 : 255, 255, lava ? 255 : 0, 0); }
     idx.push(s, s + 3, s + 2, s, s + 2, s + 1);
   }
+  if (!idx.length) return null;
   const g = new THREE.BufferGeometry();
   const P = new Float32Array(pos), U2 = new Float32Array(uv), F = new Uint8Array(farve), I = new Uint32Array(idx);
   g.setAttribute("position", new THREE.BufferAttribute(P, 3).onUpload(frigiv));
   g.setAttribute("uv", new THREE.BufferAttribute(U2, 2).onUpload(frigiv));
   g.setAttribute("farve", new THREE.BufferAttribute(F, 4, true).onUpload(frigiv));
   g.setIndex(new THREE.BufferAttribute(I, 1).onUpload(frigiv));
-  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(BX / 2, HAV, BZ / 2), str);
+  g.boundingSphere = ude ? new THREE.Sphere(new THREE.Vector3(BX / 2, HAV, BZ / 2), str)
+    : new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, HAV, (z0 + z1) / 2), Math.hypot(x1 - x0, z1 - z0) / 2 + 1);
   const m = new THREE.Mesh(g, lava ? M.lava : M.vand);
   m.renderOrder = lava ? 0 : 1;
   m.userData.bytes = P.byteLength + U2.byteLength + F.byteLength + I.byteLength;

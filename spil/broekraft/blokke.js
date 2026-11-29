@@ -240,7 +240,126 @@ export const BLOKKE = [
   { navn: "Lanterne", tekstur: "lanterne", kryds: true, lyser: true, form: "lanterne", lyd: "metal" },
   { navn: "Stearinlys", tekstur: "stearinlys", kryds: true, lyser: true, form: "stearinlys", lyd: "uld" },
   { navn: "Ildsted", tekstur: { top: "ildstedGløder", side: "ildsted", bund: "ildstedGløder" }, kryds: true, lyser: true, form: "ildsted", lyd: "træ" },
+  // --- Lys i mange farver: lamper, krystaller og lanterner, der farver lyset omkring sig (grafik.js) ---
+  { navn: "Rød lampe", tekstur: "lampe:#ff4a4a", lyser: true, lysfarve: "#ff5040", lyd: "glas" },
+  { navn: "Orange lampe", tekstur: "lampe:#ff9a3a", lyser: true, lysfarve: "#ff9a40", lyd: "glas" },
+  { navn: "Gul lampe", tekstur: "lampe:#ffe04a", lyser: true, lysfarve: "#ffe050", lyd: "glas" },
+  { navn: "Grøn lampe", tekstur: "lampe:#5aef5a", lyser: true, lysfarve: "#50ff60", lyd: "glas" },
+  { navn: "Turkis lampe", tekstur: "lampe:#3ae8d8", lyser: true, lysfarve: "#40f0e0", lyd: "glas" },
+  { navn: "Blå lampe", tekstur: "lampe:#4a86ff", lyser: true, lysfarve: "#4a80ff", lyd: "glas" },
+  { navn: "Lilla lampe", tekstur: "lampe:#b45aff", lyser: true, lysfarve: "#b050ff", lyd: "glas" },
+  { navn: "Lyserød lampe", tekstur: "lampe:#ff6ac8", lyser: true, lysfarve: "#ff60c0", lyd: "glas" },
+  { navn: "Rød krystal", tekstur: "lyskrystal:#ff4a5a", kryds: true, lyser: true, lysfarve: "#ff5060", lyd: "glas" },
+  { navn: "Grøn krystal", tekstur: "lyskrystal:#4aef7a", kryds: true, lyser: true, lysfarve: "#50ff80", lyd: "glas" },
+  { navn: "Rød lanterne", tekstur: "lanterne:#ff5a3a", kryds: true, lyser: true, form: "lanterne", lysfarve: "#ff5a40", lyd: "metal" },
+  { navn: "Blå lanterne", tekstur: "lanterne:#4aa8ff", kryds: true, lyser: true, form: "lanterne", lysfarve: "#50a8ff", lyd: "metal" },
+  // --- Farvet glas (man kan se igennem det, og i den nye grafik er det farvet som rigtigt glas) og et vindue ---
+  { navn: "Rødt glas", tekstur: "farveglas:#e8343c", gennemsigtig: true, glas: true, lyd: "glas" },
+  { navn: "Orange glas", tekstur: "farveglas:#f08a2a", gennemsigtig: true, glas: true, lyd: "glas" },
+  { navn: "Gult glas", tekstur: "farveglas:#f2d22a", gennemsigtig: true, glas: true, lyd: "glas" },
+  { navn: "Grønt glas", tekstur: "farveglas:#3cbc4a", gennemsigtig: true, glas: true, lyd: "glas" },
+  { navn: "Blåt glas", tekstur: "farveglas:#3a7ee8", gennemsigtig: true, glas: true, lyd: "glas" },
+  { navn: "Lilla glas", tekstur: "farveglas:#9a4ae0", gennemsigtig: true, glas: true, lyd: "glas" },
+  { navn: "Lyserødt glas", tekstur: "farveglas:#f07ac0", gennemsigtig: true, glas: true, lyd: "glas" },
+  { navn: "Vindue", tekstur: "vindue", gennemsigtig: true, lyd: "glas" },
+  // --- Døre: tryk på en dør for at åbne og lukke den (den åbne dør kan man gå igennem) ---
+  { navn: "Trædør", tekstur: { top: "trædørTop", side: "trædør", bund: "trædør" }, gennemsigtig: true, dør: "Åben trædør", form: "dør", lyd: "træ" },
+  { navn: "Åben trædør", tekstur: { top: "trædørTop", side: "trædør", bund: "trædør" }, kryds: true, skjult: true, dør: "Trædør", åben: true, form: "dør", lyd: "træ" },
+  { navn: "Jerndør", tekstur: { top: "jerndørTop", side: "jerndør", bund: "jerndør" }, gennemsigtig: true, dør: "Åben jerndør", form: "dør", lyd: "metal" },
+  { navn: "Åben jerndør", tekstur: { top: "jerndørTop", side: "jerndør", bund: "jerndør" }, kryds: true, skjult: true, dør: "Jerndør", åben: true, form: "dør", lyd: "metal" },
+  // --- Flere sten og malm ---
+  { navn: "Brosten", tekstur: "brosten", lyd: "sten" },
+  { navn: "Mosbrosten", tekstur: "mosbrosten", lyd: "sten" },
+  { navn: "Stenmursten", tekstur: "stenmursten", lyd: "sten" },
+  { navn: "Marmor", tekstur: "marmor", lyd: "sten" },
+  { navn: "Sandsten", tekstur: { top: "sandstenTop", side: "sandsten", bund: "sandstenTop" }, lyd: "sten" },
+  { navn: "Kulmalm", tekstur: "malm:#262626:#4a4a4a", lyd: "sten" },
+  { navn: "Jernmalm", tekstur: "malm:#d8a882:#f0ccb0", lyd: "sten" },
+  { navn: "Guldmalm", tekstur: "malm:#f5c542:#fff0a0", lyd: "sten" },
+  { navn: "Diamantmalm", tekstur: "malm:#5ae8f0:#d0ffff", lyd: "sten" },
+  // --- Metal og ædelsten ---
+  { navn: "Jernblok", tekstur: "metal:#d8d8dc", lyd: "metal" },
+  { navn: "Kobberblok", tekstur: "metal:#d0784a", lyd: "metal" },
+  { navn: "Smaragdblok", tekstur: "ædelsten:#2ad46a", lyd: "glas" },
+  { navn: "Rubinblok", tekstur: "ædelsten:#e8283c", lyd: "glas" },
+  // --- Mere træ ---
+  { navn: "Mørk stamme", tekstur: { top: "mørkStammeTop", side: "mørkStamme", bund: "mørkStammeTop" }, lyd: "træ" },
+  { navn: "Mørke planker", tekstur: "planker:#5e3e22", lyd: "træ" },
+  { navn: "Birkeplanker", tekstur: "planker:#e2cc92", lyd: "træ" },
+  { navn: "Bogreol", tekstur: { top: "planker", side: "bogreol", bund: "planker" }, lyd: "træ" },
+  // --- Flere farver uld ---
+  { navn: "Sort uld", tekstur: "uld:#2a2a30", lyd: "uld" },
+  { navn: "Grå uld", tekstur: "uld:#8a8a90", lyd: "uld" },
+  { navn: "Brun uld", tekstur: "uld:#7a4a2a", lyd: "uld" },
+  // --- Mere natur ---
+  { navn: "Mos", tekstur: "mos", lyd: "græs" },
+  { navn: "Lavendel", tekstur: "lavendel", kryds: true, lyd: "græs" },
+  { navn: "Bambus", tekstur: "bambus", kryds: true, lyd: "træ" },
+  // --- Vandland: poolfliser, rutsjebaner (man glider ned ad dem), et springbræt, badering og parasol ---
+  { navn: "Poolfliser", tekstur: "fliser:#5ac4ec:#e8f8ff", lyd: "sten" },
+  { navn: "Poolkant", tekstur: { top: "fliser:#f4f4f0:#c8c8c0", side: "poolkant", bund: "fliser:#f4f4f0:#c8c8c0" }, lyd: "sten" },
+  { navn: "Rød rutsjebane", tekstur: "rutsje:#f0343c", glat: true, rutsje: true, lyd: "metal" },
+  { navn: "Gul rutsjebane", tekstur: "rutsje:#f8c820", glat: true, rutsje: true, lyd: "metal" },
+  { navn: "Blå rutsjebane", tekstur: "rutsje:#2a8af0", glat: true, rutsje: true, lyd: "metal" },
+  { navn: "Springbræt", tekstur: { top: "springbrætTop", side: "springbræt", bund: "springbræt" }, hopper: true, lyd: "træ" },
+  { navn: "Badering", tekstur: "badering", kryds: true, lyd: "uld" },
+  { navn: "Parasol", tekstur: "parasol", kryds: true, lyd: "uld" },
 ];
+
+// ---------- Kategorier i inventaret ----------
+// Hver blok hører til én kategori. Nye blokke kan få "kat" — ellers bestemmer reglerne i kategoriAf().
+// (farve: fanens og kortenes farve i inventaret)
+export const KATEGORIER = [
+  { id: "alle", ikon: "⭐", navn: "Alle", farve: "#7aa6e0" },
+  { id: "våben", ikon: "⚔️", navn: "Våben", farve: "#d8463a" },
+  { id: "værktøj", ikon: "🪣", navn: "Værktøj", farve: "#3a86d8" },
+  { id: "bum", ikon: "💥", navn: "Bomber", farve: "#ee7a22" },
+  { id: "fyrværkeri", ikon: "🎆", navn: "Fyrværkeri", farve: "#b45ad8" },
+  { id: "natur", ikon: "🌳", navn: "Natur", farve: "#4ea83a" },
+  { id: "blomster", ikon: "🌸", navn: "Planter", farve: "#e86aa8" },
+  { id: "sten", ikon: "🪨", navn: "Sten", farve: "#8a8a8e" },
+  { id: "træ", ikon: "🪵", navn: "Træ", farve: "#a8743a" },
+  { id: "glas", ikon: "🪟", navn: "Glas", farve: "#5ec0e8" },
+  { id: "døre", ikon: "🚪", navn: "Døre", farve: "#8a5a2a" },
+  { id: "lys", ikon: "💡", navn: "Lys", farve: "#e8b820" },
+  { id: "farver", ikon: "🎨", navn: "Farver", farve: "#d84ab8" },
+  { id: "skatte", ikon: "💎", navn: "Skatte", farve: "#2ab8a8" },
+  { id: "slik", ikon: "🍭", navn: "Slik", farve: "#f07ab8" },
+  { id: "vandland", ikon: "🏊", navn: "Vandland", farve: "#2a9ae8" },
+  { id: "dyr", ikon: "🥚", navn: "Dyr", farve: "#d8a040" },
+  { id: "andet", ikon: "📦", navn: "Andet", farve: "#7a7a9a" },
+];
+const KAT_NAVNE = {
+  slik: ["Kage", "Slikstok", "Slikkepind", "Slikblomst", "Chokolade", "Honningkage", "Glasur", "Kagebund", "Skumfidus", "Vingummi", "Is i vaffel", "Ost", "Gave"],
+  døre: ["Hegn", "Garageport", "Trædør", "Jerndør"],
+  skatte: ["Skattekryds", "Guld", "Diamant", "Skattekiste", "Glimmerguld", "Perlemor", "Jernblok", "Kobberblok", "Smaragdblok", "Rubinblok", "Stålplade", "Guldkiste"],
+  farver: ["Regnbue", "Gul puds", "Hvid puds", "Blå puds", "Camouflage", "Advarselsstriber", "Sejl", "Piratflag"],
+  natur: ["Snegran", "Sand", "Sne", "Is", "Sjælesand", "Aske", "Brændt jord", "Grus", "Høballe", "Rede", "Sky", "Koralblok", "Sandsæk", "Mos", "Kaktus", "Græskar", "Svampestok", "Rødstilk", "Vortesvamp", "Rød svamp", "Blå svamp"],
+  sten: ["Asfalt", "Vejstribe", "Fliser", "Tagsten", "Beton", "Gravsten"],
+  våben: ["Skydeskive"],
+  dyr: ["Dinoæg"],
+  andet: ["Brandhane", "Spindelvæv"],
+  træ: ["Trækasse", "Skibsplanker", "Ladetræ", "Hvidt træ", "Skinner"],
+  vandland: ["Poolfliser", "Poolkant", "Rød rutsjebane", "Gul rutsjebane", "Blå rutsjebane", "Springbræt", "Badering", "Parasol", "Trampolin"],
+};
+const KAT_AF_NAVN = {};
+for (const [kat, navne] of Object.entries(KAT_NAVNE)) for (const n of navne) KAT_AF_NAVN[n] = kat;
+export function kategoriAf(b) {
+  if (b.kat) return b.kat;
+  if (KAT_AF_NAVN[b.navn]) return KAT_AF_NAVN[b.navn];
+  if (b.tnt || b.atom || b.missil || b.knap || b.kanon) return "bum";
+  if (b.fyrværkeri || b.ur || b.raketTur || b.droner) return "fyrværkeri";
+  if (b.dør) return "døre";
+  if (b.lyser && !b.væske && !b.ild && !b.portal) return "lys";
+  if (b.kryds) return "blomster";
+  if (b.lyd === "græs") return /blade|græs|jord|mos|muld/i.test(b.navn) ? "natur" : "andet";
+  if (b.lyd === "sten") return "sten";
+  if (b.lyd === "træ") return /stamme|planker|træ|reol/i.test(b.navn) ? "træ" : "andet";
+  if (b.lyd === "glas") return /glas|vindue/i.test(b.navn) ? "glas" : "andet";
+  if (b.lyd === "uld") return /uld/i.test(b.navn) ? "farver" : "andet";
+  if (b.lyd === "sand") return "natur";
+  return "andet";
+}
 
 export const ID = {};
 BLOKKE.forEach((b, i) => { if (b) ID[b.navn] = i; });
@@ -1004,17 +1123,7 @@ const MØNSTRE = {
     set(7, 5, hex("#ffc23a")); set(8, 5, hex("#ff8a1a")); set(7, 4, hex("#ff7a1a"));
   },
   // Lanterne: hank (y 3–5), låg (y 6–7) og et glas, der gløder (x 5–10, y 8–15)
-  lanterne: (set, r) => {
-    alle((x, y) => set(x, y, [0, 0, 0], 0));
-    const M = hex("#3a3f4a"), M2 = hex("#262a32"), H = hex("#5d6576");
-    for (const [x, y] of [[7, 3], [8, 3], [6, 4], [9, 4], [6, 5], [9, 5]]) set(x, y, M);
-    for (let x = 6; x <= 9; x++) { set(x, 6, H); set(x, 7, M); }
-    for (let y = 8; y <= 15; y++) for (let x = 5; x <= 10; x++) {
-      if (x === 5 || x === 10 || y === 8 || y === 15) { set(x, y, x === 10 || y === 15 ? M2 : M); continue; }
-      const d = Math.hypot(x - 7.5, y - 11.5);
-      set(x, y, lys(hex(d < 1.2 ? "#fff1b0" : d < 2.2 ? "#ffd56a" : "#ffad3a"), 1 + (r() - 0.5) * 0.06));
-    }
-  },
+  lanterne: lanterneMed(["#fff1b0", "#ffd56a", "#ffad3a"].map(hex)),
   // Stearinlys: en messingskål (y 15), selve lyset (x 6–9, y 8–14), en væge og en flamme
   stearinlys: (set, r) => {
     alle((x, y) => set(x, y, [0, 0, 0], 0));
@@ -1045,7 +1154,169 @@ const MØNSTRE = {
     const v = r();
     set(x, y, lys(hex(v < 0.12 ? "#ffb02e" : v < 0.3 ? "#ff5a1a" : v < 0.5 ? "#8a2a10" : "#3a3030"), 1 + (r() - 0.5) * 0.15));
   }),
+
+  // --- Vindue og døre ---
+  // Vindue: en træramme med et kryds og fire ruder, man kan se igennem
+  vindue: set => alle((x, y) => {
+    const ramme = x < 2 || y < 2 || x > 13 || y > 13 || x === 7 || x === 8 || y === 7 || y === 8;
+    const px = x % 8, py = y % 8, glans = px - py === 1 && px > 2 && px < 6;
+    if (ramme) set(x, y, hex(x === 0 || y === 0 || x === 15 || y === 15 ? "#6b4a2b" : "#9c7040"));
+    else if (glans) set(x, y, hex("#ffffff"));
+    else set(x, y, [200, 230, 255], 0);
+  }),
+  // Trædør: underdelen har håndtaget, overdelen et lille vindue
+  trædør: (set, r) => {
+    dørBrædder(set, r, false);
+    for (const [x, y, f] of [[12, 1, "#5a5a5a"], [13, 1, "#2a2a2a"], [12, 2, "#9a9a9a"], [13, 2, "#4a4a4a"]]) set(x, y, hex(f));
+  },
+  trædørTop: (set, r) => {
+    dørBrædder(set, r, true);
+    for (let y = 3; y <= 9; y++) for (let x = 3; x <= 12; x++) {
+      if (x === 7 || x === 8) { set(x, y, hex("#7a5024")); continue; }
+      set(x, y, (x + y) % 9 === 0 ? hex("#ffffff") : [200, 230, 255], (x + y) % 9 === 0 ? 255 : 0);
+    }
+  },
+  // Jerndør: grå plader med nitter, og tremmer i vinduet foroven
+  jerndør: (set, r) => {
+    jernPlade(set, r, false);
+    for (const [x, y, f] of [[12, 1, "#3a3a3a"], [13, 1, "#2a2a2a"], [12, 2, "#5a5a5a"], [13, 2, "#3a3a3a"]]) set(x, y, hex(f));
+  },
+  jerndørTop: (set, r) => {
+    jernPlade(set, r, true);
+    for (let y = 3; y <= 9; y++) for (let x = 3; x <= 12; x++) set(x, y, x % 3 === 0 ? hex("#6a6a70") : [200, 230, 255], x % 3 === 0 ? 255 : 0);
+  },
+
+  // --- Sten ---
+  brosten: (set, r) => brosten(set, r, ["#8e8e8e", "#9e9e9e", "#7e7e80", "#a6a6a2"], "#545456"),
+  mosbrosten: (set, r) => {
+    brosten(set, r, ["#8e8e8e", "#9e9e9e", "#7e7e80", "#a6a6a2"], "#545456");
+    for (let i = 0; i < 5; i++) {                                    // mos i små klatter
+      const cx = r() * T, cy = r() * T, rr = 1.6 + r() * 1.6;
+      alle((x, y) => { if (Math.hypot(x - cx, y - cy) < rr && r() < 0.8) set(x, y, lys(hex(r() < 0.5 ? "#4a7a2a" : "#5e9a34"), 1 + (r() - 0.5) * 0.2)); });
+    }
+  },
+  stenmursten: (set, r) => alle((x, y) => {
+    const ry = Math.floor(y / 8), fuge = y % 8 === 7 || x === (ry ? 8 : 0);
+    const kx = (x + (ry ? 8 : 0)) % 16, ky = y % 8;
+    const k = fuge ? 0.6 : ky === 0 || kx === 1 ? 1.14 : ky === 6 || kx === 15 ? 0.84 : 1;
+    set(x, y, lys(hex("#8e8e8e"), k * (1 + (r() - 0.5) * 0.12)));
+  }),
+  marmor: (set, r) => alle((x, y) => {
+    const v = Math.sin((x + y) * Math.PI / 8 + Math.sin(y * Math.PI / 8) * 1.6), v2 = Math.sin((x - y) * Math.PI / 8 + 1.3);
+    set(x, y, lys(hex(Math.abs(v) < 0.13 ? "#a8a6a4" : Math.abs(v2) < 0.08 ? "#c8c6c2" : "#eeebe6"), 1 + (r() - 0.5) * 0.04));
+  }),
+  sandsten: (set, r) => alle((x, y) => {
+    const c = y < 3 ? "#e8d8a4" : y === 3 || y === 12 ? "#c4ac70" : y > 12 ? "#d8c088" : (y % 3 === 0 ? "#d4bc80" : "#e0cc94");
+    set(x, y, lys(hex(c), 1 + (r() - 0.5) * 0.08));
+  }),
+  sandstenTop: (set, r) => { fyld(set, r, "#e6d6a2", 0.06); prik(set, r, ["#d8c48c", "#f0e2b4"], 24); },
+
+  // --- Træ ---
+  mørkStamme: (set, r) => alle((x, y) => set(x, y, lys(hex(x % 4 === 0 ? "#2a1c10" : (x + y) % 7 === 0 ? "#4a3420" : "#3e2a18"), 1 + (r() - 0.5) * 0.16))),
+  mørkStammeTop: (set, r) => alle((x, y) => {
+    const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
+    set(x, y, lys(hex(d > 6.5 ? "#3e2a18" : Math.floor(d) % 2 ? "#6a4a2a" : "#5a3c20"), 1 + (r() - 0.5) * 0.12));
+  }),
+  bogreol: (set, r) => {
+    const FARVER = ["#b8322a", "#2a5ab8", "#3a8a3a", "#7a4a2a", "#d8a82a", "#6a3a8a"].map(hex);
+    alle((x, y) => { if (y < 2 || y > 13 || y === 7 || y === 8) set(x, y, lys(hex(y === 1 || y === 8 ? "#7a5024" : "#b8894f"), 1 + (r() - 0.5) * 0.12)); });
+    for (const y0 of [2, 9]) {                                       // to hylder med bøger i alle farver
+      let x = 0;
+      while (x < T) {
+        const b = 1 + Math.floor(r() * 2), c = FARVER[Math.floor(r() * FARVER.length)], h = 4 + Math.floor(r() * 2);
+        for (let i = 0; i < b && x < T; i++, x++) for (let y = y0; y < y0 + 5; y++) set(x, y, y < y0 + 5 - h ? hex("#2a1c10") : lys(c, (i ? 0.85 : 1) * (y === y0 + 5 - h ? 1.2 : 1)));
+        if (x < T && r() < 0.25) { for (let y = y0; y < y0 + 5; y++) set(x, y, hex("#2a1c10")); x++; }
+      }
+    }
+  },
+
+  // --- Natur ---
+  mos: (set, r) => { fyld(set, r, "#4a7a2a", 0.3); prik(set, r, ["#3a6a22", "#5e9a34", "#2e5a1a", "#6aaa3a"], 60); },
+  lavendel: (set, r) => {
+    alle((x, y) => set(x, y, [0, 0, 0], 0));
+    for (const sx of [3, 6, 9, 12]) {
+      const top = 2 + Math.floor(r() * 3);
+      for (let y = top + 4; y < T; y++) set(sx, y, hex(y % 3 ? "#5a8a3a" : "#4a7a2e"));
+      for (let y = top; y < top + 5; y++) { set(sx, y, lys(hex("#9a6ae0"), 1 + (r() - 0.5) * 0.25)); set(sx + (y % 2 ? 1 : -1), y, hex(y % 2 ? "#b88af0" : "#7a4ac8")); }
+    }
+  },
+  bambus: (set, r) => {
+    alle((x, y) => set(x, y, [0, 0, 0], 0));
+    for (const [sx, fase] of [[4, 0], [10, 3]]) for (let y = 0; y < T; y++) {
+      const led = (y + fase) % 6 === 0;
+      set(sx, y, hex(led ? "#4a7a1a" : "#8ac83a")); set(sx + 1, y, hex(led ? "#3a6a14" : "#6aa82a"));
+      if (led && y > 1) { set(sx + 2, y - 1, hex("#5aa82a")); set(sx + 3, y - 2, hex("#4a9a22")); set(sx - 1, y - 1, hex("#5aa82a")); }
+    }
+  },
+
+  // --- Vandland ---
+  poolkant: (set, r) => alle((x, y) => {
+    const fuge = x % 4 === 0 || y % 4 === 0;
+    const c = y < 2 ? "#ffffff" : y < 10 ? (fuge ? "#c8c8c0" : "#f4f4f0") : y < 12 ? "#2a6ad0" : (fuge ? "#e8f8ff" : "#5ac4ec");
+    set(x, y, lys(hex(c), 1 + (r() - 0.5) * 0.05));
+  }),
+  springbrætTop: (set, r) => alle((x, y) => {
+    const kant = x === 0 || x === 15 || y === 0 || y === 15;
+    set(x, y, hex(kant ? "#2a7ae0" : x % 2 === 0 && y % 2 === 0 ? "#c0d0e0" : "#f0f4f8"));
+  }),
+  springbræt: (set, r) => alle((x, y) => set(x, y, lys(hex(y < 3 ? "#2a7ae0" : y === 3 ? "#1a5ab0" : "#f4f6f8"), (x === 0 || x === 15 ? 0.85 : 1) * (1 + (r() - 0.5) * 0.04)))),
+  badering: set => alle((x, y) => {
+    const d = Math.hypot(x - 7.5, y - 7.5), v = Math.atan2(y - 7.5, x - 7.5);
+    if (d > 7.2 || d < 3.4) { set(x, y, [0, 0, 0], 0); return; }
+    const rød = Math.floor((v + Math.PI) / (Math.PI / 4)) % 2 === 0;
+    set(x, y, lys(hex(rød ? "#f0343c" : "#ffffff"), d < 4.3 ? 0.82 : d > 6.4 ? 0.88 : 1.02));
+  }),
+  parasol: set => {
+    alle((x, y) => set(x, y, [0, 0, 0], 0));
+    for (let y = 6; y < T; y++) { set(7, y, hex("#e8e8e8")); set(8, y, hex("#b8b8b8")); }
+    alle((x, y) => {
+      const dx = x - 7.5, dy = y - 6.5;
+      if (y <= 6 && dx * dx / 64 + dy * dy / 30 < 1) set(x, y, lys(hex(Math.floor((x + 1) / 3) % 2 ? "#ffffff" : "#ff3a4a"), y === 6 ? 0.82 : 1 - Math.abs(dx) * 0.015));
+    });
+  },
 };
+
+// Lanternen: hank (y 3–5), låg (y 6–7) og et glas, der gløder (x 5–10, y 8–15) — glas = tre farver fra midten og ud
+function lanterneMed(glas) {
+  return (set, r) => {
+    alle((x, y) => set(x, y, [0, 0, 0], 0));
+    const M = hex("#3a3f4a"), M2 = hex("#262a32"), H = hex("#5d6576");
+    for (const [x, y] of [[7, 3], [8, 3], [6, 4], [9, 4], [6, 5], [9, 5]]) set(x, y, M);
+    for (let x = 6; x <= 9; x++) { set(x, 6, H); set(x, 7, M); }
+    for (let y = 8; y <= 15; y++) for (let x = 5; x <= 10; x++) {
+      if (x === 5 || x === 10 || y === 8 || y === 15) { set(x, y, x === 10 || y === 15 ? M2 : M); continue; }
+      const d = Math.hypot(x - 7.5, y - 11.5);
+      set(x, y, lys(d < 1.2 ? glas[0] : d < 2.2 ? glas[1] : glas[2], 1 + (r() - 0.5) * 0.06));
+    }
+  };
+}
+const hvid = (c, t) => c.map(v => Math.round(v + (255 - v) * t));   // en farve blandet med hvid (t = 0–1)
+// Brosten: runde sten (et Voronoi-mønster, der går i ét fra blok til blok) med mørke fuger imellem
+function brosten(set, r, farver, fuge, n = 9) {
+  const p = Array.from({ length: n }, () => [r() * T, r() * T, hex(farver[Math.floor(r() * farver.length)]), 0.9 + r() * 0.2]);
+  alle((x, y) => {
+    let d1 = 1e9, d2 = 1e9, b = p[0];
+    for (const q of p) for (const ox of [-T, 0, T]) for (const oy of [-T, 0, T]) {
+      const d = Math.hypot(x + 0.5 - q[0] - ox, y + 0.5 - q[1] - oy);
+      if (d < d1) { d2 = d1; d1 = d; b = q; } else if (d < d2) d2 = d;
+    }
+    set(x, y, d2 - d1 < 1.2 ? lys(hex(fuge), 1 + (r() - 0.5) * 0.1) : lys(b[2], b[3] * (1 + (r() - 0.5) * 0.12)));
+  });
+}
+// Dørens brædder (lodrette, med en mørk ramme — top = overdelen med en kant foroven)
+function dørBrædder(set, r, top) {
+  const c = hex("#a8743a"), m = hex("#7a5024");
+  alle((x, y) => {
+    const ramme = x === 0 || x === 15 || (top ? y === 0 : y === 15), søm = x % 5 === 0;
+    set(x, y, ramme ? lys(m, 0.85) : søm ? lys(m, 1 + (r() - 0.5) * 0.1) : lys(c, 1 + (r() - 0.5) * 0.14));
+  });
+}
+function jernPlade(set, r, top) {
+  alle((x, y) => {
+    const ramme = x === 0 || x === 15 || (top ? y === 0 : y === 15), nitte = (x === 2 || x === 13) && (y === 2 || y === 13);
+    set(x, y, lys(hex("#c4c4ca"), (ramme ? 0.62 : nitte ? 0.7 : x === 1 || (top && y === 1) ? 1.12 : 1) * (1 + (r() - 0.5) * 0.05)));
+  });
+}
 
 // Portalens lilla hvirvler. fase 0–2π flytter mønstret blødt, og det går i ét fra blok til blok.
 const PORTALFARVER = ["#2a0660", "#4a12a0", "#7128d0", "#9c52ff", "#caa0ff"].map(hex);
@@ -1127,6 +1398,74 @@ function maler(navn) {
     alle((x, y) => { if (y <= 9 && (x - 7.5) ** 2 / 30 + (y - 9.5) ** 2 / 26 < 1) set(x, y, lys(hex(farve), 1 + (r() - 0.5) * 0.15)); });
     for (const [x, y] of [[5, 6], [9, 5], [11, 8], [7, 7]]) set(x, y, hex("#ffffff"));
   };
+  if (type === "lampe" && farve) return (set, r) => {      // en lampe i en farve: ramme, lyse klatter og farvet lys
+    const c = hex(farve);
+    alle((x, y) => {
+      const kant = x === 0 || y === 0 || x === 15 || y === 15, klat = (x % 5 < 3) && (y % 5 < 3);
+      set(x, y, kant ? lys(c, 0.6) : klat ? lys(hvid(c, 0.62), 1 + (r() - 0.5) * 0.05) : lys(hvid(c, 0.12), 1 + (r() - 0.5) * 0.1));
+    });
+  };
+  if (type === "lyskrystal") return set => {                 // krystaller i en farve
+    const c = hex(farve);
+    alle((x, y) => {
+      const a = y >= 4 && Math.abs(x - 4.5) <= (y - 4) * 0.28, b = y >= 7 && Math.abs(x - 11) <= (y - 7) * 0.3, m = y >= 1 && Math.abs(x - 7.5) <= (y - 1) * 0.2;
+      if (m) set(x, y, hvid(c, x < 7.5 ? 0.6 : 0.35)); else if (a || b) set(x, y, x % 2 ? hvid(c, 0.15) : lys(c, 0.85)); else set(x, y, [0, 0, 0], 0);
+    });
+  };
+  if (type === "lanterne" && farve) { const c = hex(farve); return lanterneMed([hvid(c, 0.75), hvid(c, 0.35), c]); }
+  if (type === "farveglas") return (set, r) => {             // farvet glas: kanten og glansen er faste, resten halvt gennemsigtigt
+    const c = hex(farve);
+    alle((x, y) => {
+      const kant = x === 0 || y === 0 || x === 15 || y === 15, glans = (x - y === 2 || x - y === 3) && x > 2 && x < 9;
+      if (kant) set(x, y, lys(c, 0.78));
+      else if (glans) set(x, y, hvid(c, 0.75), 210);
+      else set(x, y, lys(c, 1 + (r() - 0.5) * 0.06), 100);
+    });
+  };
+  if (type === "malm") return (set, r) => {                  // sten med klumper af malm
+    MØNSTRE.sten(set, r);
+    const c = hex(farve), c2 = hex(navn.split(":")[2]);
+    for (const [cx, cy] of [[3, 3], [11, 2], [7, 8], [2, 12], [12, 11]]) for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0]]) {
+      if (r() < 0.8) set((cx + dx + T) % T, (cy + dy) % T, dx === 0 && dy === 0 ? c2 : lys(c, 1 + (r() - 0.5) * 0.2));
+    }
+  };
+  if (type === "metal") return (set, r) => {                 // en blank metalblok med en kant og fire nitter
+    const c = hex(farve);
+    alle((x, y) => {
+      let k = 1 + (r() - 0.5) * 0.05 + (y % 3 === 0 ? 0.04 : 0);
+      if (x === 0 || y === 0) k = 1.2; else if (x === 15 || y === 15) k = 0.62; else if (x === 1 || y === 1) k = 1.08; else if (x === 14 || y === 14) k = 0.8;
+      if ((x === 3 || x === 12) && (y === 3 || y === 12)) k = 0.6;
+      set(x, y, lys(c, k));
+    });
+  };
+  if (type === "ædelsten") return (set, r) => {              // slebne ædelsten med facetter og gnister
+    const c = hex(farve);
+    alle((x, y) => {
+      const kant = x === 0 || y === 0 || x === 15 || y === 15, fx = x % 8, fy = y % 8;
+      set(x, y, kant ? lys(c, 0.6) : lys(c, (fx + fy < 7 ? 1.22 : 0.92) * (fx > fy ? 1.05 : 0.9) * (1 + (r() - 0.5) * 0.06)));
+    });
+    prik(set, r, ["#ffffff"], 5);
+  };
+  if (type === "planker" && farve) return (set, r) => {      // planker i en anden træsort
+    const c = hex(farve), m = lys(c, 0.74);
+    alle((x, y) => {
+      const søm = x === (Math.floor(y / 4) % 2 ? 3 : 11);
+      set(x, y, y % 4 === 3 || søm ? lys(m, 1 + (r() - 0.5) * 0.1) : lys(c, 1 + (r() - 0.5) * 0.14));
+    });
+  };
+  if (type === "fliser" && farve) return (set, r) => {       // små fliser med fuger (til poolen)
+    const c = hex(farve), f = hex(navn.split(":")[2]);
+    alle((x, y) => set(x, y, x % 4 === 0 || y % 4 === 0 ? lys(f, 1 + (r() - 0.5) * 0.06) : lys(c, (x % 4 === 1 && y % 4 === 1 ? 1.1 : 1) * (1 + (r() - 0.5) * 0.06))));
+  };
+  if (type === "rutsje") return (set, r) => {                // glat plastik, der skinner
+    const c = hex(farve);
+    alle((x, y) => {
+      let k = 1.12 - y * 0.018;
+      if (x === 0 || x === 15) k *= 0.72; else if (x === 1 || x === 14) k *= 0.88;
+      const glans = (y === 3 || y === 4) && x > 2 && x < 13, glans2 = y === 10 && x > 4 && x < 9;
+      set(x, y, glans ? hvid(c, y === 3 ? 0.8 : 0.55) : glans2 ? hvid(c, 0.4) : lys(c, k * (1 + (r() - 0.5) * 0.03)));
+    });
+  };
   return MØNSTRE[type] || MØNSTRE.jord;
 }
 
@@ -1179,7 +1518,9 @@ export function lavAtlas() {
     const g = k.getContext("2d");
     g.imageSmoothingEnabled = false;
     const t = tab[id];
-    if (BLOKKE[id].kryds) {
+    if (BLOKKE[id].form === "dør") {                     // en dør: overdelen oven på underdelen
+      for (const [i, y] of [[t.top, 4], [t.side, 32]]) { const [sx, sy] = felt(i); g.drawImage(c, sx, sy, T, T, 18, y, 28, 28); }
+    } else if (BLOKKE[id].kryds) {
       const [sx, sy] = felt(t.side);
       g.drawImage(c, sx, sy, T, T, 8, 8, 48, 48);
     } else {
