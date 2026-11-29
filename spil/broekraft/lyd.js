@@ -719,3 +719,9 @@ export function dyrLyd(type, afstand = 0) {
     default: tone(600, t, 0.1, "sine", 0.2 * v, 900);
   }
 }
+export function rutsj() {                   // wiii — ned ad rutsjebanen
+  if (ac) { glid(330, 880, nu(), 0.55, { vol: 0.06 }); sus(nu(), 0.7, 600, 2400, 0.1, "bandpass", 1); }
+}
+export function dør(åben) {                 // knirk og klonk, når en dør går op eller i
+  if (ac) { tone(åben ? 210 : 150, nu(), 0.1, "square", 0.05, åben ? 290 : 110); sus(nu(), 0.14, 1800, 500, 0.1, "bandpass", 2); }
+}

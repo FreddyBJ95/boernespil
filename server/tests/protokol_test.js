@@ -45,7 +45,7 @@ Deno.test("To spillere deler blokke; nummer maks+1 får fuld", () => {
 
 Deno.test("Koordinater, Bundsten, overlap, id og hastighed kontrolleres", () => {
   const r = testRum(), a = spiller("a"); r.ind(a);
-  for (const b of [{ x: -1, y: 4, z: 4, id: 7 }, { x: 4.5, y: 4, z: 4, id: 7 }, { x: 4, y: 0, z: 4, id: 0 }, { x: 4, y: 4, z: 4, id: 26 }, { x: 4, y: 4, z: 4, id: 200 }, { x: 64, y: 1, z: 64, id: 7 }]) r.besked(a, { t: "sæt", ...b }, 0);
+  for (const b of [{ x: -1, y: 4, z: 4, id: 7 }, { x: 4.5, y: 4, z: 4, id: 7 }, { x: 4, y: 0, z: 4, id: 0 }, { x: 4, y: 4, z: 4, id: 26 }, { x: 4, y: 4, z: 4, id: 999 }, { x: 64, y: 1, z: 64, id: 7 }]) r.besked(a, { t: "sæt", ...b }, 0);
   assert.equal(r.revision, 0);
   for (let i = 0; i < 25; i++) r.besked(a, { t: "sæt", x: i, y: 10, z: 4, id: 7 }, 2000);
   assert.equal(r.revision, 20);
