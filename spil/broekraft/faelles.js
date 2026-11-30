@@ -1,5 +1,6 @@
-// ===== Fælles ting over familieserveren: de andre spilleres dyr fra æg og deres biler =====
-// Hver tablet ejer de dyr, den selv har klækket, og de biler, den har sat eller kørt i, og sender dem til serveren
+// ===== Fælles ting over familieserveren: de andre spilleres dyr og deres biler =====
+// Hver tablet ejer de dyr, den selv har klækket eller fået (også de vilde dyr omkring den), og de biler, den har sat
+// eller kørt i, og sender dem til serveren
 // et par gange i sekundet (server/ting.js). Her tegnes de andres ting: dyrene går, og bilerne kører derhen,
 // hvor ejerens tablet siger — lidt blødt, så det ser roligt ud mellem beskederne.
 // En bil har en fælles nøgle ("v2" for byens egne biler, ellers "<spiller>:<nr>"), så kun én tablet ejer den ad gangen:
@@ -89,6 +90,14 @@ export class FællesTing {
   }
   ryd() { for (const fra of [...this.spillere.keys()]) this.fjernSpiller(fra); }   // ny forbindelse: serveren sender alt igen
 
+  // Hvor mange af de andres dyr er tæt ved? (så der ikke kommer dobbelt så mange vilde dyr, når man er flere)
+  dyrNær(pos, r, hvilke) {
+    let n = 0;
+    for (const hans of this.spillere.values()) for (const ting of hans.values()) {
+      if (ting.dyr && hvilke(ting.id) && Math.hypot(ting.mål.x - pos.x, ting.mål.z - pos.z) < r) n++;
+    }
+    return n;
+  }
   // Tryk: den nærmeste af de andres biler på strålen (ligesom skyd.kampvognVed)
   bilVed(stråle, maks) {
     let bedst = null;

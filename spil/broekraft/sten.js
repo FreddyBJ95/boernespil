@@ -305,7 +305,7 @@ export class Stenring {
   // ---------- finalen: stenene smelter sammen til Guld-føniksen ----------
   startFinale() {
     this.finale = { t: 0, trin: 0 };
-    this.s.dagNat && (this.s.dagNat.tid = 0.76);      // himlen bliver mørk og fuld af stjerner
+    if (this.s.dagNat) { this.s.dagNat.tid = 0.76; this.s.dagNat.holdT = 30; }   // himlen bliver mørk og fuld af stjerner
     this.s.sig("Alle seks magiske sten sidder i stenringen! Se op!");
     this.s.besked("✨ Alle seks sten er på plads! ✨", 5000);
   }
