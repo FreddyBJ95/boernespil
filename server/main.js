@@ -66,7 +66,19 @@ export class BroekraftServer {
   async start(id) {
     if (this.rum.has(id)) return;
     const { meta, data } = await this.lager.indlæs(id);
-    this.rum.set(id, meta.type === "uendelig" && meta.version === "0.2.0" ? new UendeligtRum(meta, data) : new Rum(meta, data));
+    const rum = meta.type === "uendelig" && meta.version === "0.2.0" ? new UendeligtRum(meta, data) : new Rum(meta, data);
+    rum.vedDøgn = tilstand => this.huskDøgn(id, tilstand);
+    this.rum.set(id, rum);
+  }
+
+  // Husk døgnet i meta.json, så verdenen har samme dag, aften, nat eller cyklus efter en genstart
+  huskDøgn(id, tilstand) {
+    return this.lås(id, async () => {
+      if (!this.metadata.has(id)) return;                     // verdenen er slettet imens
+      const meta = { ...this.metadata.get(id), døgn: tilstand };
+      await this.lager.gemMeta(meta);
+      this.metadata.set(id, meta);
+    }).catch(fejl => console.error("Kunne ikke gemme døgnet:", fejl.message));
   }
 
   async gem(rum) {

@@ -6,6 +6,7 @@ import { sendEffekt } from "./effekt.js";
 import { sendTing, sendAlleTing, sendPuf } from "./ting.js";
 
 // Kun navngivne bombetyper kan ændre serverens faste sprængningsradius.
+export const DØGN = Object.freeze(["dag", "aften", "nat", "cyklus"]);    // døgnets tilstande (se protokol.md)
 export const BRAGRADIER = Object.freeze({ mini: 5, atom: 9, kæmpe: 13 });
 export const bragRadius = slags => typeof slags === "string" && Object.hasOwn(BRAGRADIER, slags) ? BRAGRADIER[slags] : 3.3;
 const stortBrag = slags => slags === "atom" || slags === "kæmpe";
@@ -65,7 +66,8 @@ export class Rum {
     Object.assign(s, { rum: this, x: x + 0.5, y, z: z + 0.5, yaw: 0, pitch: 0, rid: null, r: s.r || 6, klumper: new Set(), ting: [] });
     this.spillere.set(s.id, s);
     const { id, navn, type, bredde, dybde, højde, frø, ildBreder } = this.meta;
-    send(s, { t: "velkommen", dig: s.id, verden: { id, navn, type, bredde, dybde, højde, frø, ildBreder, stemmer: this.meta.stemmer === true, uendelig: this.meta.type === "uendelig" && this.meta.version === "0.2.0" }, spillere: [...this.spillere.values()].map(p => this.spillerInfo(p)) });
+    // nu: serverens ur, så alle tablets har samme tid på døgnet · døgn: verdenens dag, aften, nat eller cyklus
+    send(s, { t: "velkommen", dig: s.id, nu: Date.now(), verden: { id, navn, type, bredde, dybde, højde, frø, ildBreder, stemmer: this.meta.stemmer === true, uendelig: this.meta.type === "uendelig" && this.meta.version === "0.2.0", døgn: this.døgn() }, spillere: [...this.spillere.values()].map(p => this.spillerInfo(p)) });
     this.alle({ t: "ind", id: s.id, figur: s.figur, version: s.version }, s);
     sendAlleTing(this, s);                                  // de andres dyr og biler (ting.js)
     this.strøm(s);
@@ -116,6 +118,25 @@ export class Rum {
     }
   }
 
+  // Døgnet: dag, aften, nat eller cyklus (går rundt). Uden valg går den uendelige verden rundt, og de andre har dag.
+  døgn() { return DØGN.includes(this.meta.døgn) ? this.meta.døgn : this.meta.type === "uendelig" ? "cyklus" : "dag"; }
+
+  // Et barn skifter døgnet: det gælder for alle i verdenen og huskes i meta.json (main.js gemmer via vedDøgn).
+  døgnBesked(s, b, nu) {
+    if (this.stoppet || this.spillere.get(s.id) !== s || s.version !== "0.2.0" || !DØGN.includes(b.tilstand)) return;
+    s.døgnTider = (s.døgnTider || []).filter(t => nu - t < 1000);
+    if (s.døgnTider.length >= 2) return;                       // højst to skift i sekundet pr. spiller
+    s.døgnTider.push(nu);
+    this.skiftDøgn(b.tilstand, s.id);
+  }
+
+  skiftDøgn(tilstand, fra = null) {
+    this.meta.døgn = tilstand;
+    this.vedDøgn?.(tilstand);
+    const besked = { t: "døgn", tilstand, fra, nu: Date.now() };
+    for (const p of this.spillere.values()) if (p.version === "0.2.0") send(p, besked);
+  }
+
   // Send højst fire søjler ad gangen, så langsomme tablets ikke drukner i data.
   strøm(s) {
     const cx = Math.floor(s.x / 16), cz = Math.floor(s.z / 16), ønsket = new Set(), mangler = [];
@@ -147,6 +168,7 @@ export class Rum {
     if (b.t === "effekt") { sendEffekt(this, s, b, nu); return; }
     if (b.t === "ting") { sendTing(this, s, b, nu); return; }                     // dyr fra æg og biler (ting.js)
     if (b.t === "puf") { sendPuf(this, s, b, nu); return; }
+    if (b.t === "døgn") { this.døgnBesked(s, b, nu); return; }                   // dag, aften, nat eller cyklus for alle
     if (["brag", "fyrværkeri", "fyrkasse"].includes(b.t)) return this.effektBesked(s, b, nu);
     if (b.t === "rtc" || b.t === "taler") { this.stemmeBesked(s, b, nu); return; }
     if (b.t === "udsyn" && Number.isInteger(b.r)) s.r = Math.max(1, Math.min(8, b.r));

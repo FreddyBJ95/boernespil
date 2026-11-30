@@ -1,5 +1,10 @@
 # Overdragelse til Codex: døgnet på serveren, og alle skal se det samme
 
+> **Status 30. november 2026:** Ejeren bad Claude om at lave serverdelen med det samme. Punkt 1–4 og 6 er lavet og
+> udgivet i server 0.6.1 (`Rum.døgn()`, `døgnBesked`, `skiftDøgn` i `server/rum.js`, `huskDøgn` i `server/main.js`,
+> `gør: "tænd"` i `server/ting.js`, `net.døgn`/`net.puf` i `net.js` og test i `server/tests/doegn_test.js`).
+> Tilbage er kun punkt 5, døgnvælgeren i kontrolpanelet. Den kan bruge `rum.skiftDøgn(tilstand)` og `huskDøgn`.
+
 Skrevet af Claude den 29. november 2026. Arbejd på en gren (fx `codex/doegn` fra `main`, når ejeren har flettet
 `claude/doegn-og-multiplayer`). Push aldrig direkte til `main`.
 

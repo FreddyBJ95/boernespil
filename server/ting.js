@@ -61,6 +61,6 @@ export function sendPuf(rum, s, b, nu = performance.now()) {
   s.pufTider = (s.pufTider || []).filter(t => nu - t < 1000);
   if (s.pufTider.length >= 4) return false;
   s.pufTider.push(nu);
-  send(ejer, { t: "puf", fra: s.id, n: b.n });
+  send(ejer, { t: "puf", fra: s.id, n: b.n, ...(b.gør === "tænd" ? { gør: "tænd" } : {}) });   // kun "tænd" sendes videre
   return true;
 }
