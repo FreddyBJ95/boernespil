@@ -24,4 +24,5 @@ Filer der tilhører Claude må ikke ændres, bortset fra de små, præcist beskr
 ## Aktuel opgave
 Se `OVERDRAGELSE-CLAUDE-BRUDPUNKT.md`: ejeren har bestilt et selvstændigt Codex-spil med egne Blender-modeller,
 grafik, fysik og kædereaktioner på grenen `codex/brudpunkt`. Kun lyde genbruges fra den separate Nedrivning-opgave.
-Opgave H med spillerum er færdig. Serverens næste udgave er fortsat 0.6.0; udgivelse afventer ejerens fletning.
+Opgave H med spillerum er færdig. Server 0.6.1 er udgivet med det nye spil indbygget (samme serverkode som 0.6.0).
+Næste serverudgave skal have døgnet på serveren, se `OVERDRAGELSE-CODEX-DOEGN-OG-SYNK.md`.
