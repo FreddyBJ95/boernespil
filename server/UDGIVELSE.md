@@ -1,5 +1,15 @@
 Broekraft Server lader 1–8 børn bygge i samme Broekraft-verden på familiens eget wifi.
 
+**Nyt i 0.6.1**
+- Brøkraft har fået ny grafik, også når I spiller sammen: rigtigt lys og skygger, mørke huler og farvet lys fra
+  lamper, fakler, ildsteder og lava. Lavaen er ny, flammerne er levende, og røgen stiger op og finder ud gennem skorstene.
+- Alle værktøjer og våben, man holder i hånden, har fået nye 3D-modeller.
+- De nye blokke (lamper, ildsteder og flere materialer) kan bruges, når I spiller sammen. Blokmenuen har fået kategorier.
+- 🏊 Ny Brøkraft-verden: **Vandlandet**.
+- 🌇 Dag, aften og nat i alle verdener med en ny knap i menuen. Tornadoer og vilde dyr kan nu ses af alle i samme verden.
+  Indtil videre vælger hver tablet selv tiden på døgnet. At alle får samme tid kommer i en senere udgave.
+- Serverens egen kode er den samme som i 0.6.0. Verdener og gemninger virker som før.
+
 **Nyt i 0.6.0**
 - Brudpunkt er en ny fysisk sandkasse i voksenrummet: byg et prøvefelt med servicebiler, huse, vandtårne
   og fiktive energiceller. Løse dele kan vælte andre ting og udløse næste celle i en kædereaktion.
