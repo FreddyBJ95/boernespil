@@ -21,6 +21,7 @@ pr. forbindelse ud over grænserne nedenfor. En brudt forbindelse fjernes automa
 | sæt | x,y,z,id | Heltalskoordinater, kendt id, 0 fjerner; højst 20/s sammen med tænd |
 | tænd | x,y,z | Tænd TNT med 2,2 sekunders lunte |
 | emoji | e | Kun ❤️ 😂 👍 🎉 😮 👋; højst 2/s |
+| døgn | tilstand | `dag`, `aften`, `nat` eller `cyklus` for hele verdenen; kun 0.2.0, højst 2/s (server 0.6.1, se *Døgnet*) |
 
 Bundsten kan hverken sættes eller fjernes. Blokke kan ikke placeres i en spillers kasse
 (halvbredde 0,3, højde 1,7). Serveren bestemmer blokændringer, simulering og eksplosioner.
@@ -38,7 +39,7 @@ Et verdensskift nulstiller ridedyret. Feltet gælder både endelige og uendelige
 | t | Felter |
 |---|---|
 | verdener | liste: [{id,navn,type,bredde,dybde,uendelig,spillere,maks}] |
-| velkommen | dig, verden: {id,navn,type,bredde,dybde,højde,frø,ildBreder,stemmer,uendelig}, spillere: [{id,figur,x,y,z,yaw,pitch,rid?}] |
+| velkommen | dig, nu, verden: {id,navn,type,bredde,dybde,højde,frø,ildBreder,stemmer,uendelig,døgn}, spillere: [{id,figur,x,y,z,yaw,pitch,rid?}] |
 | fuld | – |
 | ind | id,figur |
 | ud | id |
@@ -47,6 +48,7 @@ Et verdensskift nulstiller ridedyret. Feltet gælder både endelige og uendelige
 | glem | cx,cz |
 | bum | x,y,z (eksplosionens centrum), slags? (`mini`, `atom` eller `kæmpe`) |
 | emoji | id,e |
+| døgn | tilstand, fra, nu — kun til 0.2.0-spillere (server 0.6.1) |
 | fejl | besked |
 
 Maksimum gælder pr. verden. Afvist verdensskift bevarer den gamle tilslutning.
@@ -149,6 +151,7 @@ Afsenderen får den ikke tilbage. Udvidelsen ændrer ingen eksisterende beskeder
 | server → klient | `{t:"ting",fra,liste}` | En anden spillers liste (renset). Sendes også til en ny spiller lige efter `velkommen` |
 | klient → server | `{t:"puf",til,n}` | Tryk på en andens dyr (fx en zombie, der bliver til konfetti) |
 | server → klient | `{t:"puf",fra,n}` | Kun til ejeren, som selv fjerner dyret, så det forsvinder fra listen hos alle |
+| klient → server | `{t:"puf",til,n,gør:"tænd"}` | Fra server 0.6.1: tænd en andens tornado med 🔥. Kun `gør: "tænd"` sendes videre; andre værdier fjernes |
 
 Hver ting: `n` heltal 0–65535 (unikt i listen) · `s` er `dyr` eller `bil` · `id` er dyrets eller bilens id som 2–24 små
 ASCII-bogstaver (`zombie`, `brandbil` …) · `x,y,z,yaw` endelige tal, x/z inden for verdenen, y=−8…højde+64, højst 256 blokke
@@ -161,6 +164,24 @@ Ved `ud` fjerner tabletterne spillerens ting. Byens egne biler (Brandmandsbyen) 
 andre biler har `<spiller>:<nr>`. Kun én tablet ejer en nøgle ad gangen: trykker et barn på en andens bil, laver dets
 tablet bilen med samme nøgle og kører den, og den gamle ejer fjerner sin egen, når den nye liste kommer. Forlader ejeren
 verdenen, bliver byens biler stående, hvor de var. Gamle klienter ignorerer de nye beskeder.
+
+Tornadoer og vilde dyr deles også som ting: `s: "dyr"` med `id` `tornado`, `ildtornado` eller dyrets navn. Serveren
+behøver ikke at kende dem. Hver tablet sender højst 8 vilde dyr, så der er plads til tornadoer, biler og dyr fra æg.
+
+## Døgnet (server 0.6.1)
+
+Hver verden har ét døgn, som alle tablets i verdenen følger: `dag`, `aften`, `nat` eller `cyklus` (går rundt).
+
+| Retning | Besked | Betydning |
+|---|---|---|
+| server → klient | `velkommen` med `nu` og `verden.døgn` | `nu` er serverens `Date.now()`. `døgn` er verdenens valg; uden valg `cyklus` i den uendelige verden og ellers `dag` |
+| klient → server | `{t:"døgn",tilstand}` | Et barn skifter døgnet. Kun fra en 0.2.0-spiller i verdenen, højst 2 pr. sekund; ukendte værdier ignoreres |
+| server → klient | `{t:"døgn",tilstand,fra,nu}` | Til **alle** 0.2.0-spillere i verdenen, også afsenderen. `fra` er afsenderens id (`null`, hvis en voksen skifter) |
+
+Serveren gemmer valget som `døgn` i verdenens `meta.json`, så det huskes efter en genstart. I `cyklus` regner tabletterne
+tiden på døgnet ud fra serverens ur: `(serverens ur / 1000 / 480) % 1`, så et døgn varer 8 minutter og er ens for alle.
+Tabletten bruger `nu` i `velkommen` til at finde forskellen mellem sit eget ur og serverens. 0.1.0-klienter får ingen
+`døgn`-beskeder. En ældre server ignorerer `døgn`; så vælger hver tablet sit døgn selv.
 
 ## Binære klumper
 

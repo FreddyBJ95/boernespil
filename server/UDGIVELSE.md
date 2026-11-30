@@ -6,9 +6,10 @@ Broekraft Server lader 1–8 børn bygge i samme Broekraft-verden på familiens 
 - Alle værktøjer og våben, man holder i hånden, har fået nye 3D-modeller.
 - De nye blokke (lamper, ildsteder og flere materialer) kan bruges, når I spiller sammen. Blokmenuen har fået kategorier.
 - 🏊 Ny Brøkraft-verden: **Vandlandet**.
-- 🌇 Dag, aften og nat i alle verdener med en ny knap i menuen. Tornadoer og vilde dyr kan nu ses af alle i samme verden.
-  Indtil videre vælger hver tablet selv tiden på døgnet. At alle får samme tid kommer i en senere udgave.
-- Serverens egen kode er den samme som i 0.6.0. Verdener og gemninger virker som før.
+- 🌇 Dag, aften og nat i alle verdener med en ny knap i menuen. Skifter et barn døgnet, skifter det hos alle i verdenen,
+  og serveren husker valget, også efter en genstart. Går døgnet rundt, følger alle tablets serverens ur og har samme tid.
+- 🌪️ Tornadoer og vilde dyr kan nu ses af alle i samme verden, og man kan tænde en andens tornado med 🔥.
+- Verdener og gemninger virker som før. Ældre tablets kan stadig være med; de får bare ikke døgnet.
 
 **Nyt i 0.6.0**
 - Brudpunkt er en ny fysisk sandkasse i voksenrummet: byg et prøvefelt med servicebiler, huse, vandtårne
