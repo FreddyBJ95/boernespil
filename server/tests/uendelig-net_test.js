@@ -63,8 +63,9 @@ Deno.test("Kontrol: hemmelige verdener udelades, og uendelig oprettes uden stør
   assert.equal(størrelsestekst({ type: "uendelig", uendelig: false, bredde: 128, dybde: 128 }), "128 × 128");
   assert.deepEqual(verdensvalg([{ id: "synlig" }, { id: "hemmelig", skjult: true }]).map(v => v.id), ["synlig"]);
   const felter = new Map();
-  const element = tag => ({ tag, children: [], textContent: "", value: "", hidden: false, disabled: false,
+  const element = tag => ({ tag, children: [], textContent: "", value: "", hidden: false, disabled: false, attributter: {},
     append(...børn) { this.children.push(...børn); },
+    setAttribute(navn, værdi) { this.attributter[navn] = String(værdi); }, getAttribute(navn) { return this.attributter[navn] ?? null; },
     replaceChildren(...børn) { this.children = børn; if (tag === "select") this.value = børn[0]?.value || ""; },
   });
   const felt = s => {
@@ -98,6 +99,10 @@ Deno.test("Kontrol: hemmelige verdener udelades, og uendelig oprettes uden stør
   typer.value = "græsø"; typer.onchange();
   assert.equal(felt("#størrelse").hidden, false); assert.equal(felt("#opret [name=bredde]").disabled, false);
   assert.equal(felt("#uden-kanter").hidden, true);
-  kontekst.visVerdener([{ id: "stor", type: "uendelig", navn: "Familielandet", bredde: 65536, dybde: 65536, spillere: 0, maksSpillere: 4 }]);
+  kontekst.visVerdener([{ id: "stor", type: "uendelig", navn: "Familielandet", bredde: 65536, dybde: 65536, spillere: 0, maksSpillere: 4, døgn: "cyklus" }]);
   assert.match(felt("#verdener").children[0].children[1].textContent, /^uden kanter ·/);
+  // Døgnvælgeren: fire knapper, og verdenens valg (går rundt) er trykket ned
+  const døgn = felt("#verdener").children[0].children.find(c => c.className === "døgn");
+  assert.deepEqual(døgn.children.slice(1).map(b => [b.textContent, b.getAttribute("aria-pressed")]),
+    [["☀️ Dag", "false"], ["🌇 Aften", "false"], ["🌙 Nat", "false"], ["🔄 Går rundt", "true"]]);
 });
