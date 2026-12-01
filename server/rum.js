@@ -7,6 +7,8 @@ import { sendTing, sendAlleTing, sendPuf } from "./ting.js";
 
 // Kun navngivne bombetyper kan ændre serverens faste sprængningsradius.
 export const DØGN = Object.freeze(["dag", "aften", "nat", "cyklus"]);    // døgnets tilstande (se protokol.md)
+// Verdenens døgn: det gemte valg, ellers går den uendelige verden rundt, og de andre har dag
+export const døgnFor = meta => DØGN.includes(meta?.døgn) ? meta.døgn : meta?.type === "uendelig" ? "cyklus" : "dag";
 export const BRAGRADIER = Object.freeze({ mini: 5, atom: 9, kæmpe: 13 });
 export const bragRadius = slags => typeof slags === "string" && Object.hasOwn(BRAGRADIER, slags) ? BRAGRADIER[slags] : 3.3;
 const stortBrag = slags => slags === "atom" || slags === "kæmpe";
@@ -119,7 +121,7 @@ export class Rum {
   }
 
   // Døgnet: dag, aften, nat eller cyklus (går rundt). Uden valg går den uendelige verden rundt, og de andre har dag.
-  døgn() { return DØGN.includes(this.meta.døgn) ? this.meta.døgn : this.meta.type === "uendelig" ? "cyklus" : "dag"; }
+  døgn() { return døgnFor(this.meta); }
 
   // Et barn skifter døgnet: det gælder for alle i verdenen og huskes i meta.json (main.js gemmer via vedDøgn).
   døgnBesked(s, b, nu) {
@@ -133,6 +135,11 @@ export class Rum {
   skiftDøgn(tilstand, fra = null) {
     this.meta.døgn = tilstand;
     this.vedDøgn?.(tilstand);
+    this.sendDøgn(tilstand, fra);
+  }
+
+  // Fortæl alle 0.2.0-spillere i verdenen om døgnet (fra: barnets id, eller null når en voksen skifter i kontrolpanelet)
+  sendDøgn(tilstand, fra = null) {
     const besked = { t: "døgn", tilstand, fra, nu: Date.now() };
     for (const p of this.spillere.values()) if (p.version === "0.2.0") send(p, besked);
   }

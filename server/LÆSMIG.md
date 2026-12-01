@@ -187,6 +187,22 @@ Data findes her:
 
 Tændt TNT afsluttes, når en verden stoppes, så dets ændringer også gemmes.
 
+## Dag, aften og nat (0.6.2)
+
+Hver verden har ét døgn, som alle tablets i verdenen følger. Vælg ☀️ Dag, 🌇 Aften, 🌙 Nat eller 🔄 Går rundt ved verdenen
+i kontrolpanelet. Tablets i verdenen skifter med det samme. Børnene kan også skifte i spillets menu, og så skifter det
+hos alle. Valget gemmes i verdens `meta.json` og huskes efter en genstart.
+
+## Nye udgaver (0.6.2)
+
+Serveren spørger GitHub, om der er en nyere udgave, når den starter, og derefter hver 6. time. Det er et almindeligt
+opslag i den offentlige liste over udgivelser; der sendes intet om familien, verdenerne eller netværket. Findes der en
+nyere udgave, står det i serverens vindue, øverst i kontrolpanelet med en knap til GitHub, og nederst på børnenes side.
+Uden internet sker der ingenting, og serveren virker som før. Start med `--ingen-opdateringstjek` for at slå det fra.
+
+Opdatering: stop serveren, pak den nye pakke ud og start den. På Linux køres `sh installer.sh` igen som samme bruger.
+Verdenerne ligger i datamappen ovenfor og bliver ikke rørt.
+
 ## Til udviklere
 
 Installer Deno 2.9.7 eller nyere. Fra `server/`: `deno task start`, `deno task test`, `deno task byg`.

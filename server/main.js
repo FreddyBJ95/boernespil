@@ -1,12 +1,13 @@
 import { extname, sep, resolve, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Verdenslager, metadata, VERSION, UDGAVE } from "./verdener.js";
-import { Rum } from "./rum.js";
+import { Rum, DØGN, døgnFor } from "./rum.js";
 import { UendeligtRum } from "./uendelig-rum.js";
 import { Spilrum } from "./spilrum.js";
 import { FIGURER, læsBesked, send } from "./protokol.js";
 import { hentCertifikater, certifikatSvar } from "./certifikat.js";
 import { Netværkstjek } from "./netvaerk.js";
+import { Opdateringstjek } from "./opdatering.js";
 
 const ROD = fileURLToPath(new URL("../", import.meta.url));
 // Logoer og spillets billeder og 3D-modeller får den filtype, browseren forventer.
@@ -25,9 +26,10 @@ export function privat(ip) {
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": MIME[".json"], "cache-control": "no-store" } });
 
 export class BroekraftServer {
-  constructor({ lager = new Verdenslager(), adresser = [], netværkstjek = new Netværkstjek() } = {}) {
+  // opdateringstjek: findes der en nyere udgave på GitHub? Kun det rigtige program starter det (se startServer)
+  constructor({ lager = new Verdenslager(), adresser = [], netværkstjek = new Netværkstjek(), opdateringstjek = null } = {}) {
     Object.assign(this, { lager, adresser });
-    this.netværkstjek = netværkstjek; this.tabletSet = false;
+    this.netværkstjek = netværkstjek; this.tabletSet = false; this.opdateringstjek = opdateringstjek;
     this.rum = new Map(); this.job = new Map(); this.spillere = new Set(); this.låse = new Map();
     this.spilrum = new Spilrum();
     this.token = crypto.randomUUID();
@@ -208,6 +210,7 @@ export class BroekraftServer {
         return response;
       }
       if (sti === "/verdensliste") return json(this.liste());
+      if (sti === "/udgave") return json(this.opdatering());                 // børnenes side viser, når der er en ny udgave
       if (req.method !== "GET" && req.method !== "HEAD") return new Response("Metoden er ikke tilladt", { status: 405 });
       return await this.fil(sti, req.method === "HEAD");
     } catch (fejl) {
@@ -219,10 +222,10 @@ export class BroekraftServer {
 
   async api(req, sti) {
     if (sti === "/api/status" && req.method === "GET") return json({
-      token: this.token, version: UDGAVE, adresser: this.adresser.map(ip => this.certifikater ? `https://${ip}:${this.httpsPort}/` : `http://${ip}:${this.port}/`), datamappe: this.lager.rod,
+      token: this.token, version: UDGAVE, opdatering: this.opdatering(), adresser: this.adresser.map(ip => this.certifikater ? `https://${ip}:${this.httpsPort}/` : `http://${ip}:${this.port}/`), datamappe: this.lager.rod,
       netværk: await this.netværkstjek.hent(this.adresser), tabletSet: this.tabletSet,
       certifikatAdresser: this.certifikater ? this.adresser.map(ip => `http://${ip}:${this.port}/certifikat`) : [], aftryk: this.certifikater?.aftryk,
-      verdener: [...this.metadata.values()].map(m => ({ ...m, uendelig: m.type === "uendelig" && m.version === "0.2.0", startet: this.rum.has(m.id), spillere: this.rum.get(m.id)?.spillere.size || 0 })),
+      verdener: [...this.metadata.values()].map(m => ({ ...m, døgn: døgnFor(m), uendelig: m.type === "uendelig" && m.version === "0.2.0", startet: this.rum.has(m.id), spillere: this.rum.get(m.id)?.spillere.size || 0 })),
       spillere: [...this.spillere].filter(s => s.rum).map(s => ({ figur: s.figur, verden: s.rum.meta.navn })),
       forbindelser: this.spillere.size + this.spilrum.forbindelser.size,
       job: [...this.job.values()].map(({ færdig: _, ...j }) => j),
@@ -250,6 +253,14 @@ export class BroekraftServer {
         this.metadata.set(b.id, meta);
         const r = this.rum.get(b.id);
         if (r) { r.meta = meta; r.skiftStemmer(b.til); }
+      }
+      else if (sti === "/api/doegn") {                         // en voksen vælger døgnet for hele verdenen
+        if (!DØGN.includes(b.tilstand)) return json({ fejl: "Vælg dag, aften, nat eller går rundt" }, 400);
+        const meta = { ...this.metadata.get(b.id), døgn: b.tilstand };
+        await this.lager.gemMeta(meta);
+        this.metadata.set(b.id, meta);
+        const r = this.rum.get(b.id);
+        if (r) { r.meta = meta; r.sendDøgn(b.tilstand, null); }
       }
       else if (sti === "/api/stop") { await this.stop(b.id); await this.husk(b.id, false); }
       else if (sti === "/api/backup") {
@@ -294,8 +305,12 @@ export class BroekraftServer {
     }, 60000);
   }
 
+  // Seneste svar fra opdateringstjekket (uden tjek: "ukendt")
+  opdatering() { return this.opdateringstjek?.status() ?? { status: "ukendt", udgave: UDGAVE }; }
+
   async luk() {
     this.lukker = true; clearInterval(this.tickTimer); clearInterval(this.gemTimer);
+    this.opdateringstjek?.stop();
     this.spilrum.luk();
     await Promise.all([...this.spillere].map(s => s.kø));
     for (const s of this.spillere) s.socket.close(1001, "Serveren lukker");
@@ -306,7 +321,7 @@ export class BroekraftServer {
 }
 
 // Lyt kun på loopback og private netkort; der oprettes ingen port-forwarding.
-export async function startServer({ port = 8080, httpsPort = 8443, lager, åbn = true } = {}) {
+export async function startServer({ port = 8080, httpsPort = 8443, lager, åbn = true, opdateringstjek = true } = {}) {
   const adresser = [...new Set(Deno.networkInterfaces().map(n => n.address).filter(privat))];
   const app = new BroekraftServer({ lager, adresser }); await app.init();
   app.certifikater = await hentCertifikater(join(dirname(app.lager.rod), "certifikater"), adresser);
@@ -336,11 +351,17 @@ export async function startServer({ port = 8080, httpsPort = 8443, lager, åbn =
     try { const barn = new Deno.Command(cmd[0], { args: cmd.slice(1), stdout: "null", stderr: "null" }).spawn(); barn.unref(); }
     catch { console.log("Åbn kontrolpanelet med adressen ovenfor."); }
   }
+  // Spørg GitHub, om der er en nyere udgave (vises i vinduet, i kontrolpanelet og på børnenes side)
+  if (opdateringstjek) {
+    app.opdateringstjek = new Opdateringstjek();
+    app.opdateringstjek.vedNy = s => console.log(`\n🆕 Der er en ny udgave: Broekraft Server ${s.nyeste} (du har ${s.udgave}).\nHent den her: ${s.adresse}\n`);
+    app.opdateringstjek.start();
+  }
   return { app, servere, async luk() { await app.luk(); await Promise.all(servere.map(s => s.shutdown())); } };
 }
 
 if (import.meta.main) {
-  const server = await startServer({ åbn: !Deno.args.includes("--ingen-browser") });
+  const server = await startServer({ åbn: !Deno.args.includes("--ingen-browser"), opdateringstjek: !Deno.args.includes("--ingen-opdateringstjek") });
   let lukker = false;
   const luk = async () => {
     if (lukker) return; lukker = true;

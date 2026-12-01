@@ -5,6 +5,7 @@ const $ = s => document.querySelector(s);
 let token, sidsteAdresser = "", sidsteVerdener = "", sidsteCertifikater = "", sidsteNetstatus = "";
 const figurer = { gris: "🐷", ko: "🐮", faar: "🐑", hone: "🐔", fro: "🐸", and: "🦆", snegl: "🐌", zombie: "🧟" };
 const tekst = (tag, indhold) => { const e = document.createElement(tag); e.textContent = indhold; return e; };
+const DØGNVALG = [["dag", "☀️ Dag"], ["aften", "🌇 Aften"], ["nat", "🌙 Nat"], ["cyklus", "🔄 Går rundt"]];
 
 // Brug spillets opskrifter, så nye verdener kommer med, og skjulte verdener altid udelades.
 const typer = $("#opret [name=type]");
@@ -53,7 +54,7 @@ function visVerdener(liste) {
       catch (fejl) { kontakt.checked = v.stemmer === true; $("#besked").textContent = fejl.message; }
       finally { kontakt.disabled = false; }
     };
-    mærkat.append(kontakt); e.append(mærkat);
+    mærkat.append(kontakt); e.append(mærkat, døgnvælger(v));
     e.append(knap(v.startet ? "Stop" : "Start", () => handling(v.startet ? "stop" : "start", { id: v.id })));
     e.append(knap("Backup", async () => { const b = await handling("backup", { id: v.id }); $("#besked").textContent = `Backup gemt i:\n${b.mappe}`; }));
     e.append(knap("Slet", async () => {
@@ -66,10 +67,43 @@ function visVerdener(liste) {
   if (!liste.length) $("#verdener").append(tekst("p", "Opret den første verden ovenfor."));
 }
 
+// Døgnet for hele verdenen: tablets i verdenen skifter med det samme, og valget huskes
+function døgnvælger(v) {
+  const gruppe = document.createElement("div");
+  gruppe.className = "døgn"; gruppe.setAttribute("role", "group"); gruppe.setAttribute("aria-label", `Døgn i ${v.navn}`);
+  gruppe.append(tekst("span", "Døgn:"));
+  for (const [tilstand, navn] of DØGNVALG) {
+    const b = tekst("button", navn);
+    b.type = "button"; b.setAttribute("aria-pressed", String(v.døgn === tilstand));
+    b.onclick = async () => {
+      const knapper = gruppe.querySelectorAll("button");
+      for (const k of knapper) k.disabled = true;
+      try { await handling("doegn", { id: v.id, tilstand }); await opdater(); }
+      catch (fejl) { $("#besked").textContent = fejl.message; }
+      finally { for (const k of knapper) k.disabled = false; }
+    };
+    gruppe.append(b);
+  }
+  return gruppe;
+}
+
+// Ny udgave på GitHub? Vis den gule boks øverst og udgaven nederst
+function visOpdatering(o, version) {
+  const ny = o?.status === "ny" && typeof o.adresse === "string" && o.adresse.startsWith("https://github.com/");
+  $("#opdatering").hidden = !ny;
+  if (ny) {
+    $("#opdateringTekst").textContent = `Du har udgave ${o.udgave}. Den nye udgave er ${o.nyeste}.`;
+    $("#opdateringLink").href = o.adresse;
+  }
+  const tjek = ny ? `udgave ${o.nyeste} er klar` : o?.status === "nyeste" ? "du har den nyeste udgave" : "kunne ikke tjekke for nye udgaver";
+  $("#udgave").textContent = `Broekraft Server ${version} · ${tjek}`;
+}
+
 async function opdater() {
   const svar = await fetch("/api/status"), b = await svar.json();
   if (!svar.ok) throw new Error(b.fejl || "Kan ikke hente status");
   token = b.token;
+  visOpdatering(b.opdatering, b.version);
   visNetværk(b.netværk, b.tabletSet);
   $("#aftryk").textContent = b.aftryk || "Certifikatet er ikke klar.";
   if (JSON.stringify(b.certifikatAdresser) !== sidsteCertifikater) {

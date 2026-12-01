@@ -183,6 +183,18 @@ tiden på døgnet ud fra serverens ur: `(serverens ur / 1000 / 480) % 1`, så et
 Tabletten bruger `nu` i `velkommen` til at finde forskellen mellem sit eget ur og serverens. 0.1.0-klienter får ingen
 `døgn`-beskeder. En ældre server ignorerer `døgn`; så vælger hver tablet sit døgn selv.
 
+Fra server 0.6.2 kan en voksen også vælge døgnet i kontrolpanelet (`POST /api/doegn` med `{id,tilstand}`, kun på
+serverens computer). Serveren gemmer valget og sender `{t:"døgn",tilstand,fra:null,nu}`; tabletten viser beskeden uden figur.
+`/api/status` har `døgn` ved hver verden og `opdatering` (se nedenfor).
+
+## Nye udgaver (server 0.6.2)
+
+`GET /udgave` (åben for tablets) og `opdatering` i `/api/status` giver `{status,udgave,nyeste?,adresse?,tjekket?}`.
+`status` er `ny`, `nyeste` eller `ukendt` (intet svar fra GitHub endnu). `adresse` er altid en udgivelsesside på
+`github.com/FreddyBJ95/boernespil`. Serveren spørger `api.github.com` ved opstart og hver 6. time (ved fejl igen efter
+15 minutter), med højst 10 sekunders ventetid. Kun det rigtige program spørger; tests og `--ingen-opdateringstjek` gør ikke.
+Service workeren gemmer aldrig `/verdensliste`, `/udgave` eller `/api/…`, så de altid kommer frisk fra serveren.
+
 ## Binære klumper
 
 Header på 11 bytes: type uint8=1, cx int32, cz int32, højde uint16. **Little endian**.

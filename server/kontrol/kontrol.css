@@ -79,8 +79,22 @@ progress { flex: 1; height: 16px; accent-color: var(--græs); }
 #verdener article:last-child { border-bottom: none; }
 #verdener h3 { margin: 0; font-size: 19px; flex-basis: 100%; }
 #verdener article p { margin: 0 0 4px; color: var(--svag); flex-basis: 100%; }
-#verdener article button:last-of-type { border-color: #e7b3b3; color: var(--rød); background: #fff5f5; }
-#verdener article button:last-of-type:hover { background: #ffe9e9; }
+#verdener article > button:last-of-type { border-color: #e7b3b3; color: var(--rød); background: #fff5f5; }
+#verdener article > button:last-of-type:hover { background: #ffe9e9; }
+
+/* Døgnet for hele verdenen: fire knapper, den valgte lyser gult */
+#verdener .døgn { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 6px; }
+#verdener .døgn > span { font-weight: 700; font-size: 15px; color: var(--svag); margin-right: 2px; }
+#verdener .døgn button { margin: 0; padding: 6px 12px; font-size: 15px; }
+#verdener .døgn button[aria-pressed="true"] { background: #fff1b8; border-color: #e0b100; }
+
+/* Ny udgave: gul boks øverst med en grøn knap til GitHub */
+section.opdatering { background: #fffbe6; border-color: #f0d77a; }
+a.knap {
+  display: inline-block; margin-top: 12px; padding: 12px 18px; border-radius: 10px; font-weight: 800; text-decoration: none;
+  background: var(--græs); border: 2px solid #3f8a25; color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.25);
+}
+a.knap:hover { background: #56a334; }
 
 /* Spillere */
 #spillere { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

@@ -64,6 +64,10 @@
     @keyframes sov { 50% { transform: translateY(-6px) rotate(-4deg); } }
     footer { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
     footer .mc { width: auto; font-size: 18px; padding: 10px 16px; }
+    .udgave {
+      max-width: 560px; margin: 18px auto 0; padding: 10px 14px; text-align: center; font-size: 15px; font-weight: 700;
+      background: rgba(255,255,255,.85); color: #233; border: 3px solid #1e1e1e;
+    }
   </style>
 </head>
 <body>
@@ -87,6 +91,8 @@
     <a class="mc" href="/index.html">🏠 Alle spil</a>
     <a class="mc" href="/tilslut/">📷 En anden computer</a>
   </footer>
+
+  <p class="udgave" id="udgave" hidden></p>
 
   <script type="module" src="/sammen/sammen.js"></script>
 </body>

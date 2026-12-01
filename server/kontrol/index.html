@@ -17,6 +17,16 @@
 
   <main>
     <p id="besked" role="status" aria-live="polite"></p>
+    <section id="opdatering" class="opdatering" hidden>
+      <h2>🆕 Der er en ny udgave af serveren</h2>
+      <p id="opdateringTekst"></p>
+      <ol class="trin">
+        <li>Hent pakken til denne computer på GitHub (Windows, Mac eller Linux).</li>
+        <li>Stop serveren ved at lukke vinduet eller trykke Ctrl+C. Pak den nye pakke ud, og start den. På Linux køres <b>sh installer.sh</b> igen.</li>
+        <li>Verdenerne ligger et andet sted og bliver ikke rørt.</li>
+      </ol>
+      <a id="opdateringLink" class="knap primær" target="_blank" rel="noopener">⬇️ Hent den nye udgave</a>
+    </section>
     <section>
       <h2>Tabletten kan ikke komme ind?</h2>
       <p id="netstatus" role="status" aria-live="polite">Kontrollerer computerens netværk…</p>
@@ -81,6 +91,7 @@
     </div>
 
     <footer>
+      <p id="udgave"></p>
       <p id="lagring"></p>
       <p><a href="/test-klient.html" target="_blank">Åbn testklient</a> · <a href="/" target="_blank">Se børnenes side</a></p>
     </footer>

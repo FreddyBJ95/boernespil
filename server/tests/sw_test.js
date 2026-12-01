@@ -4,13 +4,14 @@ import { runInNewContext } from "node:vm";
 const kode = await Deno.readTextFile(new URL("../../sw.js", import.meta.url));
 
 // Den faktiske worker kører med et lille lager og styrede netværkssvar, uden browser eller ægte filer.
-function miljø(svar = [], navne = []) {
+function miljø(svar = [], navne = [], origin) {
   const hændelser = new Map(), cacher = new Map(navne.map((n) => [n, new Map()])), slettede = [];
   let netkald = 0, offline = false, claimed = false;
   const nøgle = (r) => typeof r === "string" ? r : r.url;
   const ramme = {
     Request,
     self: {
+      location: origin ? { origin } : undefined,
       addEventListener(navn, handling) {
         hændelser.set(navn, handling);
       },
@@ -119,6 +120,17 @@ Deno.test("Offline: succes bruges fortsat fra cache på familieserver og under G
     assert.equal(m.netkald, 1);
     assert.ok([...m.cacher.values()].some((c) => c.has(url)), "Den fulde projekt-URL er cache-nøglen");
   }
+});
+
+Deno.test("Offline: familieserverens verdensliste, udgave og api gemmes aldrig", async () => {
+  const her = "http://192.168.1.23:8080", m = miljø([new Response("spil", { status: 200 })], [], her);
+  for (const sti of ["/verdensliste", "/udgave", "/udgave?x=1", "/api/status"]) {
+    assert.equal(await m.hent(her + sti), undefined, `${sti} skal gå direkte til serveren`);
+  }
+  assert.equal(m.netkald, 0);
+  assert.equal(await (await m.hent(her + "/spil/broekraft/spil.js")).text(), "spil");   // spillets filer gemmes stadig
+  const github = miljø([new Response("liste", { status: 200 })], [], "https://eksempel.dk");
+  assert.equal(await (await github.hent("https://eksempel.dk/boernespil/verdensliste")).text(), "liste");
 });
 
 Deno.test("Offline: aktivering fjerner kun gamle boernespil-versioner og bevarer andres cacher", async () => {

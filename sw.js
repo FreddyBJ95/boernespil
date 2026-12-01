@@ -1,6 +1,6 @@
 // ===== Service Worker — gør spillene installerbare og tilgængelige offline =====
 // Bump dette tal når der ændres filer. Tabletten henter så kun de filer, der faktisk er ændret (se fyldCache).
-const CACHE = "boernespil-v97";
+const CACHE = "boernespil-v98";
 
 // Listen over alle filer på GitHub med git's fingeraftryk — så kan vi se, hvilke filer der er ændret.
 const GIT_FILER = "https://api.github.com/repos/FreddyBJ95/boernespil/git/trees/main?recursive=1";
@@ -188,8 +188,13 @@ self.addEventListener("activate", e => {
 });
 
 // Cache-først: vis fra cache, ellers hent fra nettet (og gem)
+// Familieserverens levende svar (verdenslisten, udgaven og kontrolpanelets api) skal altid komme fra serveren
+const LEVENDE = /^\/(verdensliste|udgave)$|^\/api\//;
+
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  const her = self.location?.origin, sti = e.request.url.replace(/^https?:\/\/[^/]+/, "").replace(/[?#].*$/, "");
+  if (her && e.request.url.startsWith(her + "/") && LEVENDE.test(sti)) return;
   e.respondWith(
     caches.match(e.request).then(svar => {
       if (svar) return svar;

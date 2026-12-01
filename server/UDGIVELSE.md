@@ -1,5 +1,13 @@
 Broekraft Server lader 1–8 børn bygge i samme Broekraft-verden på familiens eget wifi.
 
+**Nyt i 0.6.2**
+- 🆕 Serveren fortæller selv, når der er en ny udgave. Den spørger GitHub ved opstart og hver 6. time. Er der en nyere udgave,
+  står det i serverens vindue, øverst i kontrolpanelet med en knap til at hente den, og som en lille besked til de voksne
+  nederst på børnenes side. Der sendes intet om familien. Uden internet sker der ingenting. Slås fra med `--ingen-opdateringstjek`.
+- 🌗 Døgnet kan vælges i kontrolpanelet: ☀️ Dag, 🌇 Aften, 🌙 Nat eller 🔄 Går rundt for hver verden. Tablets i verdenen skifter
+  med det samme, og valget huskes. Panelet viser også, når et barn har skiftet døgnet.
+- Børnenes side viser altid den aktuelle verdensliste, også på en tablet, der har gemt spillene til brug uden net.
+
 **Nyt i 0.6.1**
 - Brøkraft har fået ny grafik, også når I spiller sammen: rigtigt lys og skygger, mørke huler og farvet lys fra
   lamper, fakler, ildsteder og lava. Lavaen er ny, flammerne er levende, og røgen stiger op og finder ud gennem skorstene.
