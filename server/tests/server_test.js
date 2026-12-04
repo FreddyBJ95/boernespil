@@ -73,6 +73,35 @@ Deno.test("Kontrolpanel: lokal adgang, origin, token, statiske filer og dobbelt 
   } finally { await v.luk(); }
 });
 
+Deno.test("Kontrolpanel: kort over verdener og baner, og luk kun med token", async () => {
+  const v = await opsæt();
+  const req = (sti, ip = "127.0.0.1", init = {}) => v.app.håndter(new Request(v.base + sti, init), { remoteAddr: { hostname: ip } });
+  try {
+    const status = await (await req("/api/status")).json();
+    assert.equal(status.kanLukkes, false); assert.equal(typeof status.vindue, "boolean"); assert.equal(status.genvej, false);
+    // Kortet over en startet verden er en PNG og kan kun ses på serverens egen computer
+    const kort = await req(`/api/kort?id=${v.meta.id}`);
+    assert.equal(kort.status, 200); assert.equal(kort.headers.get("content-type"), "image/png");
+    assert.deepEqual([...new Uint8Array(await kort.arrayBuffer()).subarray(1, 4)], [80, 78, 71]);
+    assert.equal((await req(`/api/kort?id=${v.meta.id}`, "192.168.1.4")).status, 403);
+    assert.equal((await req("/api/kort?id=00000000-0000-0000-0000-000000000000")).status, 404);
+    // En stoppet verden læses fra disken
+    await v.app.stop(v.meta.id); v.app.kortene.clear();
+    assert.equal((await req(`/api/kort?id=${v.meta.id}`)).status, 200);
+    // Eksempelkort over en bane, men aldrig over skjulte baner
+    assert.equal((await req("/api/eksempelkort?type=pirat")).headers.get("content-type"), "image/png");
+    assert.equal((await req("/api/eksempelkort?type=guldslot")).status, 400);
+    // Luk kræver token og origin, og virker kun når programmet selv har sat vedLuk
+    const post = sti => req(sti, "127.0.0.1", { method: "POST", headers: { origin: v.base, "x-broekraft-token": status.token }, body: "{}" });
+    assert.equal((await req("/api/luk", "127.0.0.1", { method: "POST", body: "{}" })).status, 403);
+    assert.equal((await post("/api/luk")).status, 400);
+    let lukket = false; v.app.vedLuk = () => { lukket = true; };
+    assert.equal((await post("/api/luk")).status, 200);
+    await vent(200); assert.ok(lukket);
+    assert.equal((await post("/api/genvej")).status, 400);      // kun Windows-programmet kan lægge en genvej
+  } finally { await v.luk(); }
+});
+
 // En tablet må hente alle nye billedtyper uden at få adgang til serverens filer.
 Deno.test("HTTP: Spilkassens billeder, appikoner og Sigtekorns modeller virker med GET og HEAD", async () => {
   const v = await opsæt();

@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { runInNewContext } from "node:vm";
 import { forbind, udpakKlump } from "../../spil/broekraft/net.js";
 import { pakKlump } from "../protokol.js";
-import { verdensvalg, størrelsestekst } from "../kontrol/verdensvalg.js";
+import { verdensvalg, størrelsestekst, baneFor } from "../kontrol/verdensvalg.js";
 
 Deno.test("Uendelig net: klump 2100, sidste klump og velkomstens nøjagtige grænser", () => {
   const data = new Uint8Array(256 * 64); data[15 + 15 * 16 + 63 * 256] = 68;
@@ -73,10 +73,11 @@ Deno.test("Kontrol: hemmelige verdener udelades, og uendelig oprettes uden stør
     return felter.get(s);
   };
   let aktiv = false, oprettet;
-  const status = { token: "test", netværk: { status: "ikke-windows" }, certifikatAdresser: [], adresser: [], verdener: [], spillere: [], job: [] };
+  const status = { token: "test", netværk: { status: "ikke-windows" }, certifikatAdresser: [], adresser: [], verdener: [], spillere: [], job: [],
+    vindue: false, kanLukkes: true, genvej: true };
   const værdier = new Map([["navn", "Familielandet"], ["type", "uendelig"], ["bredde", "128"], ["maksSpillere", "4"], ["frø", "123"], ["ildBreder", "on"]]);
   const kontekst = {
-    document: { querySelector: felt, createElement: element }, verdensvalg, størrelsestekst,
+    document: { querySelector: felt, createElement: element }, verdensvalg, størrelsestekst, baneFor,
     setTimeout() {},
     FormData: class { get(k) { return værdier.get(k); } has(k) { return værdier.has(k); } },
     fetch(url, valg) {
@@ -86,23 +87,40 @@ Deno.test("Kontrol: hemmelige verdener udelades, og uendelig oprettes uden stør
     },
   };
   const kilde = (await Deno.readTextFile(new URL("../kontrol/kontrol.js", import.meta.url)))
-    .replace('import { verdensvalg, størrelsestekst } from "./verdensvalg.js";', "");
+    .replace('import { verdensvalg, størrelsestekst, baneFor } from "./verdensvalg.js";', "");
+  assert.ok(!kilde.includes("import "), "kontrol.js' import-linje er fjernet før kørslen");
   runInNewContext(kilde, kontekst);
   const typer = felt("#opret [name=type]");
   assert.ok(typer.children.some(v => v.value === "uendelig"));
   assert.ok(!typer.children.some(v => v.value === "guldslot"));
-  typer.value = "uendelig"; typer.onchange();
+  // Banerne: et kort med eksempelkort for hver synlig verdenstype; det første er valgt fra start
+  const baner = felt("#typekort").children;
+  assert.equal(baner.length, verdensvalg().length);
+  assert.ok(!baner.some(b => b.children[1].textContent.includes("Guldslottet")));
+  assert.equal(baner[0].children[0].children[0].src, `/api/eksempelkort?type=${encodeURIComponent(verdensvalg()[0].id)}`);
+  assert.equal(baner[0].getAttribute("aria-pressed"), "true");
+  const uendeligKort = baner.find(b => b.children[1].textContent.includes("Den uendelige verden"));
+  uendeligKort.onclick();
+  assert.equal(typer.value, "uendelig"); assert.equal(uendeligKort.getAttribute("aria-pressed"), "true");
+  assert.equal(baner.filter(b => b.getAttribute("aria-pressed") === "true").length, 1);
   assert.equal(felt("#størrelse").hidden, true); assert.equal(felt("#opret [name=bredde]").disabled, true);
   assert.equal(felt("#uden-kanter").hidden, false);
   aktiv = true; await felt("#opret").onsubmit({ preventDefault() {}, target: {} });
   assert.equal(oprettet.type, "uendelig"); assert.ok(!Object.hasOwn(oprettet, "bredde"));
+  // Uden vindue (Windows): panelet fortæller det og viser knapperne til genvej og luk
+  assert.match(felt("#vindueTekst").textContent, /baggrunden/);
+  assert.equal(felt("#lukKnap").hidden, false); assert.equal(felt("#genvejKnap").hidden, false);
   typer.value = "græsø"; typer.onchange();
   assert.equal(felt("#størrelse").hidden, false); assert.equal(felt("#opret [name=bredde]").disabled, false);
   assert.equal(felt("#uden-kanter").hidden, true);
   kontekst.visVerdener([{ id: "stor", type: "uendelig", navn: "Familielandet", bredde: 65536, dybde: 65536, spillere: 0, maksSpillere: 4, døgn: "cyklus" }]);
-  assert.match(felt("#verdener").children[0].children[1].textContent, /^uden kanter ·/);
+  // Verdenen: kortet ovenfra til venstre, banen, navnet og størrelsen til højre
+  const [kort, indhold] = felt("#verdener").children[0].children;
+  assert.match(kort.children[0].src, /^\/api\/kort\?id=stor&t=\d+$/);
+  assert.deepEqual(indhold.children.slice(0, 2).map(c => c.textContent), ["♾️ Den uendelige verden", "Familielandet"]);
+  assert.match(indhold.children[2].textContent, /^uden kanter ·/);
   // Døgnvælgeren: fire knapper, og verdenens valg (går rundt) er trykket ned
-  const døgn = felt("#verdener").children[0].children.find(c => c.className === "døgn");
+  const døgn = indhold.children.find(c => c.className === "døgn");
   assert.deepEqual(døgn.children.slice(1).map(b => [b.textContent, b.getAttribute("aria-pressed")]),
     [["☀️ Dag", "false"], ["🌇 Aften", "false"], ["🌙 Nat", "false"], ["🔄 Går rundt", "true"]]);
 });

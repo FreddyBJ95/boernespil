@@ -1,5 +1,5 @@
 import { extname, sep, resolve, join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { Verdenslager, metadata, VERSION, UDGAVE } from "./verdener.js";
 import { Rum, DØGN, døgnFor } from "./rum.js";
 import { UendeligtRum } from "./uendelig-rum.js";
@@ -8,6 +8,8 @@ import { FIGURER, læsBesked, send } from "./protokol.js";
 import { hentCertifikater, certifikatSvar } from "./certifikat.js";
 import { Netværkstjek } from "./netvaerk.js";
 import { Opdateringstjek } from "./opdatering.js";
+import { tegnKort, Eksempelkort } from "./kort.js";
+import { kanLaveGenvej, lavGenvej } from "./genvej.js";
 
 const ROD = fileURLToPath(new URL("../", import.meta.url));
 // Logoer og spillets billeder og 3D-modeller får den filtype, browseren forventer.
@@ -24,6 +26,9 @@ export function privat(ip) {
   return tal.length === 4 && tal.every(n => Number.isInteger(n) && n >= 0 && n <= 255) && (tal[0] === 10 || (tal[0] === 172 && tal[1] >= 16 && tal[1] <= 31) || (tal[0] === 192 && tal[1] === 168));
 }
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": MIME[".json"], "cache-control": "no-store" } });
+const png = data => new Response(data, { headers: { "content-type": MIME[".png"], "content-length": String(data.byteLength), "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+// Har programmet et vindue (en terminal)? Windows-programmet har ikke, og så lukkes det fra kontrolpanelet
+export const harVindue = () => { try { return Deno.stdout.isTerminal(); } catch { return false; } };
 
 export class BroekraftServer {
   // opdateringstjek: findes der en nyere udgave på GitHub? Kun det rigtige program starter det (se startServer)
@@ -32,6 +37,8 @@ export class BroekraftServer {
     this.netværkstjek = netværkstjek; this.tabletSet = false; this.opdateringstjek = opdateringstjek;
     this.rum = new Map(); this.job = new Map(); this.spillere = new Set(); this.låse = new Map();
     this.spilrum = new Spilrum();
+    this.eksempelkort = new Eksempelkort(); this.kortene = new Map();   // kortene i kontrolpanelet
+    this.vedLuk = null;                                                 // sættes af programmet, så panelet kan lukke det
     this.token = crypto.randomUUID();
     this.værter = new Set(["localhost", "127.0.0.1", "[::1]", ...adresser]);
   }
@@ -88,6 +95,20 @@ export class BroekraftServer {
     const revision = rum.revision;
     await this.lager.gem(rum.meta, rum.data);
     rum.gemtRevision = revision;
+  }
+
+  // Kortet over en verden set ovenfra (PNG). En startet verden tegnes højst hvert 10. sekund, mens børnene bygger;
+  // en stoppet verden læses fra disken én gang. Den uendelige verden har intet helt kort og viser typens eksempel.
+  async kort(id) {
+    const meta = this.metadata.get(id);
+    if (!meta) throw new Deno.errors.NotFound("Ukendt verden");
+    if (meta.type === "uendelig" && meta.version === "0.2.0") return await this.eksempelkort.hent(meta.type);
+    const rum = this.rum.get(id) || null, husket = this.kortene.get(id), nu = Date.now();
+    if (husket && husket.rum === rum && (husket.revision === rum?.revision || nu - husket.tid < 10000)) return husket.png;
+    const data = rum ? rum.data : (await this.lager.indlæs(id)).data;
+    const billede = tegnKort(data, meta);
+    if (this.metadata.has(id)) this.kortene.set(id, { rum, revision: rum?.revision, tid: nu, png: billede });
+    return billede;
   }
 
   async stop(id) {
@@ -229,7 +250,12 @@ export class BroekraftServer {
       spillere: [...this.spillere].filter(s => s.rum).map(s => ({ figur: s.figur, verden: s.rum.meta.navn })),
       forbindelser: this.spillere.size + this.spilrum.forbindelser.size,
       job: [...this.job.values()].map(({ færdig: _, ...j }) => j),
+      // Programmet på computeren: har det et vindue, kan det lukkes fra panelet, og kan det lægge en genvej?
+      vindue: harVindue(), kanLukkes: !!this.vedLuk, genvej: kanLaveGenvej(),
     });
+    // Kort ovenfra over en verden, eller et eksempel på en verdenstype, før man opretter den
+    if (sti === "/api/kort" && req.method === "GET") return png(await this.kort(new URL(req.url).searchParams.get("id")));
+    if (sti === "/api/eksempelkort" && req.method === "GET") return png(await this.eksempelkort.hent(new URL(req.url).searchParams.get("type")));
     if (req.method !== "POST") return json({ fejl: "Ukendt handling" }, 404);
     // Læs med en grænse, også når Content-Length mangler.
     const reader = req.body?.getReader(); let tekst = "", antal = 0;
@@ -243,6 +269,13 @@ export class BroekraftServer {
     tekst += decoder.decode();
     const b = JSON.parse(tekst || "{}");
     if (sti === "/api/opret") return json({ id: this.opret(b) }, 202);
+    // Luk hele programmet: svar først, så gemmes alle verdener, og programmet slutter
+    if (sti === "/api/luk") {
+      if (!this.vedLuk) return json({ fejl: "Serveren kan ikke lukkes herfra" }, 400);
+      setTimeout(() => this.vedLuk(), 100);
+      return json({ ok: true });
+    }
+    if (sti === "/api/genvej") { await lavGenvej(); return json({ ok: true }); }
     if (!this.metadata.has(b.id)) return json({ fejl: "Ukendt verden" }, 404);
     return await this.lås(b.id, async () => {
       if (sti === "/api/start") { await this.start(b.id); await this.husk(b.id, true); }
@@ -268,7 +301,7 @@ export class BroekraftServer {
         return json({ mappe: await this.lager.backup(b.id) });
       } else if (sti === "/api/slet") {
         if (b.bekræft !== b.id || b.bekræftIgen !== "SLET") return json({ fejl: "Bekræft sletningen to gange" }, 400);
-        await this.stop(b.id); await this.lager.slet(b.id); this.metadata.delete(b.id); this.job.delete(b.id);
+        await this.stop(b.id); await this.lager.slet(b.id); this.metadata.delete(b.id); this.job.delete(b.id); this.kortene.delete(b.id);
       } else return json({ fejl: "Ukendt handling" }, 404);
       return json({ ok: true });
     });
@@ -320,6 +353,43 @@ export class BroekraftServer {
   }
 }
 
+// Åbn en adresse i computerens browser. rundll32 er et Windows-program uden konsol, så der kommer intet sort vindue.
+export function åbnBrowser(url) {
+  const cmd = Deno.build.os === "windows" ? ["rundll32.exe", "url.dll,FileProtocolHandler", url] : Deno.build.os === "darwin" ? ["open", url] : ["xdg-open", url];
+  try { const barn = new Deno.Command(cmd[0], { args: cmd.slice(1), stdout: "null", stderr: "null" }).spawn(); barn.unref(); }
+  catch { console.log(`Åbn ${url} i en browser.`); }
+}
+
+// Kører serveren allerede (fx når man dobbeltklikker på ikonet igen)? Så svarer dens /udgave på en af de første porte.
+export async function findKørende(porte = Array.from({ length: 10 }, (_, i) => 8080 + i)) {
+  const svar = await Promise.all(porte.map(async port => {
+    try {
+      const b = await (await fetch(`http://127.0.0.1:${port}/udgave`, { signal: AbortSignal.timeout(1500) })).json();
+      return typeof b?.udgave === "string" ? port : null;
+    } catch { return null; }
+  }));
+  return svar.find(Boolean) ?? null;
+}
+
+// Uden vindue kan ingen se en fejl ved opstart: skriv den på en lille side og vis den i browseren
+const htmlTekst = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+export function fejlside(fejl) {
+  return `<!doctype html><html lang="da"><meta charset="utf-8"><title>Broekraft Server</title>
+<body style="font:18px system-ui,sans-serif;max-width:640px;margin:48px auto;padding:0 20px;color:#1f2a30">
+<h1>Broekraft Server kunne ikke starte</h1><p style="background:#fff7d6;padding:12px 16px;border-radius:12px">${htmlTekst(fejl?.message || fejl)}</p>
+<p>Luk andre programmer, der kan bruge de samme porte (8080 og 8443), og start Broekraft Server igen.
+Hjælper det ikke, så genstart computeren og prøv igen.</p></body></html>`;
+}
+async function visFejl(fejl) {
+  console.error("Broekraft Server kunne ikke starte:", fejl);
+  if (harVindue()) return;                                       // vinduet viser allerede fejlen
+  try {
+    const fil = join(Deno.env.get("TEMP") || Deno.env.get("TMPDIR") || "/tmp", "broekraft-server-fejl.html");
+    await Deno.writeTextFile(fil, fejlside(fejl));
+    åbnBrowser(pathToFileURL(fil).href);
+  } catch { /* der er intet andet sted at vise fejlen */ }
+}
+
 // Lyt kun på loopback og private netkort; der oprettes ingen port-forwarding.
 export async function startServer({ port = 8080, httpsPort = 8443, lager, åbn = true, opdateringstjek = true } = {}) {
   const adresser = [...new Set(Deno.networkInterfaces().map(n => n.address).filter(privat))];
@@ -346,11 +416,7 @@ export async function startServer({ port = 8080, httpsPort = 8443, lager, åbn =
   app.port = port; app.kørTimere();
   const url = `http://127.0.0.1:${port}/kontrol`;
   console.log(`Broekraft Server ${UDGAVE}\nKontrolpanel: ${url}\nLad dette vindue stå åbent. Stop med Ctrl+C.`);
-  if (åbn) {
-    const cmd = Deno.build.os === "windows" ? ["rundll32.exe", "url.dll,FileProtocolHandler", url] : Deno.build.os === "darwin" ? ["open", url] : ["xdg-open", url];
-    try { const barn = new Deno.Command(cmd[0], { args: cmd.slice(1), stdout: "null", stderr: "null" }).spawn(); barn.unref(); }
-    catch { console.log("Åbn kontrolpanelet med adressen ovenfor."); }
-  }
+  if (åbn) åbnBrowser(url);
   // Spørg GitHub, om der er en nyere udgave (vises i vinduet, i kontrolpanelet og på børnenes side)
   if (opdateringstjek) {
     app.opdateringstjek = new Opdateringstjek();
@@ -361,13 +427,26 @@ export async function startServer({ port = 8080, httpsPort = 8443, lager, åbn =
 }
 
 if (import.meta.main) {
-  const server = await startServer({ åbn: !Deno.args.includes("--ingen-browser"), opdateringstjek: !Deno.args.includes("--ingen-opdateringstjek") });
+  const åbn = !Deno.args.includes("--ingen-browser");
+  // Et dobbeltklik mere på ikonet starter ikke en server til, men viser den, der allerede kører
+  const kørende = await findKørende();
+  if (kørende) {
+    console.log(`Broekraft Server kører allerede. Kontrolpanel: http://127.0.0.1:${kørende}/kontrol`);
+    if (åbn) åbnBrowser(`http://127.0.0.1:${kørende}/kontrol`);
+    Deno.exit(0);
+  }
+  let server;
+  try { server = await startServer({ åbn, opdateringstjek: !Deno.args.includes("--ingen-opdateringstjek") }); }
+  catch (fejl) { await visFejl(fejl); Deno.exit(1); }
   let lukker = false;
   const luk = async () => {
     if (lukker) return; lukker = true;
     try { await server.luk(); Deno.exit(0); }
     catch (fejl) { console.error("Gemning mislykkedes. Lad vinduet stå åbent og prøv Ctrl+C igen:", fejl); lukker = false; }
   };
-  Deno.addSignalListener("SIGINT", luk);
-  if (Deno.build.os !== "windows") Deno.addSignalListener("SIGTERM", luk);
+  server.app.vedLuk = luk;                                          // knappen "Luk serveren" i kontrolpanelet
+  try {
+    Deno.addSignalListener("SIGINT", luk);
+    if (Deno.build.os !== "windows") Deno.addSignalListener("SIGTERM", luk);
+  } catch { /* Windows-programmet har ingen konsol og dermed intet Ctrl+C; det lukkes fra kontrolpanelet */ }
 }

@@ -11,7 +11,7 @@
   <header class="bånd">
     <div class="indre">
       <h1>BROEKRAFT <span>Server</span></h1>
-      <p>Lad programmet være åbent, mens børnene spiller. Luk det med Ctrl+C eller ved at lukke vinduet.</p>
+      <p id="vindueTekst">Lad programmet være åbent, mens børnene spiller.</p>
     </div>
   </header>
 
@@ -22,7 +22,7 @@
       <p id="opdateringTekst"></p>
       <ol class="trin">
         <li>Hent pakken til denne computer på GitHub (Windows, Mac eller Linux).</li>
-        <li>Stop serveren ved at lukke vinduet eller trykke Ctrl+C. Pak den nye pakke ud, og start den. På Linux køres <b>sh installer.sh</b> igen.</li>
+        <li>Luk serveren med knappen <b>⏻ Luk serveren</b> nederst på siden. Pak den nye pakke ud, og start den. På Linux køres <b>sh installer.sh</b> igen.</li>
         <li>Verdenerne ligger et andet sted og bliver ikke rørt.</li>
       </ol>
       <a id="opdateringLink" class="knap primær" target="_blank" rel="noopener">⬇️ Hent den nye udgave</a>
@@ -73,14 +73,18 @@
     <section>
       <h2>🌍 Opret verden</h2>
       <form id="opret">
+        <div class="baner">
+          <p class="hjælp">Vælg en bane. Kortene viser et eksempel set ovenfra — hver ny verden bliver lidt anderledes.</p>
+          <div id="typekort" class="typekort" role="group" aria-label="Verdenstype"></div>
+        </div>
+        <label hidden>Verdenstype <select name="type" required></select></label>
         <label>Verdensnavn <input name="navn" required maxlength="60" autocomplete="off" placeholder="fx Familieøen"></label>
-        <label>Verdenstype <select name="type" required></select></label>
         <label id="størrelse">Størrelse <select name="bredde"><option value="128">Lille · 128 × 128</option><option value="256">Mellem · 256 × 256</option><option value="512">Stor · 512 × 512</option><option value="1024">Kæmpe · 1024 × 1024</option></select></label>
         <p id="uden-kanter" hidden>♾️ Den uendelige verden · uden kanter</p>
         <label>Antal spillere <input name="maksSpillere" type="number" min="1" max="8" value="4" required></label>
         <label>Frø (valgfrit) <input name="frø" type="number" min="0" max="4294967295" step="1" placeholder="tilfældigt"></label>
         <label class="flueben"><input name="ildBreder" type="checkbox" checked> 🔥 Ild breder sig</label>
-        <button class="primær">＋ Opret verden</button>
+        <button id="opretKnap" class="primær">＋ Opret verden</button>
       </form>
       <div id="job" aria-live="polite"></div>
     </section>
@@ -89,6 +93,20 @@
       <section><h2>🗺️ Verdener</h2><div id="verdener"></div></section>
       <section><h2>👫 Spillere lige nu</h2><ul id="spillere"></ul></section>
     </div>
+
+    <section>
+      <h2>💻 Serveren på denne computer</h2>
+      <p id="programTekst"></p>
+      <button id="genvejKnap" type="button" hidden>📌 Læg Broekraft Server på skrivebordet og i Start</button>
+      <button id="lukKnap" type="button" class="fare" hidden>⏻ Luk serveren</button>
+    </section>
+
+    <dialog id="kortvindue">
+      <h2 id="kortTitel"></h2>
+      <img id="kortStort" alt="">
+      <p class="hjælp">Verdenen set ovenfra. Kortet tegnes igen, mens børnene bygger.</p>
+      <form method="dialog"><button class="primær">Luk kortet</button></form>
+    </dialog>
 
     <footer>
       <p id="udgave"></p>

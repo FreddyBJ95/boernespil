@@ -1,5 +1,14 @@
 Broekraft Server lader 1–8 børn bygge i samme Broekraft-verden på familiens eget wifi.
 
+**Nyt i 0.6.3**
+- 🪟 Intet sort cmd-vindue på Windows: programmet har fået et græsblok-ikon og kører i baggrunden. Kontrolpanelet i
+  browseren er stedet, hvor man ser og lukker serveren. Starter man den igen, mens den kører, åbner kontrolpanelet bare.
+- ⏻ Ny knap **Luk serveren** nederst i kontrolpanelet. Alle verdener gemmes, før serveren lukker.
+- 📌 På Windows kan kontrolpanelet lægge Broekraft Server på skrivebordet og i Start-menuen med én knap.
+- 🗺️ Banerne vises som kort: når man opretter en verden, vælger man banen ved at trykke på et kort med et eksempel set
+  ovenfra. I listen over verdener står banen ved hver verden, og et kort viser verdenen, som den ser ud lige nu.
+  Tryk på kortet for at se det stort. Kortene over startede verdener tegnes igen, mens børnene bygger.
+
 **Nyt i 0.6.2**
 - 🆕 Serveren fortæller selv, når der er en ny udgave. Den spørger GitHub ved opstart og hver 6. time. Er der en nyere udgave,
   står det i serverens vindue, øverst i kontrolpanelet med en knap til at hente den, og som en lille besked til de voksne

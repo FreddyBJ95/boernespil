@@ -195,6 +195,24 @@ serverens computer). Serveren gemmer valget og sender `{t:"døgn",tilstand,fra:n
 15 minutter), med højst 10 sekunders ventetid. Kun det rigtige program spørger; tests og `--ingen-opdateringstjek` gør ikke.
 Service workeren gemmer aldrig `/verdensliste`, `/udgave` eller `/api/…`, så de altid kommer frisk fra serveren.
 
+## Kort, luk og genvej i kontrolpanelet (server 0.6.3)
+
+Alle tre findes kun på serverens egen computer, ligesom resten af `/api/…`.
+
+- `GET /api/kort?id=<verdens-id>` giver verdenen set ovenfra som PNG (højst 256 × 256 pixels; større verdener springer
+  søjler over). En startet verden tegnes højst hvert 10. sekund; en stoppet læses fra disken én gang. Den uendelige
+  verden har intet helt kort og giver typens eksempelkort. Ukendt id giver 404.
+- `GET /api/eksempelkort?type=<verdenstype>` giver et eksempel på en bane: en verden på 128 × 128 med frø 2026, lavet
+  med den rigtige generator. Eksemplerne laves ét ad gangen og huskes, til programmet lukkes. Skjulte og ukendte typer giver 400.
+- `POST /api/luk` (med token og origin) svarer `{ok:true}`, gemmer alle verdener og afslutter programmet. Det virker kun,
+  når programmet selv har sat `vedLuk` (ikke i tests); ellers 400.
+- `POST /api/genvej` (med token og origin) lægger "Broekraft Server" på skrivebordet og i Start-menuen. Kun det færdige
+  Windows-program (`BroekraftServer*.exe`); ellers 400.
+
+`/api/status` har desuden `vindue` (har programmet en terminal?), `kanLukkes` og `genvej`. Windows-programmet bygges med
+`--no-terminal`, så det har intet vindue; derfor køres PowerShell med `windowsHide` (via `node:child_process`), og et nyt
+dobbeltklik åbner kontrolpanelet for den server, der allerede kører (fundet via `GET /udgave` på port 8080–8089).
+
 ## Binære klumper
 
 Header på 11 bytes: type uint8=1, cx int32, cz int32, højde uint16. **Little endian**.

@@ -72,15 +72,59 @@ button.primær:hover, form button:hover { background: #56a334; }
 #job p { display: flex; align-items: center; gap: 10px; font-weight: 700; margin: 14px 0 0; }
 progress { flex: 1; height: 16px; accent-color: var(--græs); }
 
-/* Verdensliste */
-#verdener article {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 14px 0; border-bottom: 1px solid var(--kant);
+.hjælp { margin: 0 0 12px; color: var(--svag); font-weight: 600; }
+
+/* Banerne: et kort pr. verdenstype med et eksempel set ovenfra. Det valgte kort får en grøn kant og et flueben. */
+.baner { grid-column: 1 / -1; }
+.typekort { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+.typekort .bane {
+  position: relative; display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0 0 10px; overflow: hidden;
+  text-align: left; text-shadow: none; color: var(--tekst); background: #fff; border: 2px solid var(--kant); border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(20,40,60,.08); transition: transform .12s, box-shadow .12s;
 }
+.typekort .bane:hover { background: #fff; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(20,40,60,.14); }
+.typekort .bane[aria-pressed="true"] { border-color: var(--græs); box-shadow: 0 0 0 3px var(--græs), 0 8px 18px rgba(20,40,60,.14); }
+.typekort .bane[aria-pressed="true"]::after {
+  content: "✓"; position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 18px; font-weight: 900; color: #fff; background: var(--græs); border: 2px solid #fff;
+}
+.himmel { display: block; padding: 10px; background: linear-gradient(165deg, var(--himmel1), var(--himmel2)); }
+.himmel img, .verden .kort img {
+  display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; border-radius: 8px;
+  background: rgba(255,255,255,.35); box-shadow: 0 3px 0 rgba(0,0,0,.18);
+}
+.typekort .bane b { padding: 2px 10px 0; font-size: 16px; overflow-wrap: anywhere; hyphens: auto; }
+.typekort .bane small {
+  padding: 0 10px; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--svag);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Verdensliste: kortet ovenfra til venstre, navn, bane og knapper til højre */
+#verdener article.verden { display: flex; align-items: flex-start; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--kant); }
 #verdener article:last-child { border-bottom: none; }
+.verden .kort {
+  flex: none; width: 132px; margin: 0; padding: 8px; border: none; border-radius: 12px; cursor: zoom-in;
+  background: linear-gradient(165deg, var(--himmel1), var(--himmel2));
+}
+.verden .kort:hover { background: linear-gradient(165deg, var(--himmel1), var(--himmel2)); filter: brightness(1.06); }
+.verden .indhold { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 #verdener h3 { margin: 0; font-size: 19px; flex-basis: 100%; }
 #verdener article p { margin: 0 0 4px; color: var(--svag); flex-basis: 100%; }
-#verdener article > button:last-of-type { border-color: #e7b3b3; color: var(--rød); background: #fff5f5; }
-#verdener article > button:last-of-type:hover { background: #ffe9e9; }
+#verdener article p.banenavn { margin: 0; font-size: 14px; font-weight: 800; color: var(--tekst); }
+.verden .knapper { flex-basis: 100%; }
+.verden .knapper button:last-child { border-color: #e7b3b3; color: var(--rød); background: #fff5f5; }
+.verden .knapper button:last-child:hover { background: #ffe9e9; }
+@media (max-width: 520px) { .verden .kort { width: 96px; padding: 6px; } }
+
+/* Stort kort i et vindue */
+#kortvindue { border: none; border-radius: 18px; padding: 22px; max-width: 92vw; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+#kortvindue::backdrop { background: rgba(10,20,30,.55); }
+#kortvindue img { display: block; width: min(80vw, 70vh, 560px); aspect-ratio: 1; image-rendering: pixelated; border-radius: 10px; }
+#kortvindue form { display: block; }
+
+/* Serveren på denne computer: luk-knappen er rød */
+button.fare { border-color: #e7b3b3; color: var(--rød); background: #fff5f5; }
+button.fare:hover { background: #ffe9e9; }
 
 /* Døgnet for hele verdenen: fire knapper, den valgte lyser gult */
 #verdener .døgn { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 6px; }
