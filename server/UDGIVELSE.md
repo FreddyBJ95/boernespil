@@ -1,5 +1,22 @@
 Broekraft Server lader 1–8 børn bygge i samme Broekraft-verden på familiens eget wifi.
 
+**Nyt i 0.6.3**
+- 🪟 Intet sort cmd-vindue på Windows: programmet har fået et græsblok-ikon og kører i baggrunden. Kontrolpanelet i
+  browseren er stedet, hvor man ser og lukker serveren. Starter man den igen, mens den kører, åbner kontrolpanelet bare.
+- ⏻ Ny knap **Luk serveren** nederst i kontrolpanelet. Alle verdener gemmes, før serveren lukker.
+- 📌 På Windows kan kontrolpanelet lægge Broekraft Server på skrivebordet og i Start-menuen med én knap.
+- 🗺️ Banerne vises som kort: når man opretter en verden, vælger man banen ved at trykke på et kort med et eksempel set
+  ovenfra. I listen over verdener står banen ved hver verden, og et kort viser verdenen, som den ser ud lige nu.
+  Tryk på kortet for at se det stort. Kortene over startede verdener tegnes igen, mens børnene bygger.
+
+**Nyt i 0.6.2**
+- 🆕 Serveren fortæller selv, når der er en ny udgave. Den spørger GitHub ved opstart og hver 6. time. Er der en nyere udgave,
+  står det i serverens vindue, øverst i kontrolpanelet med en knap til at hente den, og som en lille besked til de voksne
+  nederst på børnenes side. Der sendes intet om familien. Uden internet sker der ingenting. Slås fra med `--ingen-opdateringstjek`.
+- 🌗 Døgnet kan vælges i kontrolpanelet: ☀️ Dag, 🌇 Aften, 🌙 Nat eller 🔄 Går rundt for hver verden. Tablets i verdenen skifter
+  med det samme, og valget huskes. Panelet viser også, når et barn har skiftet døgnet.
+- Børnenes side viser altid den aktuelle verdensliste, også på en tablet, der har gemt spillene til brug uden net.
+
 **Nyt i 0.6.1**
 - Brøkraft har fået ny grafik, også når I spiller sammen: rigtigt lys og skygger, mørke huler og farvet lys fra
   lamper, fakler, ildsteder og lava. Lavaen er ny, flammerne er levende, og røgen stiger op og finder ud gennem skorstene.

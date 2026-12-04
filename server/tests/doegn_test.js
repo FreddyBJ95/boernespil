@@ -111,3 +111,43 @@ Deno.test("Døgn over WebSocket: alle skifter, og verdenen husker døgnet efter 
     await app.luk(); await http.shutdown(); await Deno.remove(rod, { recursive: true });
   }
 });
+
+// Kontrolpanelet: et lager i hukommelsen, så testen kun prøver main.js' handlinger
+function hukommelseslager() {
+  const disk = new Map();
+  return {
+    disk,
+    gemMeta: async m => { disk.set(m.id, { ...disk.get(m.id), meta: { ...m } }); },
+    gem: async (m, d) => { disk.set(m.id, { meta: { ...m }, data: d.slice() }); },
+    indlæs: async id => ({ meta: { ...disk.get(id).meta }, data: disk.get(id).data.slice() }),
+  };
+}
+const post = (app, sti, krop) => app.api(new Request(`http://127.0.0.1${sti}`, { method: "POST", body: JSON.stringify(krop) }), sti);
+
+Deno.test("Kontrolpanel: en voksen vælger døgnet, tablets skifter uden figur, og status viser valget og udgaven", async () => {
+  const lager = hukommelseslager(), ny = { status: "ny", udgave: "0.6.2", nyeste: "0.7.0", adresse: "https://github.com/FreddyBJ95/boernespil/releases/tag/server-v0.7.0" };
+  const app = new BroekraftServer({ lager, opdateringstjek: { status: () => ny, stop() {} } });
+  const meta = metadata({ navn: "Panelverden", type: "græsø", bredde: 128, maksSpillere: 4 });
+  const data = new Uint8Array(128 * 128 * 64); data.fill(26, 0, 128 * 128);
+  await lager.gem(meta, data); app.metadata = new Map([[meta.id, { ...meta }]]);
+  await app.start(meta.id);
+  const a = spiller("a"), gammel = spiller("gammel", "0.1.0"), rum = app.rum.get(meta.id);
+  rum.ind(a); rum.ind(gammel);
+  try {
+    let status = await (await app.api(new Request("http://127.0.0.1/api/status"), "/api/status")).json();
+    assert.equal(status.verdener[0].døgn, "dag"); assert.deepEqual(status.opdatering, ny);
+    assert.equal((await post(app, "/api/doegn", { id: meta.id, tilstand: "nat" })).status, 200);
+    assert.deepEqual(døgnBeskeder(a).map(d => [d.tilstand, d.fra]), [["nat", null]]);
+    assert.equal(døgnBeskeder(gammel).length, 0);
+    assert.equal(lager.disk.get(meta.id).meta.døgn, "nat"); assert.equal(rum.døgn(), "nat");
+    status = await (await app.api(new Request("http://127.0.0.1/api/status"), "/api/status")).json();
+    assert.equal(status.verdener[0].døgn, "nat");
+    assert.equal((await post(app, "/api/doegn", { id: meta.id, tilstand: "middag" })).status, 400);
+    assert.equal((await post(app, "/api/doegn", { id: "ukendt", tilstand: "dag" })).status, 404);
+    await app.stop(meta.id);                                          // en stoppet verden kan også få et nyt døgn
+    assert.equal((await post(app, "/api/doegn", { id: meta.id, tilstand: "aften" })).status, 200);
+    await app.start(meta.id); assert.equal(app.rum.get(meta.id).døgn(), "aften");
+    assert.deepEqual(app.opdatering(), ny);
+    assert.deepEqual(new BroekraftServer({ lager }).opdatering().status, "ukendt");   // uden tjek: ukendt
+  } finally { await app.luk(); }
+});

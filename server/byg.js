@@ -12,10 +12,13 @@ const filer = [
   "../icon-192.png", "../icon-512.png", "../favicon.png", "../apple-touch-icon.png", "../icon-maskable-512.png",
   "kontrol", "sammen", "vendor", "test-klient.html", "test-klient.js", "generator-worker.js", "uendelig-worker.js",
 ];
+// Windows: græsblokken som programikon, og intet sort cmd-vindue — serveren kører i baggrunden,
+// og kontrolpanelet i browseren er stedet, hvor man ser og lukker den (se main.js).
+const WINDOWS = ["--icon", "windows/broekraft.ico", "--no-terminal"];
 for (const [target, navn, endelse] of mål) {
   if (Deno.args.length && !Deno.args.includes(navn)) continue;
   await Deno.mkdir(`dist/${navn}`, { recursive: true });
-  const args = ["compile", "--no-check", "--target", target, "--output", `dist/${navn}/BroekraftServer${endelse}`,
+  const args = ["compile", "--no-check", "--target", target, ...(navn === "Windows" ? WINDOWS : []), "--output", `dist/${navn}/BroekraftServer${endelse}`,
     "--allow-net", "--allow-read", "--allow-write", "--allow-env", "--allow-sys=networkInterfaces", "--allow-run",
     ...filer.flatMap(fil => ["--include", fil]), "main.js"];
   const status = await new Deno.Command(Deno.execPath(), { args, stdout: "inherit", stderr: "inherit" }).output();

@@ -24,5 +24,8 @@ Filer der tilhører Claude må ikke ændres, bortset fra de små, præcist beskr
 ## Aktuel opgave
 Se `OVERDRAGELSE-CLAUDE-BRUDPUNKT.md`: ejeren har bestilt et selvstændigt Codex-spil med egne Blender-modeller,
 grafik, fysik og kædereaktioner på grenen `codex/brudpunkt`. Kun lyde genbruges fra den separate Nedrivning-opgave.
-Opgave H med spillerum er færdig. Server 0.6.1 har det nye spil indbygget og døgnet på serveren (punkt 1–4 og 6 i
-`OVERDRAGELSE-CODEX-DOEGN-OG-SYNK.md`). Tilbage: døgnvælgeren i kontrolpanelet (punkt 5).
+Opgave H med spillerum er færdig. Server 0.6.1 har det nye spil indbygget og døgnet på serveren. Server 0.6.2 har
+døgnvælgeren i kontrolpanelet og fortæller selv om nye udgaver (`server/opdatering.js`). Døgn-overdragelsen er færdig.
+Server 0.6.3: Windows-programmet har græsblok-ikon og intet cmd-vindue (`--no-terminal`; PowerShell køres skjult via
+`kørSkjult` i `server/netvaerk.js`, aldrig med `Deno.Command`). Kontrolpanelet viser banerne og verdenerne som kort ovenfra
+(`server/kort.js`) og kan lukke serveren og lægge en genvej på skrivebordet (`server/genvej.js`).

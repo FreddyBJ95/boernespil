@@ -1469,6 +1469,26 @@ function maler(navn) {
   return MØNSTRE[type] || MØNSTRE.jord;
 }
 
+// ---------- Mønstre uden canvas (serverens kort og programikon) ----------
+// 16 × 16 pixels af et mønster som r, g, b, a efter hinanden. Bruger ingen canvas, så serveren også kan tegne med dem.
+export function mønsterPixels(navn) {
+  const px = new Uint8ClampedArray(T * T * 4);
+  maler(navn)((x, y, col, a = 255) => {
+    const k = (y * T + x) * 4;
+    px[k] = col[0]; px[k + 1] = col[1]; px[k + 2] = col[2]; px[k + 3] = a;
+  }, rng(navnFrø(navn)));
+  return px;
+}
+// Gennemsnitsfarven af en bloks overside [r, g, b] — det, man ser, når man kigger ned på verdenen ovenfra
+export function topFarve(id) {
+  const b = BLOKKE[id];
+  if (!b) return null;
+  const px = mønsterPixels(typeof b.tekstur === "string" ? b.tekstur : b.tekstur.top);
+  let r = 0, g = 0, bl = 0, n = 0;
+  for (let k = 0; k < px.length; k += 4) if (px[k + 3] > 128) { r += px[k]; g += px[k + 1]; bl += px[k + 2]; n++; }
+  return n ? [Math.round(r / n), Math.round(g / n), Math.round(bl / n)] : [128, 128, 128];
+}
+
 // ---------- Tekstur-atlas, ikoner og små blok-modeller ----------
 const lin = l => Math.pow(l, 2.2);                 // lysstyrke → lineær farve (så skyggerne ser rigtige ud)
 

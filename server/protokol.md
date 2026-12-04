@@ -183,6 +183,36 @@ tiden på døgnet ud fra serverens ur: `(serverens ur / 1000 / 480) % 1`, så et
 Tabletten bruger `nu` i `velkommen` til at finde forskellen mellem sit eget ur og serverens. 0.1.0-klienter får ingen
 `døgn`-beskeder. En ældre server ignorerer `døgn`; så vælger hver tablet sit døgn selv.
 
+Fra server 0.6.2 kan en voksen også vælge døgnet i kontrolpanelet (`POST /api/doegn` med `{id,tilstand}`, kun på
+serverens computer). Serveren gemmer valget og sender `{t:"døgn",tilstand,fra:null,nu}`; tabletten viser beskeden uden figur.
+`/api/status` har `døgn` ved hver verden og `opdatering` (se nedenfor).
+
+## Nye udgaver (server 0.6.2)
+
+`GET /udgave` (åben for tablets) og `opdatering` i `/api/status` giver `{status,udgave,nyeste?,adresse?,tjekket?}`.
+`status` er `ny`, `nyeste` eller `ukendt` (intet svar fra GitHub endnu). `adresse` er altid en udgivelsesside på
+`github.com/FreddyBJ95/boernespil`. Serveren spørger `api.github.com` ved opstart og hver 6. time (ved fejl igen efter
+15 minutter), med højst 10 sekunders ventetid. Kun det rigtige program spørger; tests og `--ingen-opdateringstjek` gør ikke.
+Service workeren gemmer aldrig `/verdensliste`, `/udgave` eller `/api/…`, så de altid kommer frisk fra serveren.
+
+## Kort, luk og genvej i kontrolpanelet (server 0.6.3)
+
+Alle tre findes kun på serverens egen computer, ligesom resten af `/api/…`.
+
+- `GET /api/kort?id=<verdens-id>` giver verdenen set ovenfra som PNG (højst 256 × 256 pixels; større verdener springer
+  søjler over). En startet verden tegnes højst hvert 10. sekund; en stoppet læses fra disken én gang. Den uendelige
+  verden har intet helt kort og giver typens eksempelkort. Ukendt id giver 404.
+- `GET /api/eksempelkort?type=<verdenstype>` giver et eksempel på en bane: en verden på 128 × 128 med frø 2026, lavet
+  med den rigtige generator. Eksemplerne laves ét ad gangen og huskes, til programmet lukkes. Skjulte og ukendte typer giver 400.
+- `POST /api/luk` (med token og origin) svarer `{ok:true}`, gemmer alle verdener og afslutter programmet. Det virker kun,
+  når programmet selv har sat `vedLuk` (ikke i tests); ellers 400.
+- `POST /api/genvej` (med token og origin) lægger "Broekraft Server" på skrivebordet og i Start-menuen. Kun det færdige
+  Windows-program (`BroekraftServer*.exe`); ellers 400.
+
+`/api/status` har desuden `vindue` (har programmet en terminal?), `kanLukkes` og `genvej`. Windows-programmet bygges med
+`--no-terminal`, så det har intet vindue; derfor køres PowerShell med `windowsHide` (via `node:child_process`), og et nyt
+dobbeltklik åbner kontrolpanelet for den server, der allerede kører (fundet via `GET /udgave` på port 8080–8089).
+
 ## Binære klumper
 
 Header på 11 bytes: type uint8=1, cx int32, cz int32, højde uint16. **Little endian**.

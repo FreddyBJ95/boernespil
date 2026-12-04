@@ -48,3 +48,14 @@ async function opdater() {
   setTimeout(opdater, 3000);
 }
 opdater();
+
+// En lille besked til de voksne, når der findes en nyere udgave af serveren (tjekkes hvert 10. minut)
+async function udgave() {
+  try {
+    const o = await (await fetch("/udgave", { cache: "no-store" })).json();
+    $("udgave").hidden = o.status !== "ny";
+    if (o.status === "ny") $("udgave").textContent = `🆕 Til de voksne: Broekraft Server ${o.nyeste} er klar. Hent den fra kontrolpanelet på computeren.`;
+  } catch { /* en ældre server har ingen /udgave */ }
+  setTimeout(udgave, 600000);
+}
+udgave();

@@ -1,4 +1,6 @@
 import { join } from "node:path";
+import { spawn } from "node:child_process";
+import { Buffer } from "node:buffer";
 
 // Læs kun profiler og IPv4-adresser. Ingen navne, firewall-ændringer eller administratorprompt.
 const KOMMANDO = `$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[System.Text.UTF8Encoding]::new(); @(
@@ -8,15 +10,27 @@ const KOMMANDO = `$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Syst
   }
 ) | ConvertTo-Json -Compress -Depth 4`;
 
-async function læsWindows() {
-  const program = join(Deno.env.get("SystemRoot") || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-  const barn = new Deno.Command(program, { args: ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", KOMMANDO], stdin: "null", stdout: "piped", stderr: "null", windowsRawArguments: false }).spawn();
-  const timer = setTimeout(() => { try { barn.kill(); } catch { /* Processen kan netop være afsluttet. */ } }, 5000);
-  try {
-    const svar = await barn.output();
-    if (!svar.success || svar.stdout.length > 65536) throw new Error("Netværkstjek mislykkedes");
-    return new TextDecoder().decode(svar.stdout).replace(/^\uFEFF/, "");
-  } finally { clearTimeout(timer); }
+// PowerShell køres skjult: Windows-programmet har intet vindue, og uden windowsHide ville der blinke
+// et sort vindue op hvert minut. Deno.Command kan ikke skjule vinduet, det kan node:child_process.
+export const powershell = () => join(Deno.env.get("SystemRoot") || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+export function kørSkjult(program, args, { env, tid = 5000, maks = 65536 } = {}) {
+  return new Promise((resolve, reject) => {
+    const barn = spawn(program, args, { stdio: ["ignore", "pipe", "ignore"], windowsHide: true, env });
+    const dele = []; let antal = 0;
+    const timer = setTimeout(() => barn.kill(), tid);
+    barn.stdout.on("data", del => { antal += del.length; if (antal > maks) barn.kill(); else dele.push(del); });
+    barn.on("error", fejl => { clearTimeout(timer); reject(fejl); });
+    barn.on("close", kode => {
+      clearTimeout(timer);
+      if (kode !== 0 || antal > maks) reject(new Error(`${program} mislykkedes`));
+      else resolve(new TextDecoder().decode(Buffer.concat(dele)).replace(/^\uFEFF/, ""));
+    });
+  });
+}
+
+function læsWindows() {
+  return kørSkjult(powershell(), ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", KOMMANDO])
+    .catch(() => { throw new Error("Netværkstjek mislykkedes"); });
 }
 
 // Kun netkort med adresser, serveren faktisk lytter på, er relevante.

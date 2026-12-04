@@ -10,7 +10,13 @@ Serveren kan også forbinde op til otte spillere i Sigtekorn i voksenrummet.
    Vælg Windows, Mac-Intel eller Mac-AppleSilicon (Mac med M1/M2/M3/M4 eller nyere Apple-chip).
    På Linux vælges Linux-x64 eller Linux-ARM64; følg afsnittet **Installer på Linux** nedenfor.
 2. Pak **hele zip-filen ud**, og start BroekraftServer. Du skal ikke installere Deno.
-3. Kontrolpanelet åbner i din browser. Lad programmets vindue stå åbent, mens børnene spiller.
+   På Windows er det filen med græsblok-ikonet.
+3. Kontrolpanelet åbner i din browser. På **Windows** kører serveren i baggrunden: der kommer intet sort
+   cmd-vindue. På Mac og Linux skal programmets vindue stå åbent, mens børnene spiller.
+4. På Windows: tryk **📌 Læg Broekraft Server på skrivebordet og i Start** nederst i kontrolpanelet. Så kan du
+   næste gang starte serveren fra ikonet på skrivebordet. Starter du den, mens den allerede kører, åbner
+   kontrolpanelet bare igen.
+5. Luk serveren med **⏻ Luk serveren** nederst i kontrolpanelet. Alle verdener gemmes først.
 
 Programmet er ikke signeret. På Windows kan SmartScreen vise en advarsel: vælg
 **Flere oplysninger → Kør alligevel**, når du har hentet programmet fra projektets egen release.
@@ -84,7 +90,11 @@ kun `~/.local/bin/broekraft-server`; datamappen bevares som backup.
 
 ## Opret en verden
 
-Vælg navn, type, størrelse, 1–8 spillere og om ild må sprede sig. Et tomt frø giver en ny tilfældig verden.
+Vælg en bane ved at trykke på dens kort. Hvert kort viser et eksempel på banen set ovenfra, så man kan se,
+om det er en ø, en by, en jungle eller en lavaverden; en ny verden bliver lidt anderledes end eksemplet.
+Vælg derefter navn, størrelse, 1–8 spillere og om ild må sprede sig. Et tomt frø giver en ny tilfældig verden.
+I listen over verdener står banen over hver verdens navn, og et kort viser verdenen ovenfra. Tryk på kortet
+for at se det stort. Kortene over startede verdener tegnes igen, mens børnene bygger.
 En stor verden kan tage lidt tid; følg fremgangen i panelet. Nye verdener starter automatisk.
 Den uendelige verden har fast størrelse og vises som **uden kanter**. Den indlæser landet omkring
 spillerne undervejs og gemmer kun ændringerne. Skjulte verdener som Guldslottet kan ikke vælges her.
@@ -169,7 +179,8 @@ adresseændringer. HTTP virker fortsat til certifikatopsætning og ældre spilkl
 
 ## Gemning og backup
 
-Ændrede verdener gemmes hvert minut, ved Stop og ved afslutning med **Ctrl+C** i programmets vindue.
+Ændrede verdener gemmes hvert minut, ved Stop, ved **⏻ Luk serveren** i kontrolpanelet og ved afslutning
+med **Ctrl+C** i programmets vindue (Mac og Linux).
 Undgå at slukke computeren eller tvangslukke programmet, mens børnene bygger.
 Kontrolpanelet kan kun åbnes på selve servercomputeren.
 
@@ -187,10 +198,38 @@ Data findes her:
 
 Tændt TNT afsluttes, når en verden stoppes, så dets ændringer også gemmes.
 
+## Dag, aften og nat (0.6.2)
+
+Hver verden har ét døgn, som alle tablets i verdenen følger. Vælg ☀️ Dag, 🌇 Aften, 🌙 Nat eller 🔄 Går rundt ved verdenen
+i kontrolpanelet. Tablets i verdenen skifter med det samme. Børnene kan også skifte i spillets menu, og så skifter det
+hos alle. Valget gemmes i verdens `meta.json` og huskes efter en genstart.
+
+## Nye udgaver (0.6.2)
+
+Serveren spørger GitHub, om der er en nyere udgave, når den starter, og derefter hver 6. time. Det er et almindeligt
+opslag i den offentlige liste over udgivelser; der sendes intet om familien, verdenerne eller netværket. Findes der en
+nyere udgave, står det i serverens vindue, øverst i kontrolpanelet med en knap til GitHub, og nederst på børnenes side.
+Uden internet sker der ingenting, og serveren virker som før. Start med `--ingen-opdateringstjek` for at slå det fra.
+
+Opdatering: luk serveren med **⏻ Luk serveren** i kontrolpanelet, pak den nye pakke ud og start den. På Linux køres
+`sh installer.sh` igen som samme bruger. Verdenerne ligger i datamappen ovenfor og bliver ikke rørt. På Windows peger
+en genvej på skrivebordet på den gamle programfil: tryk **📌 Læg Broekraft Server på skrivebordet og i Start** igen
+i den nye udgave, så peger genvejen på den nye.
+
+## Windows uden sort vindue (0.6.3)
+
+Windows-programmet har græsblok-ikonet og kører i baggrunden uden cmd-vindue. Kontrolpanelet i browseren er stedet,
+hvor du ser serveren og lukker den. Lukker du browseren, kører serveren videre; start Broekraft Server igen for at få
+kontrolpanelet frem. Kan serveren ikke starte (fx fordi port 8443 er optaget), åbnes en side i browseren med fejlen.
+Netværkstjekket kører PowerShell skjult, så der ikke blinker vinduer op. Genvejen laves kun, når du trykker på knappen.
+
 ## Til udviklere
 
 Installer Deno 2.9.7 eller nyere. Fra `server/`: `deno task start`, `deno task test`, `deno task byg`.
 Byg laver programmer til Windows, begge Mac-typer og Linux x64/ARM64 i `server/dist/`.
+Windows-programmet bygges med `--no-terminal` og ikonet `windows/broekraft.ico`. Ikonet tegnes af
+`windows/lav-ikon.js` med spillets egne pixel-mønstre; kør `deno run --allow-read --allow-write windows/lav-ikon.js`
+fra `server/`, hvis græsblokken skal se anderledes ud.
 Kun Linux: `deno task byg Linux-x64 Linux-ARM64`. Linux-pakker får `installer.sh` og arkitekturkontrol.
 Release-workflowet laver zip-filer til Windows/Mac og `.tar.gz` til Linux. Installation, opdatering og
 HTTPS afprøves på både x64 og ARM64 Ubuntu, før pakkerne kan udgives. Begge baggrundsberegninger,
