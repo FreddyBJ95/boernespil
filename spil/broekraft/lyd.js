@@ -516,6 +516,12 @@ export function fønix() {                   // Guld-føniksens kald
   glid(1400, 900, nu() + 0.45, 0.7, { type: "triangle", vol: 0.16, vibHz: 6, vib: 25 });
   [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, nu() + 1 + i * 0.12, 0.8, "sine", 0.06));
 }
+export function melodi() {                  // Musikant Mads spiller en lille glad melodi på trommen og fløjten
+  if (!ac) return;
+  const t = nu();
+  [[523, 0], [587, 0.2], [659, 0.4], [523, 0.6], [659, 0.8], [784, 1.0], [784, 1.3]].forEach(([f, d]) => tone(f, t + d, 0.22, "triangle", 0.09));
+  [0, 0.4, 0.8, 1.2].forEach(d => glid(140, 60, t + d, 0.18, { type: "sine", vol: 0.3 }));
+}
 export function stenFundet() {              // en magisk sten!
   if (!ac) return;
   [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { tone(f, nu() + i * 0.09, 1.2, "sine", 0.08); tone(f * 2, nu() + i * 0.09, 0.6, "sine", 0.03); });
@@ -716,6 +722,14 @@ export function dyrLyd(type, afstand = 0) {
     case "fønix": [988, 1319, 1568, 1319].forEach((f, i) => glid(f, f * 1.12, t + i * 0.13, 0.16, { type: "sine", vol: 0.12 * v, vibHz: 12, vib: 20 })); break;
     case "rasl": sus(t, 0.35, 3500, 1800, 0.18 * v, "bandpass", 1.5); sus(t + 0.18, 0.25, 3000, 1500, 0.12 * v, "bandpass", 1.5); break;
     case "vrinsk":glid(700, 1300, t, 0.3, { type: "triangle", vol: 0.14 * v, vibHz: 18, vib: 60 }); glid(1300, 600, t + 0.3, 0.5, { type: "triangle", vol: 0.12 * v, vibHz: 14, vib: 50 }); break;
+    // natmonstrene i Den uendelige verden og landsbyboerne
+    case "klapre": [0, 0.08, 0.16, 0.24, 0.32].forEach(d => { tone(700 + Math.random() * 500, t + d, 0.03, "square", 0.07 * v); sus(t + d, 0.04, 2600, 2200, 0.08 * v, "bandpass", 3); }); break;
+    case "mumle": glid(170, 140, t, 0.55, { type: "triangle", vol: 0.24 * v, vibHz: 5, vib: 6, filter: 420, q: 1.2 }); glid(150, 120, t + 0.5, 0.7, { type: "triangle", vol: 0.2 * v, vibHz: 4, vib: 5, filter: 380, q: 1.2 }); break;
+    case "hihi": [0, 0.13, 0.26, 0.39].forEach((d, i) => glid(950 - i * 40, 1250 - i * 60, t + d, 0.1, { type: "triangle", vol: 0.12 * v, vibHz: 18, vib: 25 })); break;
+    case "slurp": glid(180, 720, t, 0.22, { type: "sine", vol: 0.24 * v }); glid(620, 220, t + 0.2, 0.22, { type: "sine", vol: 0.18 * v }); sus(t + 0.05, 0.25, 900, 400, 0.06 * v, "bandpass", 4); break;
+    case "flagre": sus(t, 0.32, 1900, 900, 0.1 * v, "bandpass", 2); [0, 0.11].forEach(d => tone(3300, t + d, 0.04, "sine", 0.07 * v, 3900)); break;
+    case "hoho": [0, 0.3].forEach(d => glid(155, 115, t + d, 0.24, { type: "sawtooth", vol: 0.2 * v, filter: 520, q: 2 })); break;
+    case "hej": [523, 659, 784].forEach((f, i) => tone(f, t + i * 0.09, 0.16, "triangle", 0.11 * v)); break;
     default: tone(600, t, 0.1, "sine", 0.2 * v, 900);
   }
 }

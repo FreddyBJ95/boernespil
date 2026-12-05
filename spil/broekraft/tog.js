@@ -10,11 +10,56 @@ import * as THREE from "./three.js";
 import { MIDT, TOG_Y, STATION_HVER, BANELÆNGDE, BANER, HJEMSTED } from "./uendelig.js";
 
 const kasse = new THREE.BoxGeometry(1, 1, 1);
-const lam = f => new THREE.MeshLambertMaterial({ color: f });
+const farver = new Map(), lysFarver = new Map();                 // ét materiale pr. farve, så delene kan samles (slåSammen)
+const lam = f => farver.get(f) || farver.set(f, new THREE.MeshLambertMaterial({ color: f })).get(f);
+const lys = f => lysFarver.get(f) || lysFarver.set(f, new THREE.MeshBasicMaterial({ color: f })).get(f);   // lyser selv: lamper, ild, ruder
 function klods(til, b, h, l, farve, x, y, z) {
   const m = new THREE.Mesh(kasse, typeof farve === "string" ? lam(farve) : farve);
   m.scale.set(b, h, l); m.position.set(x, y, z); til.add(m);
   return m;
+}
+// En rund ting (cylinder): r1 foroven, r2 forneden — liggende betyder, at den peger fremad (langs z)
+function rund(til, r1, r2, h, farve, x, y, z, liggende = false, n = 16) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n), typeof farve === "string" ? lam(farve) : farve);
+  if (liggende) m.rotation.x = Math.PI / 2;
+  m.position.set(x, y, z); til.add(m);
+  return m;
+}
+// En kuppel (en halv kugle) oven på kedlen
+function kuppel(til, r, farve, x, y, z) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), lam(farve));
+  m.position.set(x, y, z); til.add(m);
+  return m;
+}
+
+// Saml alle de faste dele i en gruppe til én mesh pr. materiale, så tabletten tegner toget med få kald
+function slåSammen(gruppe) {
+  gruppe.updateMatrixWorld(true);
+  const pr = new Map();
+  for (const m of [...gruppe.children]) {
+    if (!m.isMesh) continue;
+    if (!pr.has(m.material)) pr.set(m.material, []);
+    pr.get(m.material).push(m.geometry.clone().applyMatrix4(m.matrix));
+    gruppe.remove(m);
+  }
+  for (const [mat, liste] of pr) gruppe.add(new THREE.Mesh(flet(liste), mat));
+}
+function flet(liste) {
+  let n = 0, ni = 0;
+  for (const g of liste) { n += g.attributes.position.count; ni += g.index.count; }
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = new Uint32Array(ni);
+  let o = 0, oi = 0;
+  for (const g of liste) {
+    pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); uv.set(g.attributes.uv.array, o * 2);
+    for (const i of g.index.array) idx[oi++] = i + o;
+    o += g.attributes.position.count; g.dispose();
+  }
+  const ud = new THREE.BufferGeometry();
+  ud.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  ud.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  ud.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  ud.setIndex(new THREE.BufferAttribute(idx, 1));
+  return ud;
 }
 
 // ---------- Et lille valg-panel med store knapper (hvor skal toget hen?) ----------
@@ -47,45 +92,168 @@ export function vælg(titel, muligheder) {                     // muligheder: [{
   panel.classList.add("vis");
 }
 
-// ---------- Toget ----------
-function byggTog() {
-  const g = new THREE.Group(), hjul = [];
-  const hjulGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.22, 14); hjulGeo.rotateZ(Math.PI / 2);
-  const hjulMat = lam("#26262a");
-  const sæt = (til, z) => { for (const x of [-0.95, 0.95]) for (const dz of [-0.9, 0.9]) { const h = new THREE.Mesh(hjulGeo, hjulMat); h.position.set(x, 0.42, z + dz); til.add(h); hjul.push(h); } };
-  // lokomotivet (forrest, næsen mod +z)
-  const lok = new THREE.Group(); g.add(lok);
-  klods(lok, 1.9, 0.5, 4.2, "#26262a", 0, 0.6, 0);
-  const kedel = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 2.6, 16), lam("#d8262a")); kedel.rotation.x = Math.PI / 2; kedel.position.set(0, 1.55, 0.7); lok.add(kedel);
-  klods(lok, 1.9, 1.7, 1.5, "#d8262a", 0, 1.75, -1.25);                        // førerhuset
-  klods(lok, 2.05, 0.25, 1.7, "#26262a", 0, 2.7, -1.25);                       // taget
-  for (const x of [-0.96, 0.96]) klods(lok, 0.05, 0.6, 0.9, new THREE.MeshBasicMaterial({ color: "#bfe8ff" }), x, 2.0, -1.25);
-  const skorsten = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.9, 12), lam("#26262a")); skorsten.position.set(0, 2.65, 1.5); lok.add(skorsten);
-  klods(lok, 1.95, 0.18, 4.25, "#ffd23f", 0, 0.95, 0);                         // gul stribe
-  // et venligt ansigt foran
+// ---------- Toget: et rødt damplokomotiv, en kulvogn (tender), en vogn til barnet og en vogn fuld af gaver ----------
+// Næsen peger mod +z. Det, der står stille, samles til få meshes; hjul, stænger, føreren og røgen bevæger sig.
+const TENDER_Z = -3.25, VOGN_Z = [-6.1, -9.6];                  // hvor vognene hænger bag lokomotivet (barnet sidder i den første)
+
+const rundt = (k, x, y, r, f) => { k.fillStyle = f; k.beginPath(); k.arc(x, y, r, 0, Math.PI * 2); k.fill(); };
+const tekstur = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+
+// Et rødt hjul med egere og et gult nav (tegnes på hjulets to sider)
+function hjulTekstur() {
   const c = document.createElement("canvas"); c.width = c.height = 64;
   const k = c.getContext("2d");
-  k.fillStyle = "#f4f0e8"; k.beginPath(); k.arc(32, 32, 30, 0, Math.PI * 2); k.fill();
-  k.fillStyle = "#222"; k.beginPath(); k.arc(22, 26, 5, 0, Math.PI * 2); k.arc(42, 26, 5, 0, Math.PI * 2); k.fill();
-  k.lineWidth = 4; k.strokeStyle = "#222"; k.beginPath(); k.arc(32, 36, 13, 0.2 * Math.PI, 0.8 * Math.PI); k.stroke();
-  k.fillStyle = "#ff9aa2"; k.beginPath(); k.arc(16, 38, 4, 0, Math.PI * 2); k.arc(48, 38, 4, 0, Math.PI * 2); k.fill();
-  const ansigt = new THREE.Mesh(new THREE.CircleGeometry(0.78, 24), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
-  ansigt.position.set(0, 1.55, 2.02); lok.add(ansigt);
-  sæt(lok, 0.6); sæt(lok, -1.1);
-  // to vogne bagefter — barnet sidder i den første
-  const vogne = [["#3a86ff", -4.6], ["#06d6a0", -8.4]].map(([farve, z]) => {
-    const v = new THREE.Group(); v.position.z = z; g.add(v);
-    klods(v, 1.9, 0.5, 3.2, "#26262a", 0, 0.6, 0);
-    klods(v, 1.9, 0.9, 3.2, farve, 0, 1.3, 0);
-    klods(v, 1.5, 0.4, 2.7, "#8a5a30", 0, 1.6, 0);                            // bænkene indeni
-    for (const x of [-0.95, 0.95]) klods(v, 0.12, 0.35, 3.2, "#ffd23f", x, 1.9, 0);
-    sæt(v, 0);
+  rundt(k, 32, 32, 32, "#26262a"); rundt(k, 32, 32, 27, "#d8262a"); rundt(k, 32, 32, 21, "#4a1416");   // flangen, fælgen, mørket bag egerne
+  k.strokeStyle = "#d8262a"; k.lineWidth = 5;
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; k.beginPath(); k.moveTo(32, 32); k.lineTo(32 + Math.cos(a) * 23, 32 + Math.sin(a) * 23); k.stroke(); }
+  rundt(k, 32, 32, 8, "#ffd23f"); rundt(k, 32, 32, 3, "#26262a");                                     // navet
+  return tekstur(c);
+}
+
+// Lokomotivets venlige ansigt — med åbne eller lukkede øjne (det blinker en gang imellem)
+function ansigtTekstur(lukket) {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const k = c.getContext("2d");
+  rundt(k, 64, 64, 64, "#d9d2c4"); rundt(k, 64, 64, 58, "#f4f0e8");
+  rundt(k, 28, 80, 11, "#ffb3ba"); rundt(k, 100, 80, 11, "#ffb3ba");                                  // kinderne
+  k.strokeStyle = "#222"; k.lineCap = "round";
+  for (const x of [44, 84]) {
+    if (lukket) { k.lineWidth = 6; k.beginPath(); k.arc(x, 50, 10, 0.15 * Math.PI, 0.85 * Math.PI); k.stroke(); }
+    else { rundt(k, x, 52, 12, "#222"); rundt(k, x + 4, 47, 4.5, "#fff"); }                           // øjne med et glimt
+    k.lineWidth = 5; k.beginPath(); k.arc(x, 42, 13, 1.2 * Math.PI, 1.8 * Math.PI); k.stroke();       // glade øjenbryn
+  }
+  k.lineWidth = 6; k.beginPath(); k.arc(64, 70, 26, 0.18 * Math.PI, 0.82 * Math.PI); k.stroke();       // det store smil
+  return tekstur(c);
+}
+
+function byggTog() {
+  const g = new THREE.Group(), hjul = [], rød = "#d8262a", sort = "#26262a", gul = "#ffd23f", messing = "#e0a526", stål = "#c8c8d0";
+  const flade = new THREE.MeshLambertMaterial({ map: hjulTekstur() }), hjulMat = [lam(sort), flade, flade], hjulGeo = new Map();
+  // ét hjul med radius r (det triller i opdater) og en aksel med to hjul
+  const etHjul = (til, r, x, z) => {
+    if (!hjulGeo.has(r)) { const geo = new THREE.CylinderGeometry(r, r, 0.2, 18); geo.rotateZ(Math.PI / 2); hjulGeo.set(r, geo); }
+    const h = new THREE.Mesh(hjulGeo.get(r), hjulMat);
+    h.position.set(x, r, z); h.userData.r = r; til.add(h); hjul.push(h);
+    return h;
+  };
+  const aksel = (til, r, z) => [etHjul(til, r, -0.85, z), etHjul(til, r, 0.85, z)];
+  const kobling = (til, z) => klods(til, 0.16, 0.12, 0.5, sort, 0, 0.75, z);
+
+  // --- lokomotivet: ramme, kedel, skorsten, kupler, lamper og kofanger ---
+  const lok = new THREE.Group(), lf = new THREE.Group(); g.add(lok); lok.add(lf);              // lf = de faste dele
+  klods(lf, 1.5, 0.4, 4.4, sort, 0, 0.72, 0.1);                                               // rammen
+  klods(lf, 2.04, 0.14, 4.4, sort, 0, 1.0, 0.1);                                              // gangbrættet
+  klods(lf, 2.08, 0.06, 4.44, gul, 0, 0.97, 0.1);                                             // gul kant
+  rund(lf, 0.72, 0.72, 2.5, rød, 0, 1.75, 0.55, true, 20);                                    // kedlen
+  for (const z of [-0.45, 0.5, 1.45]) rund(lf, 0.75, 0.75, 0.08, gul, 0, 1.75, z, true, 20);  // messingbånd om kedlen
+  rund(lf, 0.77, 0.77, 0.5, "#34343a", 0, 1.75, 2.0, true, 20);                               // røgkammeret forrest
+  for (const s of [-1, 1]) klods(lf, 0.04, 0.04, 2.4, messing, s * 0.78, 1.95, 0.6);          // gelændere langs kedlen
+  rund(lf, 0.26, 0.2, 0.6, "#34343a", 0, 2.75, 1.95, false, 14);                              // skorstenen …
+  rund(lf, 0.36, 0.3, 0.18, sort, 0, 3.12, 1.95, false, 14);                                  // … med en krave foroven
+  rund(lf, 0.3, 0.34, 0.3, messing, 0, 2.56, 0.65, false, 14); kuppel(lf, 0.3, messing, 0, 2.71, 0.65);   // dampkuplen
+  rund(lf, 0.24, 0.27, 0.2, rød, 0, 2.52, -0.15, false, 14); kuppel(lf, 0.24, rød, 0, 2.62, -0.15);       // sandkuplen
+  rund(lf, 0.25, 0.25, 0.05, gul, 0, 2.6, -0.15, false, 14);
+  rund(lf, 0.05, 0.05, 0.3, messing, 0, 2.6, -0.5, false, 8); rund(lf, 0.09, 0.06, 0.14, messing, 0, 2.8, -0.5, false, 10);   // fløjten
+  klods(lf, 2.0, 0.42, 0.2, rød, 0, 0.8, 2.4);                                                 // bufferbjælken
+  for (const s of [-1, 1]) {
+    rund(lf, 0.08, 0.08, 0.24, sort, s * 0.68, 0.8, 2.6, true, 10);                           // bufferne
+    rund(lf, 0.16, 0.16, 0.06, stål, s * 0.68, 0.8, 2.74, true, 14);
+    klods(lf, 0.26, 0.3, 0.22, sort, s * 0.72, 1.2, 2.25);                                     // lamperne …
+    klods(lf, 0.3, 0.05, 0.26, sort, s * 0.72, 1.37, 2.25);
+    const glas = new THREE.Mesh(new THREE.CircleGeometry(0.09, 12), lys("#fff3a0")); glas.position.set(s * 0.72, 1.2, 2.365); lf.add(glas);   // … der lyser
+    rund(lf, 0.15, 0.15, 0.36, "#34343a", s * 0.98, 0.55, 1.45, true, 12);                    // cylindrene, der skubber hjulene
+    rund(lf, 0.12, 0.12, 0.04, messing, s * 0.98, 0.55, 1.65, true, 12);
+  }
+  for (const x of [-0.6, -0.3, 0, 0.3, 0.6]) klods(lf, 0.09, 0.52, 0.08, gul, x, 0.36, 2.66).rotation.x = -0.6;   // kofangeren foran
+  klods(lf, 1.5, 0.08, 0.1, sort, 0, 0.58, 2.52); klods(lf, 1.6, 0.08, 0.1, sort, 0, 0.14, 2.82);
+  // --- førerhuset (åbent bagtil, så barnet i vognen kan se ind) ---
+  klods(lf, 1.95, 1.55, 0.12, rød, 0, 1.845, -0.66);                                          // forvæggen
+  for (const s of [-1, 1]) {
+    klods(lf, 0.32, 0.26, 0.18, lys("#bfe8ff"), s * 0.6, 2.3, -0.66);                         // de små forruder
+    klods(lf, 0.12, 0.75, 1.5, rød, s * 0.915, 1.445, -1.35);                                 // siden forneden
+    klods(lf, 0.12, 0.62, 0.3, rød, s * 0.915, 2.13, -0.75);                                  // stolperne om vinduet
+    klods(lf, 0.12, 0.62, 0.3, rød, s * 0.915, 2.13, -1.95);
+    klods(lf, 0.12, 0.18, 1.5, rød, s * 0.915, 2.53, -1.35);
+    klods(lf, 0.18, 0.06, 0.92, gul, s * 0.915, 1.84, -1.35);                                 // gul vindueskarm
+    klods(lf, 0.03, 0.34, 0.66, gul, s * 0.985, 1.42, -1.35);                                 // messingskiltet
+  }
+  klods(lf, 2.2, 0.1, 1.9, sort, 0, 2.67, -1.35); klods(lf, 1.7, 0.1, 1.9, sort, 0, 2.77, -1.35);   // taget
+  klods(lf, 1.3, 1.1, 0.06, "#34343a", 0, 1.65, -0.75);                                       // kedlens bagende inde i huset
+  klods(lf, 0.4, 0.3, 0.04, lys("#ff9a2a"), 0, 1.45, -0.79);                                  // ildlågen gløder
+  for (const x of [-0.32, 0.32]) klods(lf, 0.14, 0.14, 0.03, lys("#f4f0e8"), x, 2.05, -0.79); // to måleure
+  // lokomotivføreren kigger ud ad vinduet (og vinker, når man kommer hen til toget — se opdater)
+  klods(lf, 0.34, 0.65, 0.44, "#2b59c3", 0.45, 1.525, -1.4);                                  // kedeldragten
+  klods(lf, 0.36, 0.36, 0.36, "#f2c9a0", 0.45, 2.05, -1.4);                                   // hovedet
+  klods(lf, 0.4, 0.12, 0.4, "#3a5aa0", 0.45, 2.27, -1.4);                                     // kasketten …
+  klods(lf, 0.16, 0.04, 0.3, "#3a5aa0", 0.7, 2.22, -1.4);                                     // … med skygge
+  for (const z of [-1.48, -1.32]) klods(lf, 0.02, 0.06, 0.05, "#222", 0.64, 2.1, z);          // øjnene
+  klods(lf, 0.02, 0.05, 0.2, "#6b4a2b", 0.64, 1.98, -1.4);                                    // overskægget
+  const arm = new THREE.Group(); arm.position.set(0.55, 1.78, -1.25); arm.rotation.z = 0.35; lok.add(arm);
+  klods(arm, 0.42, 0.12, 0.12, "#2b59c3", 0.21, 0, 0); klods(arm, 0.13, 0.13, 0.13, "#f2c9a0", 0.47, 0, 0);
+  // ansigtet foran (det blinker) og hjulene: to små forrest og fire store drivhjul med stænger imellem
+  const ansigtÅben = ansigtTekstur(false), ansigtLukket = ansigtTekstur(true);
+  const ansigt = new THREE.Mesh(new THREE.CircleGeometry(0.68, 28), new THREE.MeshBasicMaterial({ map: ansigtÅben }));
+  ansigt.position.set(0, 1.75, 2.26); lok.add(ansigt);
+  aksel(lok, 0.3, 2.0);
+  const drivhjul = [...aksel(lok, 0.5, 0.75), ...aksel(lok, 0.5, -0.45)];
+  for (const h of drivhjul) rund(h, 0.05, 0.05, 0.1, stål, Math.sign(h.position.x) * 0.12, 0.25, 0, false, 8).rotation.z = Math.PI / 2;   // tappen
+  const stænger = [-1, 1].map(s => klods(lok, 0.06, 0.1, 1.36, stål, s * 1.03, 0.75, 0.15));
+  slåSammen(lf);
+
+  // --- kulvognen (tenderen) ---
+  const tender = new THREE.Group(), tf = new THREE.Group(); tender.position.z = TENDER_Z; g.add(tender); tender.add(tf);
+  klods(tf, 1.5, 0.35, 2.0, sort, 0, 0.7, 0);
+  klods(tf, 1.95, 0.78, 2.0, rød, 0, 1.39, 0);                                                // lav, så barnet kan se føreren
+  klods(tf, 2.01, 0.08, 2.06, gul, 0, 1.73, 0); klods(tf, 2.01, 0.06, 2.06, sort, 0, 1.03, 0);
+  for (const s of [-1, 1]) klods(tf, 0.03, 0.3, 0.9, gul, s * 0.99, 1.38, 0);
+  klods(tf, 1.7, 0.14, 1.7, "#1d1d22", 0, 1.83, 0.05);                                        // kullene …
+  for (const [x, z, s] of [[-0.4, -0.3, 0.3], [0.3, 0.4, 0.38], [-0.1, 0.55, 0.3], [0.45, -0.45, 0.26], [-0.5, 0.3, 0.28]])
+    klods(tf, s, s * 0.5, s, "#2e2e36", x, 1.86 + s * 0.25, z);                               // … i en lille bunke
+  kobling(tf, 1.1); kobling(tf, -1.15);
+  aksel(tender, 0.36, 0.55); aksel(tender, 0.36, -0.55);
+  slåSammen(tf);
+
+  // --- vognene: den blå med bænke til barnet og den grønne fuld af gaver ---
+  const vogne = [["#3a86ff", "#2a66c8", VOGN_Z[0], false], ["#06d6a0", "#04a07a", VOGN_Z[1], true]].map(([farve, mørk, z, gaver]) => {
+    const v = new THREE.Group(), vf = new THREE.Group(); v.position.z = z; g.add(v); v.add(vf);
+    klods(vf, 1.5, 0.35, 3.2, sort, 0, 0.7, 0);                                                // rammen
+    klods(vf, 2.0, 0.12, 3.3, "#8a5a30", 0, 0.93, 0);                                          // gulvet
+    const høj = gaver ? 0.6 : 0.8, my = 0.99 + høj / 2, top = 0.99 + høj + 0.04;
+    for (const s of [-1, 1]) {
+      klods(vf, 0.1, høj, 3.2, farve, s * 0.95, my, 0);                                        // siderne …
+      klods(vf, 1.8, høj, 0.1, farve, 0, my, s * 1.55);                                        // … og enderne
+      klods(vf, 0.16, 0.08, 3.3, gul, s * 0.95, top, 0); klods(vf, 2.06, 0.08, 0.16, gul, 0, top, s * 1.57);   // gul kant foroven
+      for (const pz of [-1.05, -0.35, 0.35, 1.05]) klods(vf, 0.03, høj - 0.12, 0.06, mørk, s * 1.0, my, pz);   // lister på siden
+    }
+    if (!gaver) for (const bz of [-0.15, 1.0]) {                                                // to bænke med røde puder
+      klods(vf, 1.6, 0.1, 0.55, "#8a5a30", 0, 1.32, bz); klods(vf, 1.5, 0.1, 0.5, "#e63946", 0, 1.42, bz);
+      klods(vf, 1.6, 0.55, 0.1, "#8a5a30", 0, 1.62, bz - 0.3);
+      for (const s of [-1, 1]) klods(vf, 0.1, 0.33, 0.1, "#6b4a2b", s * 0.7, 1.12, bz);
+    }
+    if (gaver) for (const [x, y, gz, st, f, b] of [[-0.45, 0, -0.9, 0.7, "#ff7eb6", gul], [0.4, 0, -0.6, 0.6, gul, "#e63946"],
+      [-0.35, 0, 0.35, 0.65, "#9b5de5", "#ffffff"], [0.42, 0, 0.75, 0.55, "#3a86ff", gul], [0.4, 0.72, -0.6, 0.45, "#e63946", "#ffffff"]]) {
+      const cy = 0.99 + y + st / 2;
+      klods(vf, st, st, st, f, x, cy, gz);                                                     // gaven …
+      klods(vf, st + 0.02, st + 0.02, 0.12, b, x, cy, gz); klods(vf, 0.12, st + 0.02, st + 0.02, b, x, cy, gz);   // … båndet …
+      klods(vf, 0.22, 0.12, 0.22, b, x, cy + st / 2 + 0.06, gz);                               // … og sløjfen
+    }
+    if (gaver) {                                                                                // en rød lygte bagerst
+      klods(vf, 0.22, 0.26, 0.12, sort, 0.6, 1.3, -1.66);
+      const glas = new THREE.Mesh(new THREE.CircleGeometry(0.08, 12), lys("#ff3b3b")); glas.position.set(0.6, 1.3, -1.725); glas.rotation.y = Math.PI; vf.add(glas);
+    }
+    kobling(vf, 1.75);
+    aksel(v, 0.36, 1.0); aksel(v, 0.36, -1.0);
+    slåSammen(vf);
     return v;
   });
-  const røg = [];                                                              // røgskyer fra skorstenen
-  const røgMat = new THREE.MeshLambertMaterial({ color: "#f2f2f2", transparent: true, opacity: 0.8 });
-  for (let i = 0; i < 8; i++) { const r = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), røgMat); r.visible = false; g.add(r); røg.push({ m: r, t: i / 8 }); }
-  return { g, hjul, vogne, røg };
+
+  // --- røgskyer fra skorstenen (hver sin farve, så de kan blegne) ---
+  const røg = [], røgGeo = new THREE.IcosahedronGeometry(0.35, 1);
+  for (let i = 0; i < 10; i++) {
+    const r = new THREE.Mesh(røgGeo, new THREE.MeshLambertMaterial({ color: "#f2f2f2", transparent: true, opacity: 0.8, depthWrite: false }));
+    r.visible = false; g.add(r); røg.push({ m: r, t: i / 10 });
+  }
+  return { g, hjul, vogne, røg, drivhjul, stænger, arm, ansigt, ansigtÅben, ansigtLukket };
 }
 
 export class Tog {
@@ -109,7 +277,7 @@ export class Tog {
     this.retning = this.mål !== null ? vej : this.retning;
     this.g.rotation.y = Math.atan2(dx * this.retning, dz * this.retning);
   }
-  sæde() { const { dx, dz } = this.retningFor(), p = this.pos(); return p.set(p.x - dx * this.retning * 4.6, p.y + 0.9, p.z - dz * this.retning * 4.6); }
+  sæde() { const { dx, dz } = this.retningFor(), p = this.pos(), v = -VOGN_Z[0] * this.retning; return p.set(p.x - dx * v, p.y + 0.9, p.z - dz * v); }
   stationNavn() { return this.r === 0 ? "Stationen derhjemme" : `${BANER[this.linje].ikon} ${BANER[this.linje].tekst} (station ${Math.round(this.r / STATION_HVER)})`; }
 
   // Rammer strålen toget? (så kan man trykke på det langt nede fra jorden)
@@ -179,12 +347,18 @@ export class Tog {
       this.placer();
       if ((this.tjuk -= dt * this.fart) <= 0) { this.tjuk = 3; this.s.lyd.togKør(this.fart); }
     }
-    for (const h of this.hjul) h.rotation.x += this.fart * dt / 0.42 * this.retning;
-    this.røg.forEach(r => {                         // røg stiger op af skorstenen
+    for (const h of this.hjul) h.rotation.x += this.fart * dt / h.userData.r;   // hjulene triller (toget kører altid mod sin næse)
+    const v = this.drivhjul[0].rotation.x;          // stængerne følger tappene på drivhjulene rundt
+    for (const st of this.stænger) st.position.set(st.position.x, 0.5 + Math.cos(v) * 0.25, 0.15 + Math.sin(v) * 0.25);
+    const nær = this.g.visible && !this.kører && this.g.position.distanceTo(sp) < 16;
+    this.arm.rotation.z = nær ? 0.75 + Math.sin(tNu * 9) * 0.3 : 0.35;              // føreren vinker, når man kommer hen til toget
+    this.ansigt.material.map = tNu % 4.3 < 0.15 ? this.ansigtLukket : this.ansigtÅben;   // og lokomotivet blinker
+    this.røg.forEach(r => {                         // røg stiger op af skorstenen og blegner
       r.t = (r.t + dt * (0.5 + this.fart * 0.05)) % 1;
       r.m.visible = this.g.visible;
-      r.m.position.set(Math.sin(r.t * 9 + tNu) * 0.2, 3.1 + r.t * 3, 1.5 - r.t * this.fart * 0.25);
-      r.m.scale.setScalar(0.6 + r.t * 1.8);
+      r.m.position.set(Math.sin(r.t * 9 + tNu) * 0.2, 3.25 + r.t * 3, 1.95 - r.t * this.fart * 0.25);
+      r.m.scale.setScalar(0.5 + r.t * 1.8);
+      r.m.material.opacity = 0.85 * (1 - r.t * r.t);
     });
     this.g.visible = this.g.position.distanceTo(sp) < 200;
   }

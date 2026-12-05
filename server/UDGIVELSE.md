@@ -1,5 +1,16 @@
 Broekraft Server lader 1–8 børn bygge i samme Broekraft-verden på familiens eget wifi.
 
+**Nyt i 0.6.5**
+- 👋 Seks landsbyboere i Den uendelige verden: Bager Bent, Bonde Birthe, Fisker Frits, Smeden Sune, Blomster-Bella og
+  Musikant Mads. De går mellem husene og brønden i landsbyerne og ad stierne ved pladsen derhjemme, vinker, når man
+  kommer forbi, og giver en lille gave, når man trykker på dem. Om natten er de inde og sove. Alle tablets ser dem det
+  samme sted, fordi de går efter det fælles ur.
+- 🎃 Nye fjollede natmonstre, der passer til årstiden: dansende skeletter, søvnige mumier, græskarmænd, slimklatter,
+  flagermus og snetrolde. Et tryk, og de forsvinder i et puf. To nye opgaver: sig hej til tre landsbyboere og puf tre monstre.
+- 🚂 Nyt tog: et rødt damplokomotiv med blinkende ansigt, egerhjul og stænger, der drejer, og en lokomotivfører, der
+  vinker. Bag det hænger en kulvogn, vognen med bænke, man sidder i, og en vogn fuld af gaver.
+- 🐄 Alle dyr har fået skind med mønstre (pels, fjer, skæl og uld) og en blød skygge under sig.
+
 **Nyt i 0.6.4**
 - 🦖 Superkræft-knapperne fra de magiske sten ligger ikke længere oven i ⬆, 🕊️ og 🎤 på tablets. De står nu i deres
   egen kolonne lige til venstre for hop-knapperne, og på små skærme i to kolonner.
