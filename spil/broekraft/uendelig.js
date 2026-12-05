@@ -47,6 +47,16 @@ export const ÅRSTIDSDYR = {
   jungle: ["triceratops", "langhals", "dinounge", "dino", "dino"],
 };
 
+// Natmonstrene, der kommer frem, når det bliver mørkt (dyr.js) — ved solopgang bliver de til konfetti
+export const NATMONSTRE = {
+  hjem: ["zombie", "skelet", "flagermus", "slimklat"],
+  forår: ["slimklat", "zombie", "flagermus"],
+  sommer: ["mumie", "skelet", "flagermus"],
+  efterår: ["graeskarmand", "skelet", "flagermus", "graeskarmand"],
+  vinter: ["snetrold", "skelet", "flagermus"],
+  jungle: ["mumie", "slimklat", "zombie"],
+};
+
 const glat = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 function hash(x, z, s) {                         // et fast "tilfældigt" tal mellem 0 og 1 for hvert sted
   let n = (Math.imul(x, 374761393) + Math.imul(z, 668265263) + Math.imul(s, 1442695041)) | 0;

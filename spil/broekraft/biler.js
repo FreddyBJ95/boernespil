@@ -117,7 +117,8 @@ function byggRytter(krop) {
   const u = krop.userData, ikke = new Set([...u.hoved, ...u.hale, ...u.vinge, ...u.ben]), boks = new THREE.Box3(), b = new THREE.Box3();
   krop.updateMatrixWorld(true);
   let størst = 0;
-  krop.traverse(m => {
+  if (u.ryg) boks.copy(u.ryg).applyMatrix4(krop.matrixWorld);       // dyr.js husker den største klods på kroppen
+  else krop.traverse(m => {
     if (!m.isMesh) return;
     for (let p = m; p && p !== krop; p = p.parent) if (ikke.has(p)) return;
     const s = b.setFromObject(m).getSize(new THREE.Vector3()), rum = s.x * s.y * s.z;

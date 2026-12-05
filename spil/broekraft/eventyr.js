@@ -28,6 +28,8 @@ export const OPGAVER = [
   { id: "is", ikon: "🍦", mål: 1, guld: 8, tekst: "Kan du finde en isbod og hente en is? Isboderne står ved strandene i sommerlandet mod syd. Slå på isen med hammeren." },
   { id: "pindsvin", ikon: "🦔", mål: 1, guld: 8, tekst: "Kan du finde et pindsvin? Det tripper rundt i efterårsskoven mod øst." },
   { id: "egern", ikon: "🐿️", mål: 1, guld: 8, tekst: "Kan du finde et egern? Det hopper rundt mellem de røde og gule træer mod øst." },
+  { id: "landsbybo", ikon: "👋", mål: 3, guld: 8, tekst: "Kan du sige hej til tre landsbyboere? Tryk på dem. Tre af dem går en tur ad stierne lige her ved pladsen!" },
+  { id: "monster", ikon: "🎃", mål: 3, guld: 8, tekst: "Om natten kommer de fjollede monstre frem. Kan du trykke på tre af dem, så de bliver til konfetti?" },
 ];
 
 // ---------- Butikken ----------

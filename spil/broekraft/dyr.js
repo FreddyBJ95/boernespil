@@ -18,10 +18,11 @@
 import * as THREE from "./three.js";
 import * as Lyd from "./lyd.js";
 
-// To øjne: hvid klods med sort pupil, set forfra
-const øjne = (x, y, z, str = 2) => [-1, 1].flatMap(s => [
+// To øjne: hvid klods med sort pupil og et lille glimt af lys i (samme side på begge øjne), set forfra
+export const øjne = (x, y, z, str = 2) => [-1, 1].flatMap(s => [
   { s: [str, str, 0.4], p: [s * x, y, z], f: "#ffffff" },
   { s: [str / 2, str / 2, 0.5], p: [s * x - s * str / 4, y - str / 4, z + 0.1], f: "#1a1a1a" },
+  { s: [str / 5, str / 5, 0.5], p: [s * x - s * str / 4 - str / 10, y - str / 4 + str / 10, z + 0.16], f: "#ffffff" },
 ]);
 const fireBen = (s, x, y, z, f) => [[-1, 1, 0], [1, 1, Math.PI], [-1, -1, Math.PI], [1, -1, 0]].map(([a, b, fase]) =>
   ({ s, p: [a * x, y, b * z], f, rolle: "ben", fase }));
@@ -750,43 +751,352 @@ DYR.push(
   { id: "enhjorningfol", navn: "Enhjørningeføl", lyd: "vrinsk", fart: 1.9, skala: 0.55, æg: ["#fff8fc", "#c9a0ff"],
     dele: enhjørning({ krop: "#fff8fc", ben: "#fff0f8", manke: "#c9a0ff", horn: "#ffd23f", mule: "#fff0f6" }) },
 );
+// ---------- Natmonstrene i Den uendelige verden (spil.js sender dem ud om natten, efter årstiden) ----------
+// De er fjollede og søde, ikke farlige: de følger efter en, danser eller hopper — og bliver til konfetti, når man trykker.
+DYR.push(
+  // et skelet med butterfly og blå lys i øjnene — det danser, når det når hen til en
+  { id: "skelet", navn: "Dansende skelet", lyd: "klapre", fart: 1.1, evne: "zombie", klap: "puf", skala: 0.8, hud: "hud", æg: ["#f2eee0", "#2a2233"], dele: [
+    { s: [8, 2, 3], p: [0, 12.5, 0], f: "#ece6d2" },
+    { s: [2, 9, 2], p: [0, 17, -0.6], f: "#ece6d2" },
+    ...[0, 1, 2].map(i => ({ s: [8, 1.3, 4], p: [0, 15.6 + i * 2.3, 0], f: "#f6f2e4" })),
+    { s: [1.4, 6.4, 0.6], p: [0, 18, 2.1], f: "#f6f2e4" },
+    { s: [10, 1.6, 3], p: [0, 22.6, 0], f: "#f6f2e4" },
+    { s: [1.6, 1.6, 0.6], p: [0, 23.7, 1.9], f: "#c0283a" }, { s: [2.2, 2.2, 0.5], p: [-1.8, 23.7, 1.8], f: "#e63946" }, { s: [2.2, 2.2, 0.5], p: [1.8, 23.7, 1.8], f: "#e63946" },
+    { s: [2, 12, 2], p: [-2.5, 6, 0], f: "#ece6d2", rolle: "ben", fase: 0, børn: [{ s: [3, 1.5, 4.5], p: [-2.5, 0.75, 1], f: "#f6f2e4" }] },
+    { s: [2, 12, 2], p: [2.5, 6, 0], f: "#ece6d2", rolle: "ben", fase: Math.PI, børn: [{ s: [3, 1.5, 4.5], p: [2.5, 0.75, 1], f: "#f6f2e4" }] },
+    { s: [2, 2, 11], p: [-5.6, 22, 4], f: "#ece6d2", rolle: "arm", børn: [{ s: [3, 3, 2], p: [-5.6, 22, 10.2], f: "#f6f2e4" }] },
+    { s: [2, 2, 11], p: [5.6, 22, 4], f: "#ece6d2", rolle: "arm", børn: [{ s: [3, 3, 2], p: [5.6, 22, 10.2], f: "#f6f2e4" }] },
+    { s: [8, 7, 7], p: [0, 28, 0], f: "#f6f2e4", rolle: "hoved", børn: [
+      { s: [6, 2, 6], p: [0, 24, 0.5], f: "#ece6d2" },
+      { s: [2.4, 2.6, 0.4], p: [-2, 28.6, 3.6], f: "#2a2233" }, { s: [2.4, 2.6, 0.4], p: [2, 28.6, 3.6], f: "#2a2233" },
+      { s: [1, 1, 0.5], p: [-2.3, 28.9, 3.7], f: "#7affff", lys: true }, { s: [1, 1, 0.5], p: [1.7, 28.9, 3.7], f: "#7affff", lys: true },
+      { s: [1.2, 1.4, 0.4], p: [0, 26.4, 3.6], f: "#2a2233" },
+      { s: [5, 1.1, 0.4], p: [0, 24.8, 3.6], f: "#2a2233" },
+      ...[-1.6, 0, 1.6].map(x => ({ s: [1, 1.1, 0.5], p: [x, 24.8, 3.7], f: "#f6f2e4" })),
+    ] },
+  ] },
+  // en søvnig mumie med det ene øje åbent og en lyserød sløjfe i bindet
+  { id: "mumie", navn: "Søvnig mumie", lyd: "mumle", fart: 0.65, evne: "zombie", klap: "puf", skala: 0.85, hud: "stof", æg: ["#e8dcc0", "#ff9ecb"], dele: [
+    { s: [8, 12, 5], p: [0, 18, 0], f: "#e8dcc0", børn: [
+      ...[14, 17.6, 21.2].map(y => ({ s: [8.4, 1.2, 5.4], p: [0, y, 0], f: "#cdbf9c" })),
+      { s: [1, 6, 0.4], p: [2.6, 10, 2.7], f: "#e8dcc0" },
+    ] },
+    ...[-2, 2].map((x, i) => ({ s: [4, 12, 4], p: [x, 6, 0], f: "#e0d2b0", rolle: "ben", fase: i * Math.PI, børn: [
+      { s: [4.4, 1, 4.4], p: [x, 4, 0], f: "#cdbf9c" }, { s: [4.4, 1, 4.4], p: [x, 9, 0], f: "#cdbf9c" },
+    ] })),
+    ...[-6, 6].map(x => ({ s: [3.5, 3.5, 11], p: [x, 21.5, 4], f: "#e8dcc0", rolle: "arm", børn: [
+      { s: [3.9, 3.9, 1], p: [x, 21.5, 2.5], f: "#cdbf9c" }, { s: [3.9, 3.9, 1], p: [x, 21.5, 6.5], f: "#cdbf9c" },
+      { s: [3, 3, 1.5], p: [x, 21.5, 10], f: "#bfa880" },
+    ] })),
+    { s: [8, 8, 8], p: [0, 28, 0], f: "#e8dcc0", rolle: "hoved", børn: [
+      { s: [8.4, 1.2, 8.4], p: [0, 25.4, 0], f: "#cdbf9c" }, { s: [8.4, 1.2, 8.4], p: [0, 30.8, 0], f: "#cdbf9c" },
+      { s: [7, 2.4, 0.4], p: [0, 28.4, 4.1], f: "#4a3a3a" },
+      { s: [2.4, 2.4, 0.5], p: [-1.6, 28.4, 4.25], f: "#ffffff" }, { s: [1.2, 1.2, 0.55], p: [-1.3, 28.2, 4.4], f: "#1a1a1a" }, { s: [0.5, 0.5, 0.55], p: [-1.6, 28.6, 4.5], f: "#ffffff" },
+      { s: [2.2, 0.6, 0.5], p: [1.8, 28.2, 4.3], f: "#1a1a1a" },
+      { s: [1.3, 1.3, 0.4], p: [0.6, 26.1, 4.1], f: "#6a4a4a" },
+      { s: [1.6, 1.6, 1.6], p: [2.6, 32.6, 0], f: "#ff5fa2" }, { s: [2.4, 2, 1], p: [0.8, 32.6, 0], f: "#ff9ecb" }, { s: [2.4, 2, 1], p: [4.4, 32.6, 0], f: "#ff9ecb" },
+    ] },
+  ] },
+  // en hoppende græskarmand med stråhænder og et ansigt, der lyser i mørket
+  { id: "graeskarmand", navn: "Græskarmand", lyd: "hihi", fart: 1.6, evne: "hopper", klap: "puf", skala: 0.85, hud: "stof", æg: ["#ff8c1a", "#3a7a2a"], dele: [
+    { s: [8, 10, 5], p: [0, 15, 0], f: "#4a6ad0", børn: [
+      { s: [3, 3, 0.4], p: [-2, 14, 2.6], f: "#e8b04a" }, { s: [2, 2, 0.4], p: [2.2, 17, 2.6], f: "#d84a4a" },
+      { s: [9, 1.6, 6], p: [0, 20.6, 0], f: "#e8c85a", m: "træ" },
+      { s: [8.4, 1.2, 5.4], p: [0, 10.6, 0], f: "#6a4a2a" },
+    ] },
+    ...[-2, 2].map((x, i) => ({ s: [3, 10, 3], p: [x, 5, 0], f: "#7a5a3a", rolle: "ben", fase: i * Math.PI, børn: [
+      { s: [3.6, 2, 3.8], p: [x, 1, 0.4], f: "#e8c85a", m: "træ" },
+    ] })),
+    ...[-1, 1].map(s => ({ s: [7, 2.5, 2.5], p: [s * 7.5, 18.5, 0], f: "#4a6ad0", rolle: "vinge", børn: [
+      { s: [2.4, 3, 3], p: [s * 12, 18.5, 0], f: "#e8c85a", m: "træ" },
+    ] })),
+    { s: [10, 9, 10], p: [0, 26, 0], f: "#ff8c1a", rolle: "hoved", børn: [
+      { s: [1, 9.2, 10.2], p: [-2.6, 26, 0], f: "#e8700a" }, { s: [1, 9.2, 10.2], p: [2.6, 26, 0], f: "#e8700a" },
+      { s: [2, 3, 2], p: [0, 32, 0], f: "#3a7a2a" }, { s: [3, 0.6, 2], p: [1.8, 31, 0.5], f: "#4caa3a" },
+      { s: [2.4, 2, 0.4], p: [-2.4, 27.6, 5.1], f: "#ffe35a", lys: true }, { s: [2.4, 2, 0.4], p: [2.4, 27.6, 5.1], f: "#ffe35a", lys: true },
+      { s: [1.2, 1.2, 0.4], p: [0, 25.9, 5.1], f: "#ffe35a", lys: true },
+      { s: [6, 1.2, 0.4], p: [0, 23.8, 5.1], f: "#ffe35a", lys: true },
+      { s: [1.2, 1.2, 0.4], p: [-3.2, 24.6, 5.1], f: "#ffe35a", lys: true }, { s: [1.2, 1.2, 0.4], p: [3.2, 24.6, 5.1], f: "#ffe35a", lys: true },
+    ] },
+  ] },
+  // en grøn, gennemsigtig slimklat, der hopper rundt — man kan se dens kerne og små bobler indeni
+  { id: "slimklat", navn: "Slimklat", lyd: "slurp", fart: 1.8, evne: "hopper", klap: "puf", hud: "glat", æg: ["#7aff7a", "#2a8a3a"], dele: [
+    { s: [6, 5, 6], p: [0, 4.5, 0], f: "#2aa83a" },
+    { s: [1.6, 1.6, 1.6], p: [-3, 8.5, -2], f: "#d8ffd8" }, { s: [1.2, 1.2, 1.2], p: [3.5, 2.5, 1.5], f: "#d8ffd8" },
+    { s: [12, 11, 12], p: [0, 5.5, 0], f: "#6aff6a", gennemsigtig: 0.6 },
+    ...øjne(2.6, 7.6, 6.1, 3),
+    { s: [3.2, 1, 0.4], p: [0, 4, 6.1], f: "#1a5a2a" }, { s: [1.4, 1, 0.5], p: [0.6, 3.4, 6.15], f: "#ff7eb6" },
+  ] },
+  // en lille, lilla flagermus med store ører — den flyver mest
+  { id: "flagermus", navn: "Flagermus", lyd: "flagre", fart: 1.8, evne: "flyver", klap: "puf", skala: 0.75, æg: ["#5a3a6a", "#ff9ecb"], dele: [
+    { s: [5, 5, 5], p: [0, 9, 0], f: "#5a3a6a", børn: [{ s: [3.4, 3.4, 0.4], p: [0, 8.6, 2.6], f: "#8a6a9a" }] },
+    ...[-1, 1].map(s => ({ s: [9, 1, 6], p: [s * 7, 10, 0], f: "#3a2448", rolle: "vinge", børn: [
+      { s: [5, 0.8, 4], p: [s * 13.5, 10.3, -0.5], f: "#3a2448" }, { s: [9, 1.2, 0.6], p: [s * 7, 10, -1.6], f: "#2a1838" },
+    ] })),
+    { s: [1, 2, 1], p: [-1.2, 5.6, 0], f: "#2a1838", rolle: "ben", fase: 0 }, { s: [1, 2, 1], p: [1.2, 5.6, 0], f: "#2a1838", rolle: "ben", fase: Math.PI },
+    { s: [5, 4.5, 4.5], p: [0, 13.6, 1], f: "#5a3a6a", rolle: "hoved", børn: [
+      { s: [1.6, 3, 1], p: [-1.6, 17, 1], f: "#5a3a6a" }, { s: [1.6, 3, 1], p: [1.6, 17, 1], f: "#5a3a6a" },
+      { s: [0.8, 1.8, 0.4], p: [-1.6, 16.8, 1.55], f: "#ff9ecb" }, { s: [0.8, 1.8, 0.4], p: [1.6, 16.8, 1.55], f: "#ff9ecb" },
+      ...øjne(1.2, 14.2, 3.3, 1.5),
+      { s: [1, 0.6, 0.4], p: [0, 13, 3.3], f: "#ff9ecb" },
+      { s: [0.5, 0.8, 0.4], p: [-0.6, 12.1, 3.35], f: "#ffffff" }, { s: [0.5, 0.8, 0.4], p: [0.6, 12.1, 3.35], f: "#ffffff" },
+    ] },
+  ] },
+  // en stor, lodden snetrold med små blå horn — den følger efter en og danser (to tryk, før den siger puf)
+  { id: "snetrold", navn: "Snetrold", lyd: "hoho", fart: 1.1, evne: "zombie", klap: "puf", slag: 2, skala: 1.1, hud: "uld", æg: ["#f4faff", "#7ec8ff"], dele: [
+    { s: [12, 13, 9], p: [0, 15, 0], f: "#f4faff", børn: [{ s: [8, 9, 0.5], p: [0, 14, 4.7], f: "#dff0ff" }] },
+    ...[-3.2, 3.2].map((x, i) => ({ s: [5, 8, 5], p: [x, 4, 0], f: "#eaf4ff", rolle: "ben", fase: i * Math.PI, børn: [
+      { s: [6, 2, 7], p: [x, 1, 1], f: "#cfe6f8" },
+    ] })),
+    ...[-8, 8].map(x => ({ s: [4, 4, 12], p: [x, 18, 3.5], f: "#f4faff", rolle: "arm", børn: [{ s: [4.6, 4.6, 3], p: [x, 18, 10], f: "#cfe6f8" }] })),
+    { s: [9, 8, 8], p: [0, 25.5, 0.5], f: "#f4faff", rolle: "hoved", børn: [
+      { s: [7, 5.4, 0.5], p: [0, 25, 4.6], f: "#a8d4f4", m: "hud" },
+      ...øjne(1.8, 26.2, 4.9, 2.5),
+      { s: [1.6, 1.2, 0.6], p: [0, 24.6, 5], f: "#7ec8ff" },
+      { s: [3.5, 0.8, 0.4], p: [0, 23.2, 4.9], f: "#3a5a8a" },
+      { s: [1.5, 3, 1.5], p: [-3, 30.8, 0], f: "#9ad8ff" }, { s: [1.5, 3, 1.5], p: [3, 30.8, 0], f: "#9ad8ff" },
+      { s: [3, 2, 3], p: [0, 30.2, 0], f: "#ffffff" },
+    ] },
+  ] },
+);
 // Dyr, man kan ride på: tryk på dem, så sidder man på ryggen (biler.js og spil.js)
 for (const id of ["ko", "gris", "svampeko", "rensdyr", "dalmatiner", "enhjorning", "drage", "hest", "langhals", "triceratops", "tohovedko", "foniks", "regnbueenhjorning", "rosaenhjorning", "pegasus"]) {
   const d = DYR.find(x => x.id === id);
   if (d) d.ride = true;
 }
-// ---------- Byg et dyr af klodser ----------
-const kasse = new THREE.BoxGeometry(1, 1, 1);
-const S = 1 / 16;
-export function byggDyr(def) {
-  const g = new THREE.Group();
-  const u = { ben: [], hoved: [], vinge: [], hale: [], arm: [], flamme: [], regnbue: [], rul: [] };
-  function del(d, forælder, fp) {
-    const [w, h, dd] = d.s, [x, y, z] = d.p;
-    const pivot = d.rolle === "ben" ? [x, y + h / 2, z]
-      : d.rolle === "hoved" ? [x, y - h / 2, z - dd / 2]
-      : d.rolle === "vinge" ? [x - Math.sign(x) * w / 2, y, z]
-      : d.rolle === "hale" ? [x, y, z + dd / 2]
-      : d.rolle === "arm" ? [x, y, z - dd / 2] : [x, y, z];
-    const grp = new THREE.Group();
-    grp.position.set((pivot[0] - fp[0]) * S, (pivot[1] - fp[1]) * S, (pivot[2] - fp[2]) * S);
-    const mat = d.lys ? new THREE.MeshBasicMaterial({ color: d.f })
-      : new THREE.MeshLambertMaterial({ color: d.f, transparent: !!d.gennemsigtig, opacity: d.gennemsigtig || 1 });
-    const m = new THREE.Mesh(kasse, mat);
-    m.scale.set(w * S, h * S, dd * S);
-    m.position.set((x - pivot[0]) * S, (y - pivot[1]) * S, (z - pivot[2]) * S);
-    grp.add(m);
-    forælder.add(grp);
-    grp.userData.fase = d.fase || 0;
-    grp.userData.side = Math.sign(x) || 1;
-    if (d.rolle) u[d.rolle].push(grp);
-    if (d.regnbue) u.regnbue.push(mat);
-    for (const b of d.børn || []) del(b, grp, pivot);
+// Skindet på hver art (se MØNSTER længere nede) — pels er standard
+const HUDE = {
+  uld: ["faar", "skyfaar"],
+  fjer: ["hone", "and", "zombiehone", "papegoje", "kylling", "foniks", "pingvin"],
+  skæl: ["dino", "langhals", "triceratops", "dinounge", "flyveogle", "drage", "klovnfisk", "blaafisk", "skildpadde", "krabbe"],
+  hud: ["fro", "atomfro", "snegl", "hval", "blaeksprutte", "rumvaesen", "zombie", "atomzombie", "kaempezombie"],
+  glat: ["gummibjorn", "gummibjorngron", "spogelse", "hoppesvamp", "lavaklump"],
+  metal: ["robot"],
+};
+for (const [hud, ids] of Object.entries(HUDE)) for (const id of ids) { const d = DYR.find(x => x.id === id); if (d && !d.hud) d.hud = hud; }
+// ---------- Skindet: en lille pixel-tekstur på hver klods (som skindet på et Minecraft-dyr) ----------
+// Teksturen er grå og ganges med klodsens farve, så samme skind passer til alle farver. Mønstret vælges
+// med hud: på dyret (eller m: på en enkelt klods): "pels" (standard), "uld", "fjer", "skæl", "stof", "hud",
+// "træ", "metal" eller "glat". Kanterne er lidt mørkere, og siderne bliver mørkere nedad, så dyret får form.
+const MØNSTER = {
+  glat: () => 1,
+  pels: (x, y, r) => 1 - r * 0.1 - (r > 0.9 ? 0.06 : 0),
+  uld: (x, y, r) => 0.9 + 0.1 * hashet(x >> 1, y >> 1) - r * 0.04 + ((x + y * 3) % 5 === 0 ? 0.04 : 0),
+  fjer: (x, y, r) => ((y + (x >> 1)) % 3 === 0 ? 0.9 : 1) - r * 0.04,
+  skæl: (x, y, r) => ((x + ((y >> 1) & 1)) % 2 === 0 && (y & 1) === 0 ? 0.86 : 0.99) - r * 0.04,
+  stof: (x, y, r) => (x & 1 ? 0.95 : 1) - r * 0.03,
+  hud: (x, y, r) => 1 - r * 0.035,
+  træ: (x, y, r) => (y % 3 === 0 ? 0.88 : 0.98) - r * 0.05 - ((x * 7 + y) % 11 === 0 ? 0.08 : 0),
+  metal: (x, y, r) => (y === 1 ? 1 : 0.92) - r * 0.03,
+};
+function hashet(x, y) { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+
+// Tegn én flade (fw × fh pixels) af et skind ind i billedet px (bredde W) ved (rx, ry)
+function tegnFlade(px, W, rx, ry, fw, fh, mønster, side, frø) {
+  const fn = MØNSTER[mønster] || MØNSTER.pels, kant = fw >= 4 && fh >= 4 && mønster !== "glat", grund = side === "bund" ? 0.86 : 1;
+  for (let j = 0; j < fh; j++) for (let i = 0; i < fw; i++) {
+    let v = grund * fn(i, j, hashet(i + frø * 31, j + frø * 17));
+    if (side === "side" && fh >= 3) v *= 1 - 0.12 * (j / (fh - 1));            // mørkere nedad
+    if (kant && (i === 0 || j === 0 || i === fw - 1 || j === fh - 1)) v *= (i === 0 || i === fw - 1) && (j === 0 || j === fh - 1) ? 0.82 : 0.89;
+    const k = ((ry + j) * W + rx + i) * 4, g = Math.round(Math.max(0, Math.min(1, v)) * 255);
+    px[k] = px[k + 1] = px[k + 2] = g; px[k + 3] = 255;
   }
-  for (const d of def.dele) del(d, g, [0, 0, 0]);
+}
+
+// ---------- Byg et dyr af klodser ----------
+// Alle klodser i den samme del (kroppen, hvert ben, hovedet, halen …) smeltes sammen til én figur med farverne
+// i hjørnerne og ét skind til hele dyret. Så tegnes et dyr med en håndfuld kald i stedet for et pr. klods,
+// og der er plads til mange flere dyr — og flere detaljer — på en iPad. Formen gemmes for hver dyreart.
+const S = 1 / 16;
+const PIVOT = {                                     // hvor hver slags del drejer om (benene i hoften, hovedet i nakken …)
+  ben: (x, y, z, w, h, dd) => [x, y + h / 2, z], skulder: (x, y, z, w, h, dd) => [x, y + h / 2, z],
+  hoved: (x, y, z, w, h, dd) => [x, y - h / 2, z - dd / 2], vinge: (x, y, z, w) => [x - Math.sign(x) * w / 2, y, z],
+  hale: (x, y, z, w, h, dd) => [x, y, z + dd / 2], arm: (x, y, z, w, h, dd) => [x, y, z - dd / 2],
+};
+const formLager = new WeakMap();                    // dyreart → { tekstur, dele: [{ geo, pivot, … }] }
+
+// De seks sider af en klods: hjørnet nederst til venstre (set udefra), retningen mod højre og op, og hvilken side af skindet
+const SIDER = [
+  { n: [0, 0, 1], bl: [-1, -1, 1], h: [1, 0, 0], o: [0, 1, 0], flade: "front", side: "side" },
+  { n: [0, 0, -1], bl: [1, -1, -1], h: [-1, 0, 0], o: [0, 1, 0], flade: "bag", side: "side" },
+  { n: [1, 0, 0], bl: [1, -1, 1], h: [0, 0, -1], o: [0, 1, 0], flade: "højre", side: "side" },
+  { n: [-1, 0, 0], bl: [-1, -1, -1], h: [0, 0, 1], o: [0, 1, 0], flade: "venstre", side: "side" },
+  { n: [0, 1, 0], bl: [-1, 1, 1], h: [1, 0, 0], o: [0, 0, -1], flade: "top", side: "top" },
+  { n: [0, -1, 0], bl: [-1, -1, -1], h: [1, 0, 0], o: [0, 0, 1], flade: "bund", side: "bund" },
+];
+
+// Gå alle dele igennem: hvilke klodser hører til hvilken bevægelig del, og hvilket skind skal de have?
+function lavForm(def) {
+  const dele = [], skind = new Map();
+  let ryg = null, rygRum = 0;
+  const lille = (w, h, dd) => [w, h, dd].filter(v => v > 2.5).length < 2;          // øjne, næser, små pletter: glatte
+  function tilføj(d, mål, iRolle) {
+    const [w, h, dd] = d.s, [x, y, z] = d.p;
+    let her = mål;
+    if (d.rolle) {                                   // en del, der bevæger sig for sig selv: sin egen gruppe
+      const pivot = PIVOT[d.rolle]?.(x, y, z, w, h, dd) ?? [x, y, z];
+      her = { rolle: d.rolle, pivot, forælder: mål, fase: d.fase || 0, side: Math.sign(x) || 1, kasser: [], særlige: [] };
+      dele.push(her); iRolle = true;
+    }
+    const mønster = d.lys ? "glat" : d.m || (lille(w, h, dd) ? "glat" : def.hud || "pels");
+    const pw = Math.max(1, Math.round(w)), ph = Math.max(1, Math.round(h)), pd = Math.max(1, Math.round(dd));
+    const nøgle = `${pw},${ph},${pd},${mønster}`;
+    if (!skind.has(nøgle)) skind.set(nøgle, { pw, ph, pd, mønster, frø: skind.size + 1 });
+    const k = { w, h, dd, x, y, z, f: d.f, skind: skind.get(nøgle) };
+    if (d.lys || d.gennemsigtig || d.regnbue) {          // lysende, gennemsigtige og regnbue-klodser samles for sig
+      const slags = d.lys && d.regnbue ? "lysregnbue" : d.lys ? "lys" : d.regnbue ? "regnbue" : `g${d.gennemsigtig}`;
+      let s = her.særlige.find(x => x.slags === slags);
+      if (!s) her.særlige.push(s = { slags, lys: !!d.lys, regnbue: !!d.regnbue, gennemsigtig: d.gennemsigtig, f: d.f, kasser: [] });
+      s.kasser.push(k);
+    } else her.kasser.push(k);
+    if (!iRolle && w * h * dd > rygRum) { rygRum = w * h * dd; ryg = k; }          // den største klods på kroppen = ryggen
+    for (const b of d.børn || []) tilføj(b, her, iRolle);
+  }
+  const rod = { rolle: null, pivot: [0, 0, 0], forælder: null, kasser: [], særlige: [] };
+  dele.unshift(rod);
+  for (const d of def.dele) tilføj(d, rod, false);
+  const tekstur = lavSkind([...skind.values()]);
+  for (const del of dele) {
+    del.geo = del.kasser.length ? kasseGeo(del.kasser, del.pivot, tekstur) : null;
+    for (const s of del.særlige) s.geo = kasseGeo(s.kasser, del.pivot, tekstur, s.regnbue);    // regnbue: farven sættes i materialet
+  }
+  const rygBoks = ryg && new THREE.Box3(
+    new THREE.Vector3((ryg.x - ryg.w / 2) * S, (ryg.y - ryg.h / 2) * S, (ryg.z - ryg.dd / 2) * S),
+    new THREE.Vector3((ryg.x + ryg.w / 2) * S, (ryg.y + ryg.h / 2) * S, (ryg.z + ryg.dd / 2) * S));
+  return { tekstur, dele, rygBoks };
+}
+
+// Pak alle skindene ind i ét billede (række for række) og tegn dem
+function lavSkind(liste) {
+  liste.sort((a, b) => (b.pd + b.ph) - (a.pd + a.ph));
+  const breddeAf = s => 2 * (s.pw + s.pd) + 2, højdeAf = s => s.pd + s.ph + 2;
+  const W = Math.min(1024, Math.max(64, 2 ** Math.ceil(Math.log2(Math.max(...liste.map(breddeAf))))));
+  let x = 0, y = 0, række = 0;
+  for (const s of liste) {
+    if (x + breddeAf(s) > W) { x = 0; y += række; række = 0; }
+    s.rx = x + 1; s.ry = y + 1; x += breddeAf(s); række = Math.max(række, højdeAf(s));
+  }
+  const H = 2 ** Math.ceil(Math.log2(Math.max(4, y + række)));   // to-tals-potens, så alle iPads kan lave mipmaps
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"), billede = g.createImageData(W, H), px = billede.data;
+  px.fill(255);
+  for (const s of liste) {
+    const { pw, ph, pd, rx, ry, mønster, frø } = s;
+    s.flader = {
+      top: [rx + pd, ry, pw, pd], bund: [rx + pd + pw, ry, pw, pd],
+      venstre: [rx, ry + pd, pd, ph], front: [rx + pd, ry + pd, pw, ph], højre: [rx + pd + pw, ry + pd, pd, ph], bag: [rx + 2 * pd + pw, ry + pd, pw, ph],
+    };
+    for (const [navn, [fx, fy, fw, fh]] of Object.entries(s.flader)) tegnFlade(px, W, fx, fy, fw, fh, mønster, navn === "top" ? "top" : navn === "bund" ? "bund" : "side", frø);
+  }
+  g.putImageData(billede, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.colorSpace = THREE.NoColorSpace;               // grå tal, der ganges med farven
+  Object.assign(t.userData, { W, H });
+  return t;
+}
+
+// Én figur af mange klodser: hjørner, retninger, farver og skind (positioner i forhold til delens drejepunkt)
+function kasseGeo(kasser, pivot, tekstur, hvid = false) {
+  const n = kasser.length, pos = new Float32Array(n * 72), nor = new Float32Array(n * 72), farve = new Float32Array(n * 72), uv = new Float32Array(n * 48);
+  const idx = new (n * 24 > 65535 ? Uint32Array : Uint16Array)(n * 36), c = new THREE.Color(), { W, H } = tekstur.userData;
+  let v = 0, t = 0;
+  for (const k of kasser) {
+    const hx = k.w * S / 2, hy = k.h * S / 2, hz = k.dd * S / 2, cx = (k.x - pivot[0]) * S, cy = (k.y - pivot[1]) * S, cz = (k.z - pivot[2]) * S;
+    c.set(hvid ? "#ffffff" : k.f);
+    for (const sd of SIDER) {
+      const [fx, fy, fw, fh] = k.skind.flader[sd.flade];
+      const bredde = Math.abs(sd.h[0]) * hx + Math.abs(sd.h[1]) * hy + Math.abs(sd.h[2]) * hz, højde = Math.abs(sd.o[0]) * hx + Math.abs(sd.o[1]) * hy + Math.abs(sd.o[2]) * hz;
+      const bl = [cx + sd.bl[0] * hx, cy + sd.bl[1] * hy, cz + sd.bl[2] * hz];
+      const hjørner = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      hjørner.forEach(([a, b], i) => {
+        const p = (v + i) * 3;
+        for (let q = 0; q < 3; q++) { pos[p + q] = bl[q] + sd.h[q] * bredde * 2 * a + sd.o[q] * højde * 2 * b; nor[p + q] = sd.n[q]; }
+        farve[p] = c.r; farve[p + 1] = c.g; farve[p + 2] = c.b;
+        uv[(v + i) * 2] = (fx + a * fw) / W; uv[(v + i) * 2 + 1] = 1 - (fy + (1 - b) * fh) / H;
+      });
+      idx.set([v, v + 1, v + 2, v, v + 2, v + 3], t);
+      v += 4; t += 6;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  g.setAttribute("color", new THREE.BufferAttribute(farve, 3));
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.computeBoundingSphere(); g.computeBoundingBox();
+  return g;
+}
+
+export function byggDyr(def) {
+  let form = formLager.get(def);
+  if (!form) { form = lavForm(def); formLager.set(def, form); }
+  const g = new THREE.Group();
+  const u = { ben: [], hoved: [], vinge: [], hale: [], arm: [], flamme: [], regnbue: [], rul: [], skulder: [] };
+  const mat = new THREE.MeshLambertMaterial({ map: form.tekstur, vertexColors: true });   // ét materiale til hele dyret
+  const særMat = {};                                  // og ét til hver slags særlige klodser
+  const særligt = s => særMat[s.slags] ??= s.slags === "lysregnbue" ? new THREE.MeshBasicMaterial({ color: s.f })
+    : s.lys ? new THREE.MeshBasicMaterial({ vertexColors: true })
+    : s.regnbue ? new THREE.MeshLambertMaterial({ color: s.f, map: form.tekstur })
+    : new THREE.MeshLambertMaterial({ map: form.tekstur, vertexColors: true, transparent: true, opacity: s.gennemsigtig, depthWrite: false });
+  const grupper = new Map([[form.dele[0], g]]);
+  for (const del of form.dele) {
+    let grp = g;
+    if (del.rolle) {                                 // en bevægelig del: sin egen gruppe, der drejer om sit drejepunkt
+      const fp = del.forælder.pivot;
+      grp = new THREE.Group();
+      grp.position.set((del.pivot[0] - fp[0]) * S, (del.pivot[1] - fp[1]) * S, (del.pivot[2] - fp[2]) * S);
+      grupper.get(del.forælder).add(grp);
+      grupper.set(del, grp);
+      grp.userData.fase = del.fase; grp.userData.side = del.side;
+      u[del.rolle]?.push(grp);
+    }
+    if (del.geo) grp.add(new THREE.Mesh(del.geo, mat));
+    for (const s of del.særlige) {                   // klodser, der lyser, er gennemsigtige eller skifter farve
+      const m = new THREE.Mesh(s.geo, særligt(s));
+      if (s.gennemsigtig) m.renderOrder = 2;         // tegnes efter resten, så man kan se ind i dem
+      grp.add(m);
+    }
+  }
+  for (const k of ["regnbue", "lysregnbue"]) if (særMat[k]) u.regnbue.push(særMat[k]);
+  u.ryg = form.rygBoks;                              // så rytteren sætter sig på kroppen (biler.js)
   g.userData = u;
   g.scale.setScalar(def.skala || 1);
   return g;
+}
+
+// ---------- En blød, rund skygge under dyret, så det står på jorden (samme skygge-tekstur til alle) ----------
+let skyggeMat = null;
+const skyggeGeo = new THREE.PlaneGeometry(1, 1);
+export function lavSkygge(scene, bredde, længde) {
+  if (!skyggeMat) {
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const g = c.getContext("2d"), grad = g.createRadialGradient(32, 32, 4, 32, 32, 31);
+    grad.addColorStop(0, "rgba(0,0,0,.55)"); grad.addColorStop(0.6, "rgba(0,0,0,.32)"); grad.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+    skyggeMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  }
+  const m = new THREE.Mesh(skyggeGeo, skyggeMat);
+  m.userData.str = [Math.max(0.35, bredde), Math.max(0.35, længde)];
+  m.renderOrder = 1;
+  scene.add(m);
+  return m;
+}
+// Læg skyggen på den første faste blok under fødderne — mindre, jo højere oppe dyret er (ingen jord tæt på: væk)
+export function placerSkygge(m, verden, pos, jord, yaw) {
+  let y = jord ? pos.y : null;
+  if (y === null) {
+    const x = Math.floor(pos.x), z = Math.floor(pos.z);
+    for (let yy = Math.floor(pos.y); yy > pos.y - 8 && yy > 0; yy--) if (verden.erFast(x, yy - 1, z)) { y = yy; break; }
+  }
+  m.visible = y !== null;
+  if (y === null) return;
+  const k = Math.max(0.35, 1 - (pos.y - y) / 7), [b, l] = m.userData.str;
+  m.position.set(pos.x, y + 0.02, pos.z);
+  m.rotation.set(-Math.PI / 2, 0, yaw);
+  m.scale.set(b * k, l * k, 1);
 }
 
 // ---------- Et levende dyr i verdenen ----------
@@ -799,6 +1109,7 @@ export class Dyr {
     const boks = new THREE.Box3().setFromObject(this.model), str = boks.getSize(new THREE.Vector3());
     this.b = Math.min(0.42, Math.max(0.15, Math.max(str.x, str.z) * 0.32));
     this.h = Math.min(1.8, Math.max(0.3, str.y * 0.9));
+    this.skygge = lavSkygge(scene, str.x * 0.75 + 0.15, str.z * 0.75 + 0.15);
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3();
     this.yaw = Math.random() * Math.PI * 2; this.målYaw = this.yaw;
     this.tid = Math.random() * 2; this.går = false; this.jord = false; this.fase = 0; this.t = Math.random() * 10;
@@ -811,6 +1122,7 @@ export class Dyr {
     const d = this.def, u = this.model.userData;
     this.t += dt; this.tid -= dt;
     if (this.holdt) {                                      // en tornado snurrer dyret rundt (tornado.js flytter det)
+      this.skygge.visible = false;
       this.model.position.copy(this.pos);
       this.model.rotation.set(Math.sin(this.t * 7) * 0.3, this.model.rotation.y + dt * 9, 0);
       return;
@@ -940,6 +1252,7 @@ export class Dyr {
     this.model.scale.set(k * (1 + hop), k * (1 - hop), k * (1 + hop));
     this.model.position.copy(this.pos);
     this.model.rotation.set(0, this.yaw + (this.danser ? Math.sin(this.t * 6) * 0.4 : 0), this.danser ? Math.sin(this.t * 6) * 0.12 : 0);
+    placerSkygge(this.skygge, this.v, this.pos, this.jord, this.yaw);
 
     this.lydTid -= dt;
     if (this.lydTid <= 0) { this.lydTid = 8 + Math.random() * 12; if (afst < 12) Lyd.dyrLyd(d.lyd, afst); }
@@ -955,8 +1268,8 @@ export class Dyr {
   }
 
   fjern() {
-    this.scene.remove(this.model);
-    this.model.traverse(c => { if (c.material) c.material.dispose(); });
+    this.scene.remove(this.model); this.scene.remove(this.skygge);
+    this.model.traverse(c => { if (c.material) c.material.dispose(); });   // formen og skindet deles af arten og bliver
   }
 }
 
