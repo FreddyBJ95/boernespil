@@ -243,13 +243,22 @@ export class Stenring {
   har(id) { return this.data.fundet.includes(id); }
 
   // Knapper til superkræfterne og guldfløjten (højre side af skærmen)
+  // På en tablet står de i deres egen kolonne lige til venstre for ⬆ 🕊️ 🎤, med bunden ud for ⬆,
+  // så de aldrig ligger oven i dem — heller ikke når 🎤 (sammen) eller ⬇ (flyve) gør den kolonne højere.
+  // Med mus er hop-knapperne væk, og så står kræfterne ude ved kanten midt på skærmen.
   lavKnapper() {
     const st = document.createElement("style");
-    st.textContent = `#kræfter { position: fixed; right: 12px; top: 50%; transform: translateY(-50%); z-index: 6; display: none; flex-direction: column; gap: 10px; }
-      .i-gang.uendelig #kræfter, .i-gang.guldslot #kræfter { display: flex; }
+    st.textContent = `#kræfter { position: fixed; right: 124px; bottom: calc(var(--s) + 34px); z-index: 6; display: none;
+        grid-template-columns: 62px; gap: 10px; }
+      .i-gang.uendelig #kræfter, .i-gang.guldslot #kræfter { display: grid; }
       .i-kampvogn #kræfter { display: none !important; }
-      #kræfter button { width: 62px; height: 62px; border-radius: 50%; font-size: 30px; border: 3px solid #fff8; background: #0006; }
-      #kræfter button.aktiv { background: #ffd23fcc; }`;
+      .mus #kræfter { right: 12px; bottom: auto; top: 50%; transform: translateY(-50%); }
+      #kræfter button { width: 62px; height: 62px; border-radius: 50%; font-size: 30px; padding: 0; border: 3px solid #fff8; background: #0006; }
+      #kræfter button.aktiv { background: #ffd23fcc; }
+      @media (max-width: 700px), (max-height: 560px) {
+        #kræfter { right: 104px; grid-template-columns: repeat(2, 52px); gap: 8px; direction: rtl; }
+        #kræfter button { width: 52px; height: 52px; font-size: 25px; }
+      }`;
     document.head.appendChild(st);
     this.knapper = document.createElement("div"); this.knapper.id = "kræfter"; document.body.appendChild(this.knapper);
     this.slør = hvidtSlør();

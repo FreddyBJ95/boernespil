@@ -1,5 +1,9 @@
 Broekraft Server lader 1–8 børn bygge i samme Broekraft-verden på familiens eget wifi.
 
+**Nyt i 0.6.4**
+- 🦖 Superkræft-knapperne fra de magiske sten ligger ikke længere oven i ⬆, 🕊️ og 🎤 på tablets. De står nu i deres
+  egen kolonne lige til venstre for hop-knapperne, og på små skærme i to kolonner.
+
 **Nyt i 0.6.3**
 - 🪟 Intet sort cmd-vindue på Windows: programmet har fået et græsblok-ikon og kører i baggrunden. Kontrolpanelet i
   browseren er stedet, hvor man ser og lukker serveren. Starter man den igen, mens den kører, åbner kontrolpanelet bare.
