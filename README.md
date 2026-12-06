@@ -21,7 +21,8 @@ Første gang skal der være internet. Bagefter virker spillene også offline.
 Forsiden har faner, så man kan vælge kategori (appen husker den sidste):
 
 - 🧊 **3D:** ⛏️ Broekraft (byggespil i Minecraft-stil med mange verdener), 🎣 Mærkelige fisk, 🏁 Rulle Rasmus (styr en blob gennem fem baner ved at vippe iPad'en eller trykke),
-  🍔 Burgerløbet (saml ingredienser på vejen, og send burgeren ind i munden på kæmpen), ⚔️ Våbensimulator (lyssværd, ildsværd og rigtige våben på en skydebane)
+  🍔 Burgerløbet (saml ingredienser på vejen, og send burgeren ind i munden på kæmpen), ⚔️ Våbensimulator (lyssværd, ildsværd og rigtige våben på en skydebane),
+  og fem byggespil: 🚂 Togland, 🏰 Sandslottet, 🚀 Raketværkstedet, 🐮 Bondegården og 🧱 Vakletårnet (se nederst)
 - 🎮 **2D:** 🎈 Pop ballonerne (stryg over ballonerne som i Fruit Ninja), 🍔 Byg en burger (byg en burger og giv den til den sultne mand),
   🦄 Min enhjørning (lav din egen enhjørning, giv den sadel og pynt på, vask og fodr den), 🚜 Vaskehallen, 🐍 Fjollet Slange,
   🔫 Våbenvæggen (et våben set fra siden på et bord: hold fingeren nede og skyd — med sci-fi-våben og et lysværd)
@@ -148,3 +149,29 @@ energihagl og slim med lyn, eksplosioner og kamerastød. Lysværdet tændes med 
 | `billeder/` | De udklippede fotos — kilder og licenser står i `billeder/KILDER.txt` |
 
 `spil/vaabenvaeg/?prøve` giver adgang til spillet i konsollen (`spil`).
+
+## Byggespillene
+Fem små 3D-byggespil i samme klods-stil som Broekraft. Alle styres med én finger (to fingre drejer og zoomer), og det man
+bygger, bliver gemt på tabletten.
+
+- 🚂 **Togland** (`spil/togland/`): træk skinner med fingeren, byg stationer, bjerge med tunneller, huse og træer. Tryk Kør!, og
+  dyrene hopper på toget ved stationerne.
+- 🏰 **Sandslottet** (`spil/sandslottet/`): byg tårne og mure af sand, grav en voldgrav ud til havet, og sæt flag og muslinger på.
+  Bølgen kommer af sig selv (eller med knappen) — en voldgrav med vand stopper den.
+- 🚀 **Raketværkstedet** (`spil/raketvaerkstedet/`): sæt dele sammen til en raket (motoren havner altid nederst og spidsen øverst).
+  Jo flere tanke og boostere, jo længere kan den flyve: 1 = Månen, 2 = Mars, 3 = Saturn.
+- 🐮 **Bondegården** (`spil/bondegaarden/`): byg hegn, stald, dam, mudder og hø. Tryk Kald dyr — dyrene kommer kun, når de har det,
+  de ønsker sig (grisene vil have mudder, ænderne en dam …).
+- 🧱 **Vakletårnet** (`spil/vakletaarnet/`): stabl klodser med rigtig fysik og se, hvor højt tårnet kan blive, før det vælter
+  (måleren går fra mus til træ). Puf! skubber til det.
+
+| Fil | Indhold |
+|---|---|
+| `spil/byg-faelles/motor.js` | Fælles 3D-motor: kamera, lys, skygger og fingrene (tryk, træk, drej og zoom) |
+| `spil/byg-faelles/klods.js` | 16×16 pixel-mønstre og klods-figurer (alt er bygget af kasser) |
+| `spil/byg-faelles/braet.js` | Brættet med felter, øen, træer, blomster og skyer |
+| `spil/byg-faelles/ui.js` · `byg.css` | Knapperne, værktøjsbakken med små 3D-billeder, beskeder og gemning |
+| `spil/byg-faelles/pynt.js` · `dyr.js` | Røg, støv, hjerter og stjerner · Broekrafts dyr i byggespillene |
+| `<spil>/spil.js` | Selve spillet; de andre filer i mappen er dets egne ting (skinner og tog, sandslot, raketdele, gård, klodser og værelse) |
+
+Lydene lånes fra `spil/broekraft/lyd.js`, og Vakletårnets fysik er Rapier fra `spil/nedrivning/rapier/`.

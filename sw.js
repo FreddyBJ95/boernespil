@@ -1,11 +1,11 @@
 // ===== Service Worker — gør spillene installerbare og tilgængelige offline =====
 // Bump dette tal når der ændres filer. Tabletten henter så kun de filer, der faktisk er ændret (se fyldCache).
-const CACHE = "boernespil-v100";
+const CACHE = "boernespil-v101";
 
 // Listen over alle filer på GitHub med git's fingeraftryk — så kan vi se, hvilke filer der er ændret.
 const GIT_FILER = "https://api.github.com/repos/FreddyBJ95/boernespil/git/trees/main?recursive=1";
 
-const SPIL = ["balloner", "byg-burger", "enhjoerning", "vask", "slange", "tegne", "piano", "fisk", "broekraft", "rulle-rasmus", "burgerloeb", "nedrivning", "brudpunkt", "kuglebanen", "skrot-og-brag", "vaabensimulator", "vaabenvaeg", "karrusel"];
+const SPIL = ["balloner", "byg-burger", "enhjoerning", "vask", "slange", "tegne", "piano", "fisk", "broekraft", "rulle-rasmus", "burgerloeb", "nedrivning", "brudpunkt", "kuglebanen", "skrot-og-brag", "vaabensimulator", "vaabenvaeg", "karrusel", "togland", "sandslottet", "raketvaerkstedet", "bondegaarden", "vakletaarnet"];
 const VOKSENSPIL = ["det-sidste-lys", "skrotstorm", "krystaljaegerne"];
 
 // Spil der består af flere filer end index.html
@@ -53,6 +53,13 @@ const EKSTRA = [
     ...["glock", "m9", "deagle", "mp5", "m4", "m4_magasin", "ak47", "m249", "gravitation", "straale", "hagl", "krabbe"].map(n => `billeder/${n}.webp`)]
     .map(f => `spil/vaabenvaeg/${f}`),
   "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",   // 3D-motoren (se spil/fisk/three.js)
+  // Byggespillene: én fælles motor, og så hvert spils egne dele (dyr og lyde lånes fra Broekraft, fysikken fra Nedrivningsfirmaet)
+  ...["three.js", "motor.js", "klods.js", "pynt.js", "ui.js", "byg.css", "braet.js", "dyr.js"].map(f => `spil/byg-faelles/${f}`),
+  ...["spil.js", "land.js", "skinner.js", "tog.js", "forside.jpg"].map(f => `spil/togland/${f}`),
+  ...["spil.js", "slot.js", "forside.jpg"].map(f => `spil/sandslottet/${f}`),
+  ...["spil.js", "dele.js", "forside.jpg"].map(f => `spil/raketvaerkstedet/${f}`),
+  ...["spil.js", "gaard.js", "forside.jpg"].map(f => `spil/bondegaarden/${f}`),
+  ...["spil.js", "klodser.js", "vaerelse.js", "forside.jpg"].map(f => `spil/vakletaarnet/${f}`),
 ];
 
 const FILER = [

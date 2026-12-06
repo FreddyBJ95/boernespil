@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Bondegården</title>
+  <meta name="theme-color" content="#92d4fc">
+  <link rel="stylesheet" href="../byg-faelles/byg.css">
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div class="byg-henter" id="henter">Henter dyrene …</div>
+  <script src="../../effekter.js"></script>
+  <script>
+    // Hvis 3D ikke kan hentes (fx ingen internet første gang), så sig det pænt
+    setTimeout(function () {
+      if (window.bondegaardenKlar) return;
+      var h = document.getElementById("henter");
+      h.textContent = "Kunne ikke hente spillet. Tryk her for at prøve igen.";
+      h.style.pointerEvents = "auto"; h.onclick = function () { location.reload(); };
+    }, 20000);
+  </script>
+  <script type="module" src="spil.js"></script>
+</body>
+</html>

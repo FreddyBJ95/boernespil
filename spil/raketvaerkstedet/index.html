@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Raketværkstedet</title>
+  <meta name="theme-color" content="#2b1d5c">
+  <link rel="stylesheet" href="../byg-faelles/byg.css">
+  <style>
+    body { --himmel: linear-gradient(180deg, #1c1347 0%, #3b2a7a 45%, #7a5cb8 80%, #f0a77a 100%); }
+    /* rummet: himlen bliver helt mørk, når raketten flyver op (et lag der toner frem) */
+    body::before {
+      content: ""; position: fixed; inset: 0; background: linear-gradient(180deg, #05030f 0%, #0d0828 60%, #1b1240 100%);
+      opacity: 0; transition: opacity 2.5s;
+    }
+    body.rum::before { opacity: 1; }
+    /* månen hænger på himlen bag øen */
+    body::after {
+      content: ""; position: fixed; right: 12vw; top: 16vh; width: 11vmin; height: 11vmin; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fffbe8 0%, #f1e7c4 55%, #d8c99a 100%);
+      box-shadow: 0 0 40px rgba(255, 240, 190, .45); transition: opacity 1.5s;
+    }
+    body.rum::after { opacity: 0; }
+
+    /* rejsepanelet: hvilke planeter raketten kan nå */
+    .rejse {
+      position: fixed; z-index: 11; right: max(16px, env(safe-area-inset-right)); top: calc(max(14px, env(safe-area-inset-top)) + 2px);
+      display: flex; gap: 8px; padding: 8px 10px; border-radius: 26px; background: rgba(13, 8, 34, .55); color: #fff;
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: opacity .4s;
+    }
+    .rejse .planet { width: 74px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 18px; transition: background .3s, transform .3s; }
+    .rejse .planet.nu { background: rgba(255, 210, 63, .95); color: #1a1033; transform: translateY(2px) scale(1.06); }
+    .rejse .planet.lås { opacity: .55; }
+    .rejse .kugle { position: relative; width: 38px; height: 38px; border-radius: 50%; box-shadow: inset -6px -6px 0 rgba(0, 0, 0, .18); }
+    .rejse .ring { position: absolute; left: -9px; right: -9px; top: 15px; height: 8px; border-radius: 50%; border: 3px solid #f6dca2; transform: rotate(-14deg); }
+    .rejse .kugle i { position: absolute; right: -6px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #1a1033; }
+    .rejse .planet.nu .kugle i { background: #fff; }
+    .rejse .planet.ok .kugle i { background: #2fae5a; }
+    .rejse b { font-size: 15px; line-height: 1.1; }
+    .rejse small { font-size: 11px; font-weight: 700; opacity: .8; white-space: nowrap; }
+    body:has(.flyver) .rejse { opacity: .35; }
+
+    /* mens raketten flyver, gemmer vi delene og de små knapper */
+    .byg-ui.flyver .byg-bakke, .byg-ui.flyver .byg-rund.mellem, .byg-ui.flyver .byg-drej { opacity: 0; pointer-events: none; transition: opacity .4s; }
+    .byg-bakke, .byg-rund.mellem, .byg-drej { transition: opacity .4s; }
+
+    /* værktøjet blinker, når raketten mangler netop den del */
+    .byg-værktøj.blink { animation: blink .5s ease-in-out 3; }
+    @keyframes blink { 50% { background: #ffd23f; transform: translateX(8px) scale(1.08); } }
+
+    /* nedtællingen: store tal midt på skærmen */
+    .nedtaelling {
+      position: fixed; z-index: 12; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.4); opacity: 0;
+      font-size: clamp(90px, 22vmin, 200px); font-weight: 900; color: #fff; pointer-events: none; white-space: nowrap;
+      text-shadow: 0 6px 0 #d93a2b, 0 12px 30px rgba(0, 0, 0, .4);
+    }
+    .nedtaelling.vis { animation: tal 1s ease-out forwards; }
+    @keyframes tal { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 25% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 70% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3); } }
+
+    @media (max-width: 700px) {
+      .rejse { top: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 140px); }
+      .rejse .planet { width: 60px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div class="byg-henter" id="henter">Henter raketdelene …</div>
+  <script src="../../effekter.js"></script>
+  <script>
+    // Hvis 3D ikke kan hentes (fx ingen internet første gang), så sig det pænt
+    setTimeout(function () {
+      if (window.raketvaerkstedetKlar) return;
+      var h = document.getElementById("henter");
+      h.textContent = "Kunne ikke hente spillet. Tryk her for at prøve igen.";
+      h.style.pointerEvents = "auto"; h.onclick = function () { location.reload(); };
+    }, 20000);
+  </script>
+  <script type="module" src="spil.js"></script>
+</body>
+</html>
