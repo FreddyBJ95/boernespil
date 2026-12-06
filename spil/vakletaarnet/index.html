@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Vakletårnet</title>
+  <meta name="theme-color" content="#ffd6ad">
+  <link rel="stylesheet" href="../byg-faelles/byg.css">
+  <style>
+    body { --himmel: linear-gradient(180deg, #ffd6ad 0%, #ffe3c4 100%); }
+    /* Højdemåleren i venstre side: dyrene viser, hvor højt tårnet er */
+    .maaler {
+      position: fixed; left: max(18px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 84px);
+      bottom: calc(max(16px, env(safe-area-inset-bottom)) + 150px); width: 64px; z-index: 9; pointer-events: none;
+    }
+    .maaler-stang { position: absolute; left: 22px; top: 0; bottom: 0; width: 18px; border-radius: 9px; background: rgba(255, 255, 255, .75);
+      box-shadow: 0 4px 0 rgba(26, 16, 51, .12); overflow: hidden; }
+    .maaler-fyld { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(0deg, #f28c38, #ffd23f); transition: height .4s; }
+    .maaler-trin { position: absolute; left: 0; width: 64px; height: 0; }
+    .maaler-trin span {
+      position: absolute; left: 44px; top: -17px; width: 34px; height: 34px; border-radius: 50%; background: #fff; display: grid; place-items: center;
+      font-size: 20px; box-shadow: 0 3px 0 rgba(26, 16, 51, .14); filter: grayscale(.8); opacity: .75; transition: transform .3s, filter .3s, opacity .3s;
+    }
+    .maaler-trin::before { content: ""; position: absolute; left: 18px; width: 26px; height: 3px; top: -1.5px; background: rgba(26, 16, 51, .25); border-radius: 2px; }
+    .maaler-trin.naaet span { filter: none; opacity: 1; transform: scale(1.12); }
+    .maaler-dig { position: absolute; left: 0; bottom: 0; height: 0; transition: bottom .4s; }
+    .maaler-dig span {
+      position: absolute; left: -6px; top: -14px; padding: 4px 9px; border-radius: 999px; background: #f28c38; color: #fff; font-size: 13px;
+      font-weight: 800; white-space: nowrap; box-shadow: 0 3px 0 #b85f17; transform: translateX(-100%) translateX(26px);
+    }
+    .maaler-dig span { transform: none; left: 46px; margin-left: 36px; }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div class="byg-henter" id="henter">Henter klodserne …</div>
+  <script src="../../effekter.js"></script>
+  <script>
+    // Hvis 3D eller fysikken ikke kan hentes (fx ingen internet første gang), så sig det pænt
+    setTimeout(function () {
+      if (window.vakletaarnetKlar) return;
+      var h = document.getElementById("henter");
+      h.textContent = "Kunne ikke hente spillet. Tryk her for at prøve igen.";
+      h.style.pointerEvents = "auto"; h.onclick = function () { location.reload(); };
+    }, 20000);
+  </script>
+  <script type="module" src="spil.js"></script>
+</body>
+</html>

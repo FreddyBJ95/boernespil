@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Sandslottet</title>
+  <meta name="theme-color" content="#6fc3fb">
+  <link rel="stylesheet" href="../byg-faelles/byg.css">
+  <style>
+    body { --himmel: linear-gradient(180deg, #6fc3fb 0%, #b5e2ff 55%, #e2f5ff 100%); }
+    /* Bølgemåleren: den blå streg vokser, til bølgen kommer */
+    .bølgemåler { flex-wrap: wrap; width: 230px; row-gap: 6px; }
+    .bølgemåler i { display: block; width: 100%; height: 14px; border-radius: 999px; background: #dcecf8; overflow: hidden; }
+    .bølgemåler b { display: block; width: 0; height: 100%; border-radius: 999px; background: #1f6fd1; transition: width .3s linear; }
+    @media (max-width: 700px) { .bølgemåler { width: 170px; } }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div class="byg-henter" id="henter">Henter spanden …</div>
+  <script src="../../effekter.js"></script>
+  <script>
+    // Hvis 3D ikke kan hentes (fx ingen internet første gang), så sig det pænt
+    setTimeout(function () {
+      if (window.sandslottetKlar) return;
+      var h = document.getElementById("henter");
+      h.textContent = "Kunne ikke hente spillet. Tryk her for at prøve igen.";
+      h.style.pointerEvents = "auto"; h.onclick = function () { location.reload(); };
+    }, 20000);
+  </script>
+  <script type="module" src="spil.js"></script>
+</body>
+</html>

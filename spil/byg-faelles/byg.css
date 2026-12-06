@@ -1,0 +1,117 @@
+/* ===== Fælles udseende for byggespillene ===== */
+:root { --blæk: #1a1033; --himmel: linear-gradient(180deg, #92d4fc 0%, #c8ebff 55%, #eaf8ff 100%); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  font-family: ui-rounded, "SF Pro Rounded", "Baloo 2", "Arial Rounded MT Bold", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--himmel); color: var(--blæk);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; touch-action: none; overscroll-behavior: none;
+}
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; padding: 0; }
+.byg-ik { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+/* ---------- Laget med knapper ligger oven på 3D-billedet ---------- */
+.byg-ui { position: fixed; inset: 0; pointer-events: none; z-index: 10;
+  --s: clamp(62px, 8.6vmin, 92px); }
+.byg-ui > * { pointer-events: none; }
+.byg-ui button, .byg-ui a, .byg-chip, .byg-bakke { pointer-events: auto; }
+
+.byg-top {
+  position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+}
+.byg-venstre { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.byg-titel {
+  padding: 8px 18px; border-radius: 999px; background: rgba(13, 8, 34, .62); color: #fff; font-size: clamp(19px, 3vmin, 25px);
+  font-weight: 800; line-height: 1.1; white-space: nowrap;
+}
+.byg-chips { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.byg-chip {
+  display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: #fff; color: var(--blæk);
+  font-size: clamp(16px, 2.5vmin, 20px); font-weight: 800; line-height: 1.1; box-shadow: 0 4px 0 rgba(26, 16, 51, .15); white-space: nowrap;
+}
+.byg-chip.pop { animation: byg-pop .35s; }
+@keyframes byg-pop { 40% { transform: scale(1.14); } }
+
+/* runde knapper: hjem, drej, fortryd */
+.byg-rund {
+  width: 58px; height: 58px; border-radius: 50%; background: #fff; color: var(--blæk); display: grid; place-items: center;
+  box-shadow: 0 4px 0 rgba(26, 16, 51, .18); text-decoration: none; flex: none;
+}
+.byg-rund.lille { width: 52px; height: 52px; background: rgba(255, 255, 255, .85); }
+.byg-rund.mellem { width: 72px; height: 72px; box-shadow: 0 5px 0 rgba(26, 16, 51, .18); }
+.byg-rund:active, .byg-stor:active, .byg-værktøj:active { transform: translateY(3px) scale(.96); }
+.byg-rund[disabled] { opacity: .45; }
+
+/* ---------- Værktøjsbakken ---------- */
+.byg-bund {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: flex-end; gap: 18px;
+  padding: 0 max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.byg-bakke {
+  display: flex; gap: 10px; padding: 12px; border-radius: 30px; background: rgba(255, 255, 255, .72);
+  box-shadow: 0 10px 28px rgba(13, 8, 34, .22); max-width: calc(100vw - 32px - var(--s) * 1.5 - 18px); overflow-x: auto; scrollbar-width: none;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.byg-bakke::-webkit-scrollbar { display: none; }
+.byg-værktøj {
+  width: var(--s); height: calc(var(--s) * 1.08); flex: none; border-radius: 22px; border: 4px solid transparent; background: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px;
+  box-shadow: 0 4px 0 rgba(26, 16, 51, .14); transition: transform .12s;
+}
+.byg-værktøj img { width: calc(var(--s) * .62); height: calc(var(--s) * .62); pointer-events: none; }
+.byg-værktøj .byg-ik { width: calc(var(--s) * .5); height: calc(var(--s) * .5); margin: calc(var(--s) * .06) 0; }
+.byg-værktøj span { font-size: clamp(12px, 1.8vmin, 15px); font-weight: 800; line-height: 1; white-space: nowrap; }
+.byg-værktøj[aria-pressed="true"] { border-color: var(--farve); background: var(--tint); transform: translateY(-4px); box-shadow: 0 8px 0 rgba(26, 16, 51, .14); }
+
+/* bakken lodret i venstre side (Raketværkstedet) */
+.byg-bund.lodret { justify-content: flex-end; }
+.byg-bakke.lodret {
+  position: fixed; left: max(16px, env(safe-area-inset-left)); top: calc(max(14px, env(safe-area-inset-top)) + 76px);
+  flex-direction: column; max-width: none; max-height: calc(100vh - 110px); overflow-y: auto; overflow-x: hidden;
+}
+.byg-bakke.lodret .byg-værktøj { height: var(--s); }
+.byg-bakke.lodret .byg-værktøj[aria-pressed="true"] { transform: translateX(4px); }
+
+/* ---------- Den store knap ---------- */
+.byg-knapper { display: flex; align-items: center; gap: 14px; flex: none; }
+.byg-stor {
+  --str: calc(var(--s) * 1.42);
+  width: var(--str); height: var(--str); border-radius: 50%; background: var(--bg); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; font-size: calc(var(--str) * .18); font-weight: 800; line-height: 1.05;
+  box-shadow: 0 7px 0 var(--skygge), 0 14px 26px rgba(13, 8, 34, .28); transition: transform .12s, filter .2s;
+}
+.byg-stor .byg-ik { width: 36%; height: 36%; }
+.byg-stor[disabled] { filter: grayscale(.7) brightness(1.1); opacity: .7; }
+.byg-stor.puls { animation: byg-puls 1.2s ease-in-out infinite; }
+@keyframes byg-puls { 50% { transform: scale(1.07); } }
+
+/* ---------- Drej-knapperne i højre side ---------- */
+.byg-drej { position: absolute; right: max(16px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------- Besked midt foroven ---------- */
+.byg-besked {
+  position: absolute; left: 50%; top: calc(max(14px, env(safe-area-inset-top)) + 70px); transform: translate(-50%, -10px);
+  padding: 10px 22px; border-radius: 26px; background: rgba(255, 255, 255, .95); color: var(--blæk); font-size: clamp(18px, 2.8vmin, 24px);
+  font-weight: 800; box-shadow: 0 6px 20px rgba(13, 8, 34, .2); opacity: 0; transition: opacity .25s, transform .25s;
+  max-width: calc(100vw - 40px); text-align: center; white-space: nowrap;
+}
+.byg-besked.vis { opacity: 1; transform: translate(-50%, 0); }
+
+/* mørk himmel (rummet): de små knapper bliver lidt gennemsigtige */
+.byg-ui.mørk .byg-rund.lille { background: rgba(255, 255, 255, .18); color: #fff; }
+
+/* henter-skærmen, mens 3D starter */
+.byg-henter {
+  position: fixed; inset: 0; display: grid; place-items: center; z-index: 30; font-size: 26px; font-weight: 800; color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .35); transition: opacity .4s; pointer-events: none;
+}
+.byg-henter.væk { opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
+
+@media (max-width: 600px) {
+  .byg-bund { flex-direction: column; align-items: center; gap: 10px; }
+  .byg-bakke { max-width: calc(100vw - 24px); }
+  .byg-drej { top: 38%; }
+}
