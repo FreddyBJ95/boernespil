@@ -859,6 +859,160 @@ DYR.push(
     ] },
   ] },
 );
+// ---------- Frostlandet: isdyrene og de fjollede frostmonstre (uendelig.js: FROSTDYR og FROSTMONSTRE) ----------
+DYR.push(
+  // en stor, blød isbjørn — man kan ride på den
+  { id: "isbjorn", navn: "Isbjørn", lyd: "brum", fart: 1.1, ride: true, æg: ["#f4f1e8", "#9fd0f5"], dele: [
+    { s: [12, 11, 20], p: [0, 14, 0], f: "#f4f1e8" },
+    ...fireBen([4.5, 9, 5], 3.8, 4.5, 6.5, "#ebe6d8"),
+    { s: [3, 3, 2], p: [0, 16, -10.5], f: "#f4f1e8", rolle: "hale" },
+    { s: [9, 8, 8], p: [0, 18, 13], f: "#f4f1e8", rolle: "hoved", børn: [
+      { s: [5, 4, 4], p: [0, 16, 18.5], f: "#e8e2d2" },
+      { s: [2.4, 1.6, 1], p: [0, 17.4, 20.6], f: "#1a1a1a" },
+      { s: [2, 0.6, 0.5], p: [0, 15, 20.6], f: "#3a3a3a" },
+      ...øjne(2.4, 20, 17.1, 1.7),
+      { s: [2.4, 2.4, 1.4], p: [-3.6, 22.6, 12], f: "#f4f1e8" }, { s: [2.4, 2.4, 1.4], p: [3.6, 22.6, 12], f: "#f4f1e8" },
+      { s: [1.2, 1.2, 0.5], p: [-3.6, 22.6, 12.8], f: "#3a3a3a" }, { s: [1.2, 1.2, 0.5], p: [3.6, 22.6, 12.8], f: "#3a3a3a" },
+    ] },
+  ] },
+  // en grå sæl med pletter, knurhår og store, blanke øjne
+  { id: "sael", navn: "Sæl", lyd: "ark", fart: 0.7, hud: "hud", æg: ["#9aa6b2", "#e8eef4"], dele: [
+    { s: [8, 7, 15], p: [0, 3.5, 0], f: "#9aa6b2", børn: [
+      { s: [6, 0.5, 11], p: [0, 0.3, 1], f: "#d6dde4" },
+      { s: [2, 0.4, 2], p: [-2, 7.1, -2], f: "#7d8996" }, { s: [1.5, 0.4, 1.5], p: [2, 7.1, 1.5], f: "#7d8996" }, { s: [1.5, 0.4, 2], p: [0.5, 7.1, -5], f: "#7d8996" },
+    ] },
+    { s: [2, 1, 4], p: [-4.6, 1, 4], f: "#7d8996", rolle: "ben", fase: 0 },
+    { s: [2, 1, 4], p: [4.6, 1, 4], f: "#7d8996", rolle: "ben", fase: Math.PI },
+    { s: [7, 1.2, 3], p: [0, 1.2, -8.5], f: "#7d8996", rolle: "hale" },
+    { s: [7, 7, 6], p: [0, 8, 8], f: "#9aa6b2", rolle: "hoved", børn: [
+      ...øjne(1.7, 9.2, 11.1, 2.2),
+      { s: [3, 2, 1.5], p: [0, 6.8, 11.5], f: "#c8d0d8" },
+      { s: [1.4, 1, 0.6], p: [0, 7.6, 12.3], f: "#1a1a1a" },
+      { s: [3, 0.3, 0.3], p: [-2.8, 6.8, 11.8], f: "#ffffff" }, { s: [3, 0.3, 0.3], p: [2.8, 6.8, 11.8], f: "#ffffff" },
+    ] },
+  ] },
+  // en tyk, brun hvalros med lange, hvide stødtænder og et stort overskæg
+  { id: "hvalros", navn: "Hvalros", lyd: "hmf", fart: 0.5, skala: 1.2, hud: "hud", æg: ["#a8735a", "#ffffff"], dele: [
+    { s: [11, 9, 16], p: [0, 4.5, 0], f: "#a8735a" },
+    { s: [2.5, 1, 5], p: [-6, 1, 4], f: "#8a5a44", rolle: "ben", fase: 0 },
+    { s: [2.5, 1, 5], p: [6, 1, 4], f: "#8a5a44", rolle: "ben", fase: Math.PI },
+    { s: [8, 1.2, 3], p: [0, 1.2, -9], f: "#8a5a44", rolle: "hale" },
+    { s: [9, 8, 7], p: [0, 10, 8.5], f: "#a8735a", rolle: "hoved", børn: [
+      ...øjne(2.4, 12, 12.1, 1.8),
+      { s: [6, 3.5, 2], p: [0, 8.6, 12.6], f: "#d9b48f" },
+      { s: [1.2, 4.5, 1], p: [-1.6, 5.4, 12.8], f: "#fffaf0" }, { s: [1.2, 4.5, 1], p: [1.6, 5.4, 12.8], f: "#fffaf0" },
+      { s: [1.6, 1, 0.6], p: [0, 9.8, 13.7], f: "#3a2418" },
+    ] },
+  ] },
+  // en snehvid polarræv med en stor, buskét hale
+  { id: "polarraev", navn: "Polarræv", lyd: "jip", fart: 2, æg: ["#ffffff", "#c8d8e8"], dele: [
+    { s: [7, 6, 12], p: [0, 8, 0], f: "#fbfbff" },
+    ...fireBen([2, 5, 2], 2.2, 2.5, 4, "#eef2f8"),
+    { s: [4, 4, 9], p: [0, 10, -9], f: "#ffffff", rolle: "hale", børn: [{ s: [3, 3, 2], p: [0, 10.5, -14], f: "#e8f0fa" }] },
+    { s: [6, 6, 5], p: [0, 12, 7.5], f: "#fbfbff", rolle: "hoved", børn: [
+      { s: [3, 2.4, 3], p: [0, 10.8, 11], f: "#f0f4fa" },
+      { s: [1.2, 1, 0.6], p: [0, 11.6, 12.6], f: "#1a1a1a" },
+      ...øjne(1.5, 13.2, 10.1, 1.4),
+      { s: [2, 3, 1], p: [-2, 16, 7], f: "#fbfbff" }, { s: [2, 3, 1], p: [2, 16, 7], f: "#fbfbff" },
+      { s: [1, 1.6, 0.4], p: [-2, 16, 7.6], f: "#ffc8d8" }, { s: [1, 1.6, 0.4], p: [2, 16, 7.6], f: "#ffc8d8" },
+    ] },
+  ] },
+  // en hvid snehare med lange ører med sorte spidser — den hopper
+  { id: "snehare", navn: "Snehare", lyd: "pip", fart: 2.4, evne: "hopper", æg: ["#ffffff", "#9fd0f5"], dele: [
+    { s: [6, 6, 8], p: [0, 4.5, 0], f: "#fbfdff" },
+    { s: [2, 2.5, 4], p: [-2, 1.25, 1], f: "#eef4fa", rolle: "ben", fase: 0 },
+    { s: [2, 2.5, 4], p: [2, 1.25, 1], f: "#eef4fa", rolle: "ben", fase: Math.PI },
+    { s: [3, 3, 2], p: [0, 6, -4.8], f: "#ffffff", rolle: "hale" },
+    { s: [5, 5, 5], p: [0, 9, 4], f: "#fbfdff", rolle: "hoved", børn: [
+      ...øjne(1.4, 10, 6.6, 1.4),
+      { s: [1, 0.8, 0.5], p: [0, 8.6, 6.7], f: "#ff9ecb" },
+      { s: [1.5, 6, 1], p: [-1.2, 14.5, 3.5], f: "#fbfdff" }, { s: [1.5, 6, 1], p: [1.2, 14.5, 3.5], f: "#fbfdff" },
+      { s: [1.6, 1.5, 1.1], p: [-1.2, 17.2, 3.5], f: "#2a2a2a" }, { s: [1.6, 1.5, 1.1], p: [1.2, 17.2, 3.5], f: "#2a2a2a" },
+    ] },
+  ] },
+  // en sneugle med gule øjne og små sorte prikker — den flyver
+  { id: "snugle", navn: "Sneugle", lyd: "huhu", fart: 1.4, evne: "flyver", hud: "fjer", æg: ["#ffffff", "#ffd23f"], dele: [
+    { s: [7, 8, 6], p: [0, 6, 0], f: "#fbfbff", børn: [
+      { s: [1, 1, 0.4], p: [-1.5, 6, 3.1], f: "#3a3a3a" }, { s: [1, 1, 0.4], p: [1.8, 4.5, 3.1], f: "#3a3a3a" }, { s: [1, 1, 0.4], p: [-0.5, 3.6, 3.1], f: "#3a3a3a" },
+    ] },
+    { s: [1.5, 2, 1.5], p: [-1.5, 1, 0.5], f: "#e8e2d2", rolle: "ben", fase: 0 },
+    { s: [1.5, 2, 1.5], p: [1.5, 1, 0.5], f: "#e8e2d2", rolle: "ben", fase: Math.PI },
+    { s: [1, 6, 5], p: [-4, 6.5, -0.5], f: "#f0f0f6", rolle: "vinge" },
+    { s: [1, 6, 5], p: [4, 6.5, -0.5], f: "#f0f0f6", rolle: "vinge" },
+    { s: [7, 6, 6], p: [0, 13, 0], f: "#fbfbff", rolle: "hoved", børn: [
+      { s: [2.4, 2.4, 0.4], p: [-1.6, 13.6, 3.1], f: "#ffd23f" }, { s: [2.4, 2.4, 0.4], p: [1.6, 13.6, 3.1], f: "#ffd23f" },
+      { s: [1.2, 1.2, 0.5], p: [-1.6, 13.6, 3.25], f: "#1a1a1a" }, { s: [1.2, 1.2, 0.5], p: [1.6, 13.6, 3.25], f: "#1a1a1a" },
+      { s: [1, 1.4, 1], p: [0, 12, 3.4], f: "#3a3a3a" },
+      { s: [1.5, 1.5, 1], p: [-2.6, 16.6, 0], f: "#fbfbff" }, { s: [1.5, 1.5, 1], p: [2.6, 16.6, 0], f: "#fbfbff" },
+    ] },
+  ] },
+  // Frostmonstrene om natten: en isgolem af blåis med lysende krystaller på ryggen (tre tryk)
+  { id: "isgolem", navn: "Isgolem", lyd: "knirk", fart: 0.8, evne: "zombie", klap: "puf", slag: 3, skala: 1.15, hud: "glat", æg: ["#8fd0ff", "#ffffff"], dele: [
+    { s: [12, 12, 8], p: [0, 16, 0], f: "#9fd6ff", børn: [
+      { s: [4, 4, 0.5], p: [-2.5, 18, 4.2], f: "#d8f2ff" }, { s: [3, 2, 0.5], p: [3, 13.5, 4.2], f: "#7fc0f0" },
+      { s: [2, 4, 2], p: [-4, 23, -2], f: "#bff4ff", lys: true }, { s: [2, 5, 2], p: [3, 23.5, -2.5], f: "#bff4ff", lys: true },
+    ] },
+    { s: [5, 10, 5], p: [-3.2, 5, 0], f: "#86c4f0", rolle: "ben", fase: 0 },
+    { s: [5, 10, 5], p: [3.2, 5, 0], f: "#86c4f0", rolle: "ben", fase: Math.PI },
+    { s: [5, 5, 13], p: [-8.5, 19, 4], f: "#9fd6ff", rolle: "arm", børn: [{ s: [6, 6, 4], p: [-8.5, 19, 11], f: "#bfe6ff" }] },
+    { s: [5, 5, 13], p: [8.5, 19, 4], f: "#9fd6ff", rolle: "arm", børn: [{ s: [6, 6, 4], p: [8.5, 19, 11], f: "#bfe6ff" }] },
+    { s: [8, 7, 7], p: [0, 25.5, 0.5], f: "#b4e2ff", rolle: "hoved", børn: [
+      { s: [2.2, 1.6, 0.5], p: [-1.8, 26.4, 4.2], f: "#e8ffff", lys: true }, { s: [2.2, 1.6, 0.5], p: [1.8, 26.4, 4.2], f: "#e8ffff", lys: true },
+      { s: [1, 1, 0.6], p: [-1.8, 26.3, 4.4], f: "#1a3a5a" }, { s: [1, 1, 0.6], p: [1.8, 26.3, 4.4], f: "#1a3a5a" },
+      { s: [3.4, 0.8, 0.4], p: [0, 23.6, 4.2], f: "#3a6a9a" },
+      { s: [1.5, 3, 1.5], p: [-2.5, 30, 0], f: "#dffaff", lys: true }, { s: [1.5, 4, 1.5], p: [0, 30.5, 0], f: "#dffaff", lys: true }, { s: [1.5, 3, 1.5], p: [2.5, 30, 0], f: "#dffaff", lys: true },
+    ] },
+  ] },
+  // en gnaven snemand med sure øjenbryn, gulerodsnæse og høj hat — den hopper efter en (to tryk)
+  { id: "gnavensnemand", navn: "Gnaven snemand", lyd: "grr", fart: 1.4, evne: "hopper", klap: "puf", slag: 2, hud: "uld", æg: ["#ffffff", "#ff8c1a"], dele: [
+    { s: [10, 9, 10], p: [0, 4.5, 0], f: "#fbfdff", børn: [
+      { s: [8, 7, 8], p: [0, 12.5, 0], f: "#f6faff" },
+      { s: [1.2, 1.2, 0.5], p: [0, 13.5, 4.1], f: "#2a2a2a" }, { s: [1.2, 1.2, 0.5], p: [0, 11, 4.1], f: "#2a2a2a" },
+      { s: [8.6, 1.6, 8.6], p: [0, 15.6, 0], f: "#e63946" }, { s: [2, 4, 1], p: [2.5, 13.4, 4.4], f: "#e63946" },
+    ] },
+    { s: [1, 1, 9], p: [-5, 13, 2], f: "#6b4a2b", rolle: "arm", børn: [{ s: [1, 3, 1], p: [-5, 14, 6.5], f: "#6b4a2b" }] },
+    { s: [1, 1, 9], p: [5, 13, 2], f: "#6b4a2b", rolle: "arm", børn: [{ s: [1, 3, 1], p: [5, 14, 6.5], f: "#6b4a2b" }] },
+    { s: [6.5, 6.5, 6.5], p: [0, 19.5, 0], f: "#fbfdff", rolle: "hoved", børn: [
+      { s: [1.4, 1.4, 0.5], p: [-1.5, 20.4, 3.3], f: "#1a1a1a" }, { s: [1.4, 1.4, 0.5], p: [1.5, 20.4, 3.3], f: "#1a1a1a" },
+      { s: [2, 0.6, 0.5], p: [-1.8, 21.8, 3.35], f: "#2a2a2a" }, { s: [1, 0.6, 0.5], p: [-0.7, 21.3, 3.35], f: "#2a2a2a" },
+      { s: [2, 0.6, 0.5], p: [1.8, 21.8, 3.35], f: "#2a2a2a" }, { s: [1, 0.6, 0.5], p: [0.7, 21.3, 3.35], f: "#2a2a2a" },
+      { s: [1.2, 1.2, 4], p: [0, 19.2, 5.2], f: "#ff8c1a" },
+      { s: [3, 0.6, 0.5], p: [0, 17.6, 3.3], f: "#2a2a2a" }, { s: [0.6, 0.6, 0.5], p: [-1.6, 17.1, 3.3], f: "#2a2a2a" }, { s: [0.6, 0.6, 0.5], p: [1.6, 17.1, 3.3], f: "#2a2a2a" },
+      { s: [7.5, 0.8, 7.5], p: [0, 23.1, 0], f: "#1a1a24" }, { s: [5, 4, 5], p: [0, 25.3, 0], f: "#1a1a24" }, { s: [5.2, 0.8, 5.2], p: [0, 23.9, 0], f: "#3a6fd8" },
+    ] },
+  ] },
+  // et lyseblåt frostspøgelse, man næsten kan se igennem, med en krone af istapper — det svæver og fniser koldt
+  { id: "frostspogelse", navn: "Frostspøgelse", lyd: "frostsus", fart: 1.1, evne: "svæver", klap: "puf", hud: "glat", æg: ["#cfeeff", "#7f9cff"], dele: [
+    { s: [9, 11, 9], p: [0, 9.5, 0], f: "#dff4ff", gennemsigtig: 0.8, børn: [
+      { s: [3, 3, 3], p: [-3, 3, -3], f: "#dff4ff", gennemsigtig: 0.7 }, { s: [3, 3, 3], p: [3, 3, 3], f: "#dff4ff", gennemsigtig: 0.7 },
+      { s: [3, 2, 3], p: [3, 3.5, -3], f: "#dff4ff", gennemsigtig: 0.7 }, { s: [3, 2.5, 3], p: [-3, 3.2, 3], f: "#dff4ff", gennemsigtig: 0.7 },
+    ] },
+    { s: [3, 3, 7], p: [-5.5, 11, 2.5], f: "#dff4ff", rolle: "arm", gennemsigtig: 0.8 },
+    { s: [3, 3, 7], p: [5.5, 11, 2.5], f: "#dff4ff", rolle: "arm", gennemsigtig: 0.8 },
+    { s: [8, 7, 8], p: [0, 18, 0], f: "#eaf8ff", rolle: "hoved", gennemsigtig: 0.85, børn: [
+      { s: [2, 2.6, 0.5], p: [-1.7, 18.6, 4.1], f: "#2a3a8a" }, { s: [2, 2.6, 0.5], p: [1.7, 18.6, 4.1], f: "#2a3a8a" },
+      { s: [0.7, 0.7, 0.6], p: [-1.4, 19.3, 4.3], f: "#ffffff" }, { s: [0.7, 0.7, 0.6], p: [2, 19.3, 4.3], f: "#ffffff" },
+      { s: [2, 1.6, 0.5], p: [0, 16, 4.1], f: "#2a3a8a" },
+      { s: [1.2, 3, 1.2], p: [-2.6, 22.6, 0], f: "#9fe8ff", lys: true }, { s: [1.2, 4, 1.2], p: [0, 23.1, 0], f: "#c8f4ff", lys: true }, { s: [1.2, 3, 1.2], p: [2.6, 22.6, 0], f: "#9fe8ff", lys: true },
+    ] },
+  ] },
+  // Den store yeti i hulen mod nord: pjusket, blå i ansigtet, med to små horn og et stort grin.
+  // Han passer på sin nordlyskrystal og skal have ti snebolde (eller tryk), før han siger puf (frost.js)
+  { id: "yeti", navn: "Den store yeti", lyd: "uaah", fart: 1.0, evne: "zombie", klap: "puf", slag: 10, skala: 2, hud: "uld", æg: ["#eef6ff", "#5a7ad8"], dele: [
+    { s: [12, 13, 9], p: [0, 16, 0], f: "#eef6ff", børn: [{ s: [8, 9, 0.5], p: [0, 15, 4.7], f: "#c8dcf4" }] },
+    ...[-3.4, 3.4].map((x, i) => ({ s: [5, 9, 5], p: [x, 4.5, 0], f: "#e4eefa", rolle: "ben", fase: i * Math.PI, børn: [{ s: [6, 2, 7], p: [x, 1, 1], f: "#7f9ccf" }] })),
+    ...[-8.5, 8.5].map(x => ({ s: [5, 5, 14], p: [x, 18, 4], f: "#eef6ff", rolle: "arm", børn: [{ s: [5.6, 4, 3], p: [x, 18, 12], f: "#7f9ccf" }] })),
+    { s: [10, 9, 9], p: [0, 26.5, 0.5], f: "#eef6ff", rolle: "hoved", børn: [
+      { s: [8, 6.4, 0.5], p: [0, 26, 5.1], f: "#7f9ccf", m: "hud" },
+      ...øjne(2, 27.4, 5.4, 2.4),
+      { s: [10.4, 2, 9.4], p: [0, 30.6, 0.5], f: "#ffffff" },
+      { s: [2.4, 1.6, 0.8], p: [0, 25.6, 5.5], f: "#3a4f8a" },
+      { s: [5, 1.2, 0.5], p: [0, 23.8, 5.4], f: "#2a2a4a" }, { s: [1.2, 1.4, 0.6], p: [-1.2, 23.5, 5.5], f: "#ffffff" }, { s: [1.2, 1.4, 0.6], p: [1.2, 23.5, 5.5], f: "#ffffff" },
+      { s: [1.8, 3, 1.8], p: [-4, 32.5, 0], f: "#d8c8a8" }, { s: [1.8, 3, 1.8], p: [4, 32.5, 0], f: "#d8c8a8" },
+      { s: [1.8, 1.8, 1.8], p: [-4.8, 34.4, 0], f: "#d8c8a8" }, { s: [1.8, 1.8, 1.8], p: [4.8, 34.4, 0], f: "#d8c8a8" },
+    ] },
+  ] },
+);
 // Dyr, man kan ride på: tryk på dem, så sidder man på ryggen (biler.js og spil.js)
 for (const id of ["ko", "gris", "svampeko", "rensdyr", "dalmatiner", "enhjorning", "drage", "hest", "langhals", "triceratops", "tohovedko", "foniks", "regnbueenhjorning", "rosaenhjorning", "pegasus"]) {
   const d = DYR.find(x => x.id === id);
@@ -1101,6 +1255,10 @@ export function placerSkygge(m, verden, pos, jord, yaw) {
 
 // ---------- Et levende dyr i verdenen ----------
 const tmp = new THREE.Vector3();
+// Isklodsen om et frosset dyr (den samme form og farve til alle)
+const ISGEO = new THREE.BoxGeometry(1, 1, 1);
+const ISMAT = new THREE.MeshLambertMaterial({ color: "#c8ecff", emissive: "#1f4a6a", transparent: true, opacity: 0.42, depthWrite: false });
+
 export class Dyr {
   constructor(def, verden, scene) {
     this.def = def; this.v = verden; this.scene = scene;
@@ -1116,11 +1274,45 @@ export class Dyr {
     this.skub = new THREE.Vector3();                     // skub fra en eksplosion
     this.flyv = 0; this.turbo = 0; this.hopTid = 0; this.klapTid = 0; this.lydTid = 4 + Math.random() * 10;
     this.liv = def.liv || 1; this.flugt = 0;              // liv: hvor mange skud der skal til · flugt: løber væk et øjeblik
+    this.str = str; this.frossen = 0;                      // størrelsen (til isklodsen, når dyret bliver frosset)
+  }
+
+  // Frostsstaven: dyret står stille i en klods af is et lille stykke tid og bliver lyseblåt
+  frys(tid = 5) {
+    if (!this.isklods) {
+      this.isklods = new THREE.Mesh(ISGEO, ISMAT);
+      this.isklods.scale.set(this.str.x + 0.3, this.str.y + 0.25, this.str.z + 0.3);
+      this.isklods.rotation.y = this.yaw; this.isklods.renderOrder = 3;
+      this.scene.add(this.isklods);
+      this.model.traverse(c => { if (c.material?.color && c.userData.farve === undefined) { c.userData.farve = c.material.color.getHex(); c.material.color.set("#a8dcff"); } });
+    }
+    this.frossen = tid; this.danser = false; this.flyv = 0; this.turbo = 0;
+  }
+  // Isen smelter, og dyret får sine farver igen
+  tø() {
+    this.frossen = 0;
+    if (this.isklods) { this.scene.remove(this.isklods); this.isklods = null; }
+    this.model.traverse(c => { if (c.material?.color && c.userData.farve !== undefined) { c.material.color.setHex(c.userData.farve); delete c.userData.farve; } });
+  }
+  // Et frosset dyr: står stille (men falder ned, hvis det står i luften), og isklodsen følger med
+  frosset(dt) {
+    this.frossen -= dt;
+    const svæv = this.def.evne === "svæver" || this.def.evne === "svømmer";
+    this.vel.set(0, svæv ? 0 : this.vel.y - this.v.tyngde * dt, 0);
+    const r = this.v.bevæg(this.pos, tmp.copy(this.vel).multiplyScalar(dt), this.b, this.h);
+    this.jord = r.jord; if (r.jord) this.vel.y = 0;
+    this.model.position.copy(this.pos);
+    this.model.rotation.z = this.frossen < 1 ? Math.sin(this.t * 50) * 0.04 : 0;   // det ryster lidt, lige før isen smelter
+    this.t += dt;
+    this.isklods.position.set(this.pos.x, this.pos.y + this.str.y / 2, this.pos.z);
+    placerSkygge(this.skygge, this.v, this.pos, this.jord, this.yaw);
+    if (this.frossen <= 0) this.tø();
   }
 
   opdater(dt, spiller) {
     const d = this.def, u = this.model.userData;
     this.t += dt; this.tid -= dt;
+    if (this.frossen > 0 && this.isklods) { this.frosset(dt); return; }
     if (this.holdt) {                                      // en tornado snurrer dyret rundt (tornado.js flytter det)
       this.skygge.visible = false;
       this.model.position.copy(this.pos);
@@ -1269,6 +1461,7 @@ export class Dyr {
 
   fjern() {
     this.scene.remove(this.model); this.scene.remove(this.skygge);
+    if (this.isklods) this.scene.remove(this.isklods);
     this.model.traverse(c => { if (c.material) c.material.dispose(); });   // formen og skindet deles af arten og bliver
   }
 }

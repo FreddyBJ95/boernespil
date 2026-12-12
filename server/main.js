@@ -1,6 +1,6 @@
 import { extname, sep, resolve, join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { Verdenslager, metadata, VERSION, UDGAVE } from "./verdener.js";
+import { Verdenslager, metadata, erUendelig, VERSION, UDGAVE } from "./verdener.js";
 import { Rum, DØGN, døgnFor } from "./rum.js";
 import { UendeligtRum } from "./uendelig-rum.js";
 import { Spilrum } from "./spilrum.js";
@@ -75,7 +75,7 @@ export class BroekraftServer {
   async start(id) {
     if (this.rum.has(id)) return;
     const { meta, data } = await this.lager.indlæs(id);
-    const rum = meta.type === "uendelig" && meta.version === "0.2.0" ? new UendeligtRum(meta, data) : new Rum(meta, data);
+    const rum = erUendelig(meta) ? new UendeligtRum(meta, data) : new Rum(meta, data);
     rum.vedDøgn = tilstand => this.huskDøgn(id, tilstand);
     this.rum.set(id, rum);
   }
@@ -98,11 +98,11 @@ export class BroekraftServer {
   }
 
   // Kortet over en verden set ovenfra (PNG). En startet verden tegnes højst hvert 10. sekund, mens børnene bygger;
-  // en stoppet verden læses fra disken én gang. Den uendelige verden har intet helt kort og viser typens eksempel.
+  // en stoppet verden læses fra disken én gang. Verdener uden kanter har intet helt kort og viser typens eksempel.
   async kort(id) {
     const meta = this.metadata.get(id);
     if (!meta) throw new Deno.errors.NotFound("Ukendt verden");
-    if (meta.type === "uendelig" && meta.version === "0.2.0") return await this.eksempelkort.hent(meta.type);
+    if (erUendelig(meta)) return await this.eksempelkort.hent(meta.type);
     const rum = this.rum.get(id) || null, husket = this.kortene.get(id), nu = Date.now();
     if (husket && husket.rum === rum && (husket.revision === rum?.revision || nu - husket.tid < 10000)) return husket.png;
     const data = rum ? rum.data : (await this.lager.indlæs(id)).data;
@@ -126,7 +126,7 @@ export class BroekraftServer {
     const meta = metadata(valg), job = { id: meta.id, navn: meta.navn, procent: 0, status: "arbejder" };
     this.job.set(meta.id, job);
     // Uendeligt land laves ved besøg, så oprettelsen gemmer kun frø og indstillinger.
-    if (meta.type === "uendelig" && meta.version === "0.2.0") {
+    if (erUendelig(meta)) {
       meta.kører = true;
       job.færdig = this.lås(meta.id, async () => {
         try {
@@ -246,7 +246,7 @@ export class BroekraftServer {
       token: this.token, version: UDGAVE, opdatering: this.opdatering(), adresser: this.adresser.map(ip => this.certifikater ? `https://${ip}:${this.httpsPort}/` : `http://${ip}:${this.port}/`), datamappe: this.lager.rod,
       netværk: await this.netværkstjek.hent(this.adresser), tabletSet: this.tabletSet,
       certifikatAdresser: this.certifikater ? this.adresser.map(ip => `http://${ip}:${this.port}/certifikat`) : [], aftryk: this.certifikater?.aftryk,
-      verdener: [...this.metadata.values()].map(m => ({ ...m, døgn: døgnFor(m), uendelig: m.type === "uendelig" && m.version === "0.2.0", startet: this.rum.has(m.id), spillere: this.rum.get(m.id)?.spillere.size || 0 })),
+      verdener: [...this.metadata.values()].map(m => ({ ...m, døgn: døgnFor(m), uendelig: erUendelig(m), startet: this.rum.has(m.id), spillere: this.rum.get(m.id)?.spillere.size || 0 })),
       spillere: [...this.spillere].filter(s => s.rum).map(s => ({ figur: s.figur, verden: s.rum.meta.navn })),
       forbindelser: this.spillere.size + this.spilrum.forbindelser.size,
       job: [...this.job.values()].map(({ færdig: _, ...j }) => j),

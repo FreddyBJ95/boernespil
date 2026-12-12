@@ -4,7 +4,7 @@
 //  sol:     farve på den firkantede sol/måne (null = ingen) · solStr: størrelse · stjerner: true/false
 //  jordklode: true viser Jorden på himlen · skyer: farve eller null · skyHøjde: hvor højt skyerne svæver (ellers 44)
 //  lys:     [himmellys, jordlys, styrke, sollys-styrke] (bruges på dyrene)
-//  stemning: musikken — "rolig" | "uhyggelig" | "glad" | "rum" · tyngde: 28 er normalt (lavere = hop højere)
+//  stemning: musikken — "rolig" | "uhyggelig" | "glad" | "rum" | "frost" · tyngde: 28 er normalt (lavere = hop højere)
 //  dyr:     hvilke dyr der bor der · antal: hvor mange · genfød: nye dyr dukker op når nogle forsvinder
 //  størrelse: [bredde, højde, dybde], når man spiller alene (højden skal gå op i 16) — ellers 64 × 32 × 64
 //  hotbar:  det man starter med: bloknavne fra blokke.js, "v:gevær" = værktøj (vaerktoej.js), "æg:ko" = dyre-æg
@@ -20,11 +20,32 @@
 //  enhjørninger: føl, der er løbet væk, og regnbuespor, når man rider (enhjoerninger.js)
 //  stald:   (BX, BZ) => [x, z] — hvor stalden står, som føllene skal hjem til · sne: "glimmer" = glimmer i luften
 //  uendelig: verdenen har ingen kanter — landet laves omkring barnet, mens det går (uendelig.js)
+//  frost:   Frostlandet — den uendelige verden af sne og is, med nordlyskrystaller, isslot og yeti (frost.js)
 //  skjult:  vises ikke i listen over verdener, før alle seks sten er sat i stenringen (sten.js)
 //  gård:    (BX, BZ) => { x, y, z } — hvor Guld-føniksen lander med barnet i Guldslottet
 //  generer: opskriften på terrænet — får værktøjer fra verden.js (terræn, pynt, sæt, hent, R, støj …)
 
 import { lavLand, MIDT } from "./uendelig.js";
+
+// Den uendelige verden (og Frostlandet) sammen over serveren: en stor firkant af det samme land, med hjemmet i midten
+function endeligtLand(a, slags) {
+  const land = lavLand({ støj: a.støj, ID: a.ID, BY: a.BY, frø: Math.floor(a.R() * 2 ** 31), slags });
+  const fx = (MIDT - a.BX / 2) >> 4, fz = (MIDT - a.BZ / 2) >> 4;
+  let rækkeCx = -1, række = new Map();                        // kun én stribe søjler ad gangen i hukommelsen
+  const blok = (x, z, y) => {
+    if (x >> 4 !== rækkeCx) { rækkeCx = x >> 4; række = new Map(); }
+    let s = række.get(z >> 4);
+    if (!s) række.set(z >> 4, s = land.søjle(fx + (x >> 4), fz + (z >> 4)));
+    return s[(x & 15) + (z & 15) * 16 + y * 256];
+  };
+  const øverst = (x, z) => { for (let y = a.BY - 1; y > 0; y--) if (blok(x, z, y)) return y; return 0; };
+  a.terræn(øverst, (x, z, y) => blok(x, z, y));
+  // terræn() går højst op til BY − 6 — det, der rager op over (fx trætoppe), sættes bagefter
+  for (let x = 0; x < a.BX; x++) for (let z = 0; z < a.BZ; z++) for (let y = a.BY - 5; y < a.BY; y++) {
+    const id = blok(x, z, y);
+    if (id) a.sæt(x, y, z, id);
+  }
+}
 import { bygMorellgården } from "./morellgaarden.js";
 import { bygHerøya, heroeyaSkorstene } from "./heroeya.js";
 import { bygVandland } from "./vandland.js";
@@ -1880,24 +1901,20 @@ export const VERDENER = [
     vis: ["Sne", "Kirsebærblade", "Orange blade"],
     hent: ["Lægger sne på bjergene…", "Farver bladene…", "Sår forårsblomster…", "Tænder sommersolen…"],
     // Sammen over serveren bliver verdenen en stor firkant af det samme land, med hjemmet i midten
-    generer(a) {
-      const land = lavLand({ støj: a.støj, ID: a.ID, BY: a.BY, frø: Math.floor(a.R() * 2 ** 31) });
-      const fx = (MIDT - a.BX / 2) >> 4, fz = (MIDT - a.BZ / 2) >> 4;
-      let rækkeCx = -1, række = new Map();                        // kun én stribe søjler ad gangen i hukommelsen
-      const blok = (x, z, y) => {
-        if (x >> 4 !== rækkeCx) { rækkeCx = x >> 4; række = new Map(); }
-        let s = række.get(z >> 4);
-        if (!s) række.set(z >> 4, s = land.søjle(fx + (x >> 4), fz + (z >> 4)));
-        return s[(x & 15) + (z & 15) * 16 + y * 256];
-      };
-      const øverst = (x, z) => { for (let y = a.BY - 1; y > 0; y--) if (blok(x, z, y)) return y; return 0; };
-      a.terræn(øverst, (x, z, y) => blok(x, z, y));
-      // terræn() går højst op til BY − 6 — det, der rager op over (fx trætoppe), sættes bagefter
-      for (let x = 0; x < a.BX; x++) for (let z = 0; z < a.BZ; z++) for (let y = a.BY - 5; y < a.BY; y++) {
-        const id = blok(x, z, y);
-        if (id) a.sæt(x, y, z, id);
-      }
-    },
+    generer(a) { endeligtLand(a); },
+  },
+  {
+    id: "frost", navn: "Frostlandet", ikon: "❄️",
+    tekst: "Et uendeligt land af sne og is! Isbjørne, sæler og en stor yeti — et isslot med nordlys — og seks nordlyskrystaller, du skal finde. Tag isstaven, sneboldene og kælken med!",
+    himmel: ["#7fbcf0", "#eef8ff"], tåge: [40, 100], hav: null, sol: null, skyer: "#ffffff",   // solen og månen går over himlen (dagnat.js)
+    lys: ["#eef8ff", "#9ab8d8", 2.3, 1.3], stemning: "frost", tyngde: 28,
+    uendelig: true, frost: true,                                 // Frostlandet: landet laves, mens man går (uendelig.js med slags "frost", frost.js)
+    startYaw: -2.36,                                             // man starter med front mod isslottet
+    dyr: ["pingvin", "isbjorn", "sael", "snehare", "polarraev", "rensdyr"], antal: 12, genfød: true, sne: true,
+    hotbar: ["v:isstav", "v:snebold", "v:kaelk", "Snemursten", "Blåis", "Sne", "Pakis", "Iskrystal", "Græskar"],
+    vis: ["Blåis", "Snemursten", "Iskrystal"],
+    hent: ["Fryser søerne til is…", "Bygger isslottet…", "Gemmer nordlyskrystallerne…", "Vækker isbjørnene…", "Tænder nordlyset…"],
+    generer(a) { endeligtLand(a, "frost"); },                    // sammen (indtil serveren kan Frostlandet): en stor firkant af det samme land
   },
   {
     id: "guldslot", navn: "Guldslottet", ikon: "🏰", skjult: true,                // hemmelig: man kommer hertil på Guld-føniksens ryg (sten.js)
@@ -1975,3 +1992,8 @@ export const VERDENER = [
     },
   },
 ];
+
+// Verdener uden kanter (uendelig: true) — og hvilken slags land lavLand (uendelig.js) skal lave til dem.
+// Bruges både af spillet og af Broekraft Server, så de altid er enige.
+export const udenKanterType = type => VERDENER.some(v => v.id === type && v.uendelig === true);
+export const landSlags = type => (VERDENER.find(v => v.id === type)?.frost ? "frost" : undefined);

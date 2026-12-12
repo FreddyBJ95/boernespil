@@ -105,6 +105,7 @@ const STEMNINGER = {
   uhyggelig: { skala: [110, 130.8, 146.8, 164.8, 196, 220, 261.6, 293.7], type: "triangle", længde: 3.2, vol: 0.06, noder: 2, pause: [3000, 5500], klokke: true },
   glad: { skala: [523.3, 587.3, 659.3, 740.0, 784.0, 880.0, 987.8, 1046.5], type: "triangle", længde: 0.8, vol: 0.05, noder: 6, pause: [1600, 3200] },
   rum: { skala: [261.6, 293.7, 329.6, 370.0, 415.3, 466.2, 523.3, 587.3], type: "sine", længde: 4.5, vol: 0.045, noder: 2, pause: [3500, 6500], ekko: true },
+  frost: { skala: [523.3, 587.3, 659.3, 784.0, 880.0, 1046.5, 1174.7, 1318.5], type: "sine", længde: 3, vol: 0.04, noder: 4, pause: [2400, 4800], ekko: true, klokke: true },   // Frostlandet: klare, klingende toner
 };
 let stemning = STEMNINGER.rolig;
 export function sætStemning(navn) {
@@ -647,6 +648,36 @@ export function kanonSkud() {              // en dyb "dunk" fra kampvognen
   tone(95, nu(), 0.35, "sine", 0.45, 40);
   sus(nu(), 0.35, 1400, 160, 0.35, "lowpass", 0.7);
 }
+// ---------- Frostlandet ----------
+export function frys() {                    // frostsstaven: et klirrende, koldt sus
+  if (!ac) return;
+  sus(nu(), 0.35, 6000, 2200, 0.1, "bandpass", 4);
+  [2093, 2637, 3136].forEach((f, i) => tone(f, nu() + i * 0.04, 0.18, "sine", 0.04));
+}
+export function isKnas() {                  // noget frosset springer i tusind stykker is
+  if (!ac) return;
+  sus(nu(), 0.4, 7000, 1800, 0.3, "bandpass", 1.5);
+  [2637, 3520, 2349, 3136, 4186].forEach((f, i) => tone(f, nu() + i * 0.035, 0.12, "triangle", 0.06));
+}
+export function kast() {                    // en snebold suser af sted
+  if (ac) sus(nu(), 0.2, 600, 2400, 0.12, "bandpass", 1.2);
+}
+export function pluf() {                    // en snebold rammer
+  if (!ac) return;
+  sus(nu(), 0.18, 1200, 250, 0.32, "lowpass", 1);
+  sus(nu() + 0.03, 0.12, 3000, 1500, 0.08, "bandpass", 2);
+}
+export function slæde() {                   // slædeklokker: ding-ding-ding
+  if (!ac) return;
+  for (let i = 0; i < 8; i++) [2349, 2794].forEach(f => tone(f + Math.random() * 40, nu() + i * 0.11, 0.12, "triangle", 0.035));
+  sus(nu(), 1, 1800, 700, 0.06, "bandpass", 1);
+}
+export function nordlys() {                 // en nordlyskrystal: en blød, magisk akkord, der stiger
+  if (!ac) return;
+  [523, 659, 784, 988, 1175, 1568].forEach((f, i) => tone(f, nu() + i * 0.1, 1.4 - i * 0.1, "sine", 0.06));
+  glid(1568, 2093, nu() + 0.5, 1.2, { vol: 0.04, vibHz: 6, vib: 12 });
+}
+
 export function klask(styrke = 1) {        // en blød skumkugle eller malingsklat
   if (!ac) return;
   sus(nu(), 0.16, 900, 200, 0.35 * styrke, "lowpass", 1);
@@ -730,6 +761,15 @@ export function dyrLyd(type, afstand = 0) {
     case "flagre": sus(t, 0.32, 1900, 900, 0.1 * v, "bandpass", 2); [0, 0.11].forEach(d => tone(3300, t + d, 0.04, "sine", 0.07 * v, 3900)); break;
     case "hoho": [0, 0.3].forEach(d => glid(155, 115, t + d, 0.24, { type: "sawtooth", vol: 0.2 * v, filter: 520, q: 2 })); break;
     case "hej": [523, 659, 784].forEach((f, i) => tone(f, t + i * 0.09, 0.16, "triangle", 0.11 * v)); break;
+    // Frostlandets dyr og monstre
+    case "brum": glid(120, 95, t, 0.7, { type: "sawtooth", vol: 0.24 * v, vibHz: 7, vib: 6, filter: 380, q: 1.5 }); break;                         // isbjørnen brummer
+    case "ark": [0, 0.2, 0.4].forEach(d => glid(520, 380, t + d, 0.12, { type: "square", vol: 0.12 * v, filter: 1100, q: 3 })); break;          // sælen gør
+    case "hmf": glid(110, 80, t, 0.45, { type: "sawtooth", vol: 0.22 * v, filter: 300, q: 2 }); sus(t + 0.1, 0.3, 700, 300, 0.1 * v, "bandpass", 2); break;   // hvalrossen
+    case "huhu": [0, 0.45].forEach(d => glid(440, 380, t + d, 0.3, { type: "sine", vol: 0.16 * v, vibHz: 5, vib: 6 })); break;                  // sneuglen
+    case "knirk": sus(t, 0.4, 5200, 2600, 0.12 * v, "bandpass", 6); glid(140, 100, t + 0.05, 0.5, { type: "square", vol: 0.12 * v, filter: 420, q: 3 }); break;   // isgolemen knirker
+    case "grr": [0, 0.22].forEach(d => glid(200, 160, t + d, 0.18, { type: "sawtooth", vol: 0.16 * v, vibHz: 24, vib: 14, filter: 650, q: 2 })); break;  // den gnavne snemand
+    case "frostsus": glid(900, 1500, t, 0.8, { vol: 0.12 * v, vibHz: 8, vib: 40 }); sus(t, 0.9, 2600, 5200, 0.08 * v, "bandpass", 3); break;     // frostspøgelset
+    case "uaah": glid(90, 160, t, 0.35, { type: "sawtooth", vol: 0.28 * v, filter: 520, q: 2 }); glid(160, 70, t + 0.35, 0.8, { type: "sawtooth", vol: 0.28 * v, vibHz: 6, vib: 10, filter: 480, q: 2 }); break;   // yetien
     default: tone(600, t, 0.1, "sine", 0.2 * v, 900);
   }
 }

@@ -94,11 +94,13 @@ flyvende effekter tillader y=0…højde+64 ligesom spillerpositioner, mens blokk
 
 | `slags` | Tilladte felter | Kontrol |
 |---|---|---|
-| `skud` | `type,x,y,z,vx,vy,vz` | Type gevær/bazooka/maling/kanon/atom; højst 8 blokke fra spilleren; retningens længde højst 1,5 |
+| `skud` | `type,x,y,z,vx,vy,vz` | Type gevær/bazooka/maling/kanon/atom/snebold; højst 8 blokke fra spilleren; retningens længde højst 1,5 |
 | `missil` | `x,z,bund,top,mx,mz,forsinkelse` | Startens x/z/bund/top er heltal; 0 ≤ bund ≤ top < højde; top−bund ≤ 24; højst 96 blokke væk; mål mx/mz er inden for verdenen; forsinkelse 0–5 |
 | `svampesky` | `x,y,z,str` | str mini/atom/kæmpe; højst 128 blokke væk |
 | `lunte` | `x,y,z,id,lunte` | Heltalskoordinater højst 12 blokke væk; kendt tnt/atom-blok-id; lunte 0,2–6 |
 | `droner` | `x,y,z` | Højst 12 blokke væk |
+| `nordlys` | `type,x,y,z,nr` | Frostlandet (0.6.6): type krystal/yeti/fest; nr er krystallens nummer 0–5; højst 24 blokke fra spilleren |
+| `isstråle` | `x,y,z,vx,vy,vz` | Frostlandet (0.6.6): isstavens stråle; højst 8 blokke fra spilleren; retningens længde højst 1,5 |
 
 Højst otte effekter pr. rullende sekund pr. spiller og 40 pr. rum. Ugyldige, ukendte, for store
 og overskydende effekter ignoreres stille. Bytegrænsen 1024 gælder den oprindelige UTF-8-tekst,

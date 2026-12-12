@@ -6,7 +6,7 @@ import { ID } from "../spil/broekraft/blokke.js";
 let land;
 self.onmessage = ({ data: besked }) => {
   try {
-    if (!land) land = lavLand({ støj: lavStøj(besked.frø), ID, BY: 64, frø: besked.frø });
+    if (!land) land = lavLand({ støj: lavStøj(besked.frø), ID, BY: 64, frø: besked.frø, slags: besked.slags });   // slags "frost" = Frostlandet
     const data = land.søjle(besked.cx, besked.cz);
     self.postMessage({ nr: besked.nr, data }, [data.buffer]);
   } catch (fejl) {

@@ -32,6 +32,30 @@ export const OPGAVER = [
   { id: "monster", ikon: "🎃", mål: 3, guld: 8, tekst: "Om natten kommer de fjollede monstre frem. Kan du trykke på tre af dem, så de bliver til konfetti?" },
 ];
 
+// ---------- Frostlandets opgaver (spådamen i Frostlandet giver kun dem) ----------
+export const FROSTOPGAVER = [
+  { id: "snemand", ikon: "⛄", mål: 1, guld: 10, tekst: "Kan du bygge en snemand? To sneblokke og et græskar øverst!" },
+  { id: "frys", ikon: "❄️", mål: 3, guld: 8, tekst: "Kan du fryse tre ting med isstaven? Vand bliver til is, og monstre bliver til isklodser!" },
+  { id: "snebold", ikon: "⚪", mål: 3, guld: 8, tekst: "Kan du ramme tre dyr eller monstre med en snebold? Tag sneboldene i hånden og kast!" },
+  { id: "skøjt", ikon: "⛸️", mål: 1, guld: 8, tekst: "Kan du skøjte på isen? Løb ud på en frossen sø, og glid hen over isen!" },
+  { id: "kælk", ikon: "🛷", mål: 2, guld: 10, tekst: "Kan du kælke ned ad en stor bakke to gange? Tag kælken i hånden, sæt den i sneen, og tryk på den for at sætte dig op!" },
+  { id: "rid:isbjorn", ikon: "🐻‍❄️", mål: 1, guld: 10, tekst: "Kan du ride på en isbjørn? Isbjørnene bor på gletsjeren mod nord. Tryk på en for at sætte dig op." },
+  { id: "klap:sael", ikon: "🦭", mål: 2, guld: 8, tekst: "Kan du give to sæler et klap? De ligger på isen ude ved ishavet mod øst." },
+  { id: "klap:pingvin", ikon: "🐧", mål: 3, guld: 6, tekst: "Kan du give tre pingviner et klap? Tryk på dem." },
+  { id: "find:hvalros", ikon: "🦭", mål: 1, guld: 10, tekst: "Kan du finde en hvalros med lange, hvide tænder? Den bor ved ishavet mod øst." },
+  { id: "klap:snehare", ikon: "🐇", mål: 2, guld: 6, tekst: "Kan du fange to sneharer og give dem et klap? De hopper hurtigt!" },
+  { id: "find:polarraev", ikon: "🦊", mål: 1, guld: 8, tekst: "Kan du finde en hvid polarræv? Den lister rundt i snefyrreskoven mod syd." },
+  { id: "find:snugle", ikon: "🦉", mål: 1, guld: 8, tekst: "Kan du finde en sneugle? Den flyver rundt mellem de store graner." },
+  { id: "iglo", ikon: "🛖", mål: 1, guld: 10, tekst: "Kan du finde iglobyen? Den ligger mod nordøst. Kig på kortet!" },
+  { id: "isslot", ikon: "🏰", mål: 1, guld: 6, tekst: "Kan du gå ind i isslottet? Det står lige ved pladsen, og gulvet er glat som en skøjtebane!" },
+  { id: "snemursten", ikon: "🧱", mål: 10, guld: 10, tekst: "Kan du bygge din egen igloo? Sæt ti sneklodser!" },
+  { id: "landsbybo", ikon: "👋", mål: 3, guld: 8, tekst: "Kan du sige hej til tre landsbyboere? Tryk på dem. Tre af dem går en tur ad stierne lige her ved pladsen!" },
+  { id: "monster", ikon: "☃️", mål: 3, guld: 8, tekst: "Om natten kommer frostmonstrene frem. Kan du trykke på tre af dem, så de bliver til konfetti?" },
+  { id: "bjerg", ikon: "🏔️", mål: 1, guld: 10, tekst: "Kan du klatre helt op på gletsjeren — eller op på et højt isspir?" },
+  { id: "kiste", ikon: "💰", mål: 1, guld: 12, tekst: "Kan du finde en skattekiste? Der er en inde i isgrotterne i bjergene." },
+  { id: "tog", ikon: "🚂", mål: 1, guld: 6, tekst: "Kan du køre en tur med toget? Trappen op til stationen er lige ved pladsen." },
+];
+
 // ---------- Butikken ----------
 export const VARER = [
   { id: "hund", ikon: "🐶", navn: "Hundehvalp", pris: 15, dyr: "dalmatiner" },
@@ -79,18 +103,20 @@ function ansigt(til, y, z, skæg) {
   klods(til, 0.2, 0.05, 0.02, "#b5433b", 0, y - 0.14, z);
   if (skæg) klods(til, 0.34, 0.08, 0.04, "#6b4a2b", 0, y - 0.08, z + 0.01);
 }
-function byggSpådame() {
-  const g = new THREE.Group();
-  klods(g, 0.95, 0.9, 0.95, "#7b2cbf", 0, 0.45, 0);                       // den lange kjole
-  klods(g, 0.7, 0.55, 0.5, "#9d4edd", 0, 1.17, 0);                         // overkroppen
+// frost: Frostlandets spådame har en isblå kjole, en hvid pelshætte og krystaller i stedet for mønter
+function byggSpådame(frost) {
+  const g = new THREE.Group(), F = frost ? { kjole: "#2f6fd0", krop: "#5ea8f0", tørklæde: "#ffffff", guld: "#9fe8ff" } : { kjole: "#7b2cbf", krop: "#9d4edd", tørklæde: "#e63946", guld: "#ffd23f" };
+  klods(g, 0.95, 0.9, 0.95, F.kjole, 0, 0.45, 0);                         // den lange kjole
+  klods(g, 0.7, 0.55, 0.5, F.krop, 0, 1.17, 0);                           // overkroppen
   ansigt(g, 1.76, 0.32);
-  klods(g, 0.68, 0.22, 0.68, "#e63946", 0, 2.1, 0);                        // tørklædet
-  klods(g, 0.7, 0.4, 0.2, "#e63946", 0, 1.92, -0.26);
+  klods(g, 0.68, 0.22, 0.68, F.tørklæde, 0, 2.1, 0);                      // tørklædet
+  klods(g, 0.7, 0.4, 0.2, F.tørklæde, 0, 1.92, -0.26);
+  if (frost) klods(g, 1.0, 0.1, 1.0, "#ffffff", 0, 0.06, 0);              // pelskant forneden
   for (const s of [-1, 1]) {
-    klods(g, 0.08, 0.08, 0.08, "#ffd23f", s * 0.36, 1.66, 0.05);           // øreringe
-    for (let i = 0; i < 4; i++) klods(g, 0.07, 0.07, 0.03, "#ffd23f", -0.24 + i * 0.16, 2.0, 0.35);   // mønter i tørklædet
+    klods(g, 0.08, 0.08, 0.08, F.guld, s * 0.36, 1.66, 0.05);              // øreringe
+    for (let i = 0; i < 4; i++) klods(g, 0.07, 0.07, 0.03, F.guld, -0.24 + i * 0.16, 2.0, 0.35);   // mønter (eller krystaller) i tørklædet
   }
-  const arme = [-1, 1].map(s => { const a = new THREE.Group(); a.position.set(s * 0.45, 1.36, 0.05); klods(a, 0.2, 0.55, 0.2, "#9d4edd", 0, -0.22, 0.12); a.rotation.x = -0.9; g.add(a); return a; });
+  const arme = [-1, 1].map(s => { const a = new THREE.Group(); a.position.set(s * 0.45, 1.36, 0.05); klods(a, 0.2, 0.55, 0.2, F.krop, 0, -0.22, 0.12); a.rotation.x = -0.9; g.add(a); return a; });
   const bord = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 16), new THREE.MeshLambertMaterial({ color: "#8a5a30" }));
   bord.position.set(0, 0.95, 0.75); g.add(bord);
   klods(g, 0.1, 0.9, 0.1, "#6b4a2b", 0, 0.47, 0.75);
@@ -167,9 +193,11 @@ const STIL = `
 
 export class Eventyr {
   // s: { scene, sp, dyr, nytDyr(def, x, y, z), dyrDef(id), land, lyd, besked, fest(x, y), konfetti(), guldRegn(),
-  //      bygHus(x, y, z), fyrværkeriShow(), givBlok(navn) → lægger blokken i hotbaren, sten: { mangler() → næste sten eller null, fundet() → [..], rejsTil(sten) } }
+  //      bygHus(x, y, z), fyrværkeriShow(), givBlok(navn) → lægger blokken i hotbaren, sten: { mangler() → næste sten eller null, fundet() → [..], rejsTil(sten) },
+  //      opgaver (FROSTOPGAVER i Frostlandet), frost: true (spådamen klædt i is, og "sten" er nordlyskrystallerne — frost.js) }
   constructor(s) {
     this.s = s;
+    this.opgaver = s.opgaver || OPGAVER;
     this.gem = this.læs();
     this.figurer = [];                              // spådamer og købmanden, der står i nærheden
     this.nuværende = null;
@@ -196,7 +224,7 @@ export class Eventyr {
     const g = this.tæller.querySelector(".guld"), o = this.tæller.querySelector(".opgave");
     g.textContent = `${this.s.krone?.() ? "👑 " : ""}💰 ${this.gem.guld}`;
     if (hop) { g.classList.remove("hop"); void g.offsetWidth; g.classList.add("hop"); }
-    const op = this.gem.opgave && OPGAVER.find(x => x.id === this.gem.opgave.id);
+    const op = this.gem.opgave && this.opgaver.find(x => x.id === this.gem.opgave.id);
     o.hidden = !op;
     if (op) o.textContent = this.gem.opgave.færdig ? "🔮 ✅" : `🔮 ${op.ikon} ${this.gem.opgave.tæl}/${op.mål}`;
   }
@@ -208,7 +236,7 @@ export class Eventyr {
     this.figur("købmand", b.x + 0.5, b.y, b.z + 0.5, Math.PI / 2, true);
   }
   figur(slags, x, y, z, vend, fast, nøgle) {
-    const m = slags === "spådame" ? byggSpådame() : byggKøbmand();
+    const m = slags === "spådame" ? byggSpådame(this.s.frost) : byggKøbmand();
     m.position.set(x, y, z); m.rotation.y = vend;
     m.userData.slags = slags; m.userData.fast = fast; m.userData.nøgle = nøgle;
     this.s.scene.add(m); this.figurer.push(m);
@@ -241,13 +269,13 @@ export class Eventyr {
   // ---------- spådamen ----------
   talMedSpådamen() {
     this.s.lyd.magi();
-    const g = this.gem, op = g.opgave && OPGAVER.find(x => x.id === g.opgave.id);
+    const g = this.gem, op = g.opgave && this.opgaver.find(x => x.id === g.opgave.id);
     if (op && g.opgave.færdig) { this.belønning(op); return; }
     if (op) { this.visOpgave(true, "Du er i gang med en opgave. "); return; }
     // en ny opgave — efter et par små opgaver fortæller hun om de magiske sten
     const næsteSten = this.s.sten.mangler();
     if (næsteSten && g.klaretAntal % 3 === 2) { this.fortælOmSten(næsteSten); return; }   // efter hver anden lille opgave
-    const muligt = OPGAVER.filter(x => !g.klaret.slice(-4).includes(x.id));
+    const muligt = this.opgaver.filter(x => !g.klaret.slice(-4).includes(x.id));
     const ny = muligt[Math.floor(Math.random() * muligt.length)];
     g.opgave = { id: ny.id, tæl: 0, færdig: false };
     if (ny.giv) this.s.givBlok(ny.giv);
@@ -255,7 +283,7 @@ export class Eventyr {
     this.visOpgave(true, "Hej med dig! Jeg har en opgave til dig. ");
   }
   visOpgave(læsHøjt, før = "") {
-    const g = this.gem, op = g.opgave && OPGAVER.find(x => x.id === g.opgave.id);
+    const g = this.gem, op = g.opgave && this.opgaver.find(x => x.id === g.opgave.id);
     if (!op) return;
     const tekst = før + op.tekst;
     this.visPanel(`<div class="hoved"><div class="portræt">🔮</div><div class="tale">${tekst}</div></div>
@@ -266,10 +294,12 @@ export class Eventyr {
   }
   fortælOmSten(sten) {
     const antal = this.s.sten.fundet().length;
-    const tekst = `${antal ? `Du har fundet ${antal} af de seks magiske sten!` : "Der findes seks magiske sten."} ${sten.ikon} ${sten.navn} ligger i ${sten.verden} — ${sten.hvor}. Vil du rejse derhen og finde den?`;
+    const tekst = this.s.sten.tekst?.(sten, antal)
+      ?? `${antal ? `Du har fundet ${antal} af de seks magiske sten!` : "Der findes seks magiske sten."} ${sten.ikon} ${sten.navn} ligger i ${sten.verden} — ${sten.hvor}. Vil du rejse derhen og finde den?`;
+    const rejs = this.s.sten.rejseKnap || "🌀 Rejs derhen!";
     this.visPanel(`<div class="hoved"><div class="portræt">🔮</div><div class="tale">${tekst}</div></div>
       <div class="sten">${this.s.sten.alle().map(x => `<span>${this.s.sten.fundet().includes(x.id) ? x.ikon : "❔"}</span>`).join("")}</div>
-      <div class="knapper"><button data-k="hør">🔊 Hør igen</button><button data-k="rejs">🌀 Rejs derhen!</button><button class="anden" data-k="senere">Senere</button></div>`,
+      <div class="knapper"><button data-k="hør">🔊 Hør igen</button><button data-k="rejs">${rejs}</button><button class="anden" data-k="senere">Senere</button></div>`,
       { hør: () => sig(tekst), rejs: () => { this.lukPanel(); this.s.sten.rejsTil(sten); }, senere: () => this.lukPanel() });
     sig(tekst);
     this.gem.klaretAntal++; this.gemNu();
@@ -294,7 +324,7 @@ export class Eventyr {
   }
   // Noget er sket i verdenen: tæller det med i opgaven?
   hændelse(navn, n = 1) {
-    const g = this.gem, op = g.opgave && OPGAVER.find(x => x.id === g.opgave.id);
+    const g = this.gem, op = g.opgave && this.opgaver.find(x => x.id === g.opgave.id);
     if (!op || g.opgave.færdig || op.id !== navn) return;
     g.opgave.tæl = Math.min(op.mål, g.opgave.tæl + n);
     if (g.opgave.tæl >= op.mål) {
@@ -401,6 +431,7 @@ export class Eventyr {
         const a = Math.hypot(d.pos.x - p.x, d.pos.z - p.z);
         if (a < 5 && d.def.id === "pingvin" && !d.kæledyr) this.hændelse("pingvin");
         if (a < 5 && (d.def.id === "pindsvin" || d.def.id === "egern")) this.hændelse(d.def.id);
+        if (a < 6) this.hændelse("find:" + d.def.id);                     // Frostlandet: find en hvalros, en polarræv …
         if (a < 8 && ["triceratops", "langhals", "dinounge", "dino"].includes(d.def.id)) this.hændelse("dino");
       }
       if (this.gem.kæledyr && (!this.kæledyr || !this.s.dyr.includes(this.kæledyr)) && this.s.rider?.() !== this.gem.kæledyr) this.spawnKæledyr();   // kæledyret kommer altid med

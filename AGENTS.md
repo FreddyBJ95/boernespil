@@ -29,3 +29,7 @@ døgnvælgeren i kontrolpanelet og fortæller selv om nye udgaver (`server/opdat
 Server 0.6.3: Windows-programmet har græsblok-ikon og intet cmd-vindue (`--no-terminal`; PowerShell køres skjult via
 `kørSkjult` i `server/netvaerk.js`, aldrig med `Deno.Command`). Kontrolpanelet viser banerne og verdenerne som kort ovenfra
 (`server/kort.js`) og kan lukke serveren og lægge en genvej på skrivebordet (`server/genvej.js`).
+Server 0.6.6: Frostlandet (`frost`) er en ny verden uden kanter af sne og is (`spil/broekraft/frost.js`, `lavLand` med
+`slags: "frost"`). Serveren afgør "uden kanter" med `udenKanterType`/`landSlags` fra `spil/broekraft/verdener.js`, så
+nye uendelige verdener kun skal skrives ét sted. Fundne nordlyskrystaller står som blokke på soklerne i isslottet, så de
+er de samme for alle; effekterne `nordlys` og `isstråle` fortæller de andre det med det samme.

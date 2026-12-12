@@ -6,6 +6,7 @@
 
 import * as THREE from "./three.js";
 import { Kampvogn } from "./kampvogn.js";
+import { BLOKKE, ID } from "./blokke.js";
 import { byggDyr } from "./dyr.js";
 
 const KASSE = new THREE.BoxGeometry(1, 1, 1);
@@ -13,10 +14,45 @@ export const BILER = {
   brandbil: { navn: "brandbilen", ikon: "🚒", lak: "#d8262a", stribe: "#f4f4f0", lys: ["#3a7bff", "#3a7bff"], vand: true },
   ambulance: { navn: "ambulancen", ikon: "🚑", lak: "#f4f4f0", stribe: "#e0302a", lys: ["#3a7bff", "#ff5a4a"] },
   politi: { navn: "politibilen", ikon: "🚓", lak: "#f4f4f0", stribe: "#2a4ad8", lys: ["#3a7bff", "#e0302a"] },
+  kaelk: { navn: "kælken", ikon: "🛷", lak: "#d8262a", stribe: "#ffd23f", lys: [], kælk: true },   // glider ned ad bakken (Frostlandet)
 };
+
+// ---------- Kælken: en rød trækælk med blanke meder ----------
+function byggKælk(d) {
+  const g = new THREE.Group(), lak = [];
+  const klods = (b, h, l, f, x, y, z) => {
+    const m = new THREE.Mesh(KASSE, new THREE.MeshLambertMaterial({ color: f }));
+    m.scale.set(b, h, l); m.position.set(x, y, z); g.add(m);
+    return m;
+  };
+  const træ = "#8a5a2a", stål = "#d0d8e0";
+  for (const z of [-0.75, -0.3, 0.15, 0.6]) lak.push(klods(1.05, 0.09, 0.36, d.lak, 0, 0.42, z).material);   // brædderne
+  for (const s of [-1, 1]) {
+    klods(0.08, 0.06, 2.0, d.stribe, s * 0.53, 0.42, -0.08);                       // den gule kant
+    for (const z of [-0.75, 0, 0.7]) klods(0.09, 0.3, 0.09, træ, s * 0.45, 0.22, z);   // benene
+    klods(0.1, 0.08, 2.1, stål, s * 0.45, 0.04, -0.1);                              // meden
+    klods(0.1, 0.32, 0.1, stål, s * 0.45, 0.2, 1.0);                                // der krummer op foran
+    klods(0.1, 0.1, 0.3, stål, s * 0.45, 0.38, 0.9);
+  }
+  klods(1.0, 0.1, 0.12, træ, 0, 0.44, 0.98);                                        // stangen foran
+  klods(0.06, 0.06, 0.7, "#f4e2b0", -0.25, 0.46, 1.3); klods(0.06, 0.06, 0.7, "#f4e2b0", 0.25, 0.46, 1.3);   // snoren
+  klods(0.56, 0.06, 0.06, "#f4e2b0", 0, 0.46, 1.64);
+  return { g, tårn: new THREE.Group(), kanon: new THREE.Group(), lak, blink: [] };
+}
+// Glider kælken her? Sne, is og alt andet glat — resten (græs, sten, jord …) bremser
+const GLIDER = new Set([ID.Sne, ID.Is, ...BLOKKE.flatMap((b, id) => (b?.glat ? [id] : []))]);
+const KÆLK_B = 0.5, KÆLK_H = 1.6;                                    // halv bredde og højde (med barnet på)
+const tmpK = new THREE.Vector3();
+// Hvor er jorden under (x, z)? Den første faste blok fra lidt over y og ned
+function jordUnder(verden, x, y, z) {
+  const xi = Math.floor(x), zi = Math.floor(z), y0 = Math.floor(y);
+  for (let yy = y0 + 2; yy >= y0 - 5; yy--) if (verden.fast[verden.hent(xi, yy, zi)]) return yy + 1;
+  return y0 - 5;
+}
 
 // En bil af klodser. Svarer { g, tårn, kanon, lak, blink } — blink er blinklysenes materialer
 function byggBil(slags) {
+  if (BILER[slags].kælk) return byggKælk(BILER[slags]);
   const d = BILER[slags], g = new THREE.Group(), lak = [], blink = [];
   const klods = (b, h, l, f, x, y, z, { lys = false, til = g } = {}) => {
     const m = new THREE.Mesh(KASSE, lys ? new THREE.MeshBasicMaterial({ color: f }) : new THREE.MeshLambertMaterial({ color: f }));
@@ -82,8 +118,48 @@ export class Bil extends Kampvogn {
     super(scene, verden, { farve: BILER[slags].lak, fart: 8.5, model: () => { const m = byggBil(slags); blink = m.blink; return m; } });
     const d = BILER[slags];
     Object.assign(this, { slags, bil: true, navn: d.navn, ikon: d.ikon, vand: !!d.vand, blink, sirene: false, sireneT: 0, blinkT: 0 });
+    if (d.kælk) { this.kælk = true; this.hæld = 0; this.model.rotation.order = "YXZ"; }
   }
-  hop() { return false; }                                            // (⬆ er sirenen — se skiftSirene)
+  hop() { return this.kælk ? super.hop(0.7) : false; }                // (⬆ er sirenen — på kælken et lille hop)
+  kør(frem, drej, dt, tyngde) { if (this.kælk) this.glid(frem, drej, dt, tyngde); else super.kør(frem, drej, dt, tyngde); }
+  // Kælken: bakken trækker den nedad, sne og is er glat, og den kører, hvor den peger (som på meder).
+  // Joysticket styrer til siderne, frem skubber lidt på fladt land, og tilbage bremser.
+  glid(frem, drej, dt, tyngde) {
+    const v = this.verden, p = this.pos, fart0 = Math.hypot(this.vel.x, this.vel.z);
+    this.yaw -= drej * dt * (1.3 + Math.min(1, fart0 * 0.06));
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    let langs = this.vel.x * fx + this.vel.z * fz, tværs = this.vel.x * fz - this.vel.z * fx;
+    if (this.jord) {
+      const h = (dx, dz) => jordUnder(v, p.x + dx, p.y, p.z + dz);
+      const gx = (h(1.5, 0) - h(-1.5, 0)) / 3, gz = (h(0, 1.5) - h(0, -1.5)) / 3;
+      const ned = -(gx * fx + gz * fz);                             // hvor meget det går nedad forude (bakken)
+      langs += ned * tyngde * 0.6 * dt;
+      tværs -= (gx * fz - gz * fx) * tyngde * 0.3 * dt;
+      this.hæld += (Math.max(-0.6, Math.min(0.6, Math.atan(ned))) - this.hæld) * Math.min(1, dt * 6);
+      const glat = GLIDER.has(v.hent(Math.floor(p.x), Math.floor(p.y - 0.2), Math.floor(p.z)));
+      if (frem > 0 && langs < 5) langs += frem * 6 * dt;              // skub selv i gang
+      if (frem < 0) langs -= Math.sign(langs) * Math.min(Math.abs(langs), 10 * dt);   // brems med fødderne
+      langs *= Math.exp(-(glat ? 0.12 : 1.8) * dt);
+      tværs *= Math.exp(-6 * dt);
+    }
+    langs = Math.max(-4, Math.min(16, langs));
+    this.vel.x = fx * langs + fz * tværs; this.vel.z = fz * langs - fx * tværs;
+    this.vel.y = Math.max(-30, this.vel.y - tyngde * dt);
+    const vyFør = this.vel.y, varPåJord = this.jord;
+    const r = v.bevæg(p, tmpK.copy(this.vel).multiplyScalar(dt), KÆLK_B, KÆLK_H);
+    if (r.jord) this.vel.y = 0;
+    if (r.loft) this.vel.y = Math.min(0, this.vel.y);
+    this.jord = r.jord;
+    if (r.jord && !varPåJord && vyFør < -2 && this.hæld > 0.05) {     // landet nedad bakken: faldet bliver til fart fremad
+      const ekstra = Math.min(5, -vyFør * 0.4);
+      this.vel.x += fx * ekstra; this.vel.z += fz * ekstra;
+    }
+    if (r.væg && this.jord) {                                         // en lille kant: hop over den med fart — ellers bump
+      tmpK.copy(p); tmpK.y += 1.05; tmpK.x += fx * 0.4 * Math.sign(langs); tmpK.z += fz * 0.4 * Math.sign(langs);
+      if (Math.abs(langs) > 2.5 && !v.kolliderer(tmpK, KÆLK_B, KÆLK_H)) this.vel.y = Math.sqrt(2 * tyngde * 1.35);
+      else { this.vel.x *= 0.3; this.vel.z *= 0.3; }
+    }
+  }
   skiftSirene() {
     this.sirene = !this.sirene; this.sireneT = 0;
     if (!this.sirene) for (const b of this.blink) b.m.material.color.setScalar(0.15);
@@ -103,6 +179,7 @@ export class Bil extends Kampvogn {
     this.t += dt;
     this.model.position.copy(this.pos);
     this.model.rotation.y = this.yaw;
+    if (this.kælk) this.model.rotation.x = this.hæld;                // kælken hælder med bakken
     this.tårn.rotation.y = this.tårnYaw - this.yaw;
     if (this.sirene && (this.blinkT -= dt) <= 0) {                   // blinklysene skifter
       this.blinkT = 0.22; this.blinkNr = (this.blinkNr || 0) + 1;

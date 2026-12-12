@@ -4,11 +4,13 @@ import { EMOJIER, pakKlump, send } from "./protokol.js";
 import { rensSignal } from "../spil/broekraft/stemmesignal.js";
 import { sendEffekt } from "./effekt.js";
 import { sendTing, sendAlleTing, sendPuf } from "./ting.js";
+import { erUendelig } from "./verdener.js";
+import { udenKanterType } from "../spil/broekraft/verdener.js";
 
 // Kun navngivne bombetyper kan ændre serverens faste sprængningsradius.
 export const DØGN = Object.freeze(["dag", "aften", "nat", "cyklus"]);    // døgnets tilstande (se protokol.md)
-// Verdenens døgn: det gemte valg, ellers går den uendelige verden rundt, og de andre har dag
-export const døgnFor = meta => DØGN.includes(meta?.døgn) ? meta.døgn : meta?.type === "uendelig" ? "cyklus" : "dag";
+// Verdenens døgn: det gemte valg, ellers går verdener uden kanter (uendelig, frost) rundt, og de andre har dag
+export const døgnFor = meta => DØGN.includes(meta?.døgn) ? meta.døgn : udenKanterType(meta?.type) ? "cyklus" : "dag";
 export const BRAGRADIER = Object.freeze({ mini: 5, atom: 9, kæmpe: 13 });
 export const bragRadius = slags => typeof slags === "string" && Object.hasOwn(BRAGRADIER, slags) ? BRAGRADIER[slags] : 3.3;
 const stortBrag = slags => slags === "atom" || slags === "kæmpe";
@@ -69,7 +71,7 @@ export class Rum {
     this.spillere.set(s.id, s);
     const { id, navn, type, bredde, dybde, højde, frø, ildBreder } = this.meta;
     // nu: serverens ur, så alle tablets har samme tid på døgnet · døgn: verdenens dag, aften, nat eller cyklus
-    send(s, { t: "velkommen", dig: s.id, nu: Date.now(), verden: { id, navn, type, bredde, dybde, højde, frø, ildBreder, stemmer: this.meta.stemmer === true, uendelig: this.meta.type === "uendelig" && this.meta.version === "0.2.0", døgn: this.døgn() }, spillere: [...this.spillere.values()].map(p => this.spillerInfo(p)) });
+    send(s, { t: "velkommen", dig: s.id, nu: Date.now(), verden: { id, navn, type, bredde, dybde, højde, frø, ildBreder, stemmer: this.meta.stemmer === true, uendelig: erUendelig(this.meta), døgn: this.døgn() }, spillere: [...this.spillere.values()].map(p => this.spillerInfo(p)) });
     this.alle({ t: "ind", id: s.id, figur: s.figur, version: s.version }, s);
     sendAlleTing(this, s);                                  // de andres dyr og biler (ting.js)
     this.strøm(s);

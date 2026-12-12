@@ -27,10 +27,13 @@ const banekort = verdensvalg().map(v => {
 });
 $("#typekort").replaceChildren(...banekort.map(b => b.kort));
 
-// Vis det valgte kort, og skjul størrelsen ved den uendelige verden
+// Verdener uden kanter (Den uendelige verden, Frostlandet) har ingen størrelse at vælge
+const udenKanterType = type => baneFor(type).uendelig === true;
+
+// Vis det valgte kort, og skjul størrelsen ved verdener uden kanter
 function visValg() {
   for (const { type, kort } of banekort) kort.setAttribute("aria-pressed", String(type === typer.value));
-  const uendelig = typer.value === "uendelig";
+  const uendelig = udenKanterType(typer.value);
   $("#størrelse").hidden = uendelig;
   $("#opret [name=bredde]").disabled = uendelig;
   $("#uden-kanter").hidden = !uendelig;
@@ -235,7 +238,7 @@ $("#opret").onsubmit = async e => {
   $("#opretKnap").disabled = true;
   try {
     const valg = { navn: f.get("navn"), type: f.get("type"), maksSpillere: Number(f.get("maksSpillere")), frø: f.get("frø"), ildBreder: f.has("ildBreder") };
-    if (valg.type !== "uendelig") valg.bredde = Number(f.get("bredde"));
+    if (!udenKanterType(valg.type)) valg.bredde = Number(f.get("bredde"));
     await handling("opret", valg);
     $("#besked").textContent = OPRETTER; await opdater();
   } catch (fejl) { $("#besked").textContent = fejl.message; $("#opretKnap").disabled = false; }
