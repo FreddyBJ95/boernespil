@@ -1,14 +1,16 @@
 import { join } from "node:path";
-import { VERDENER } from "../spil/broekraft/verdener.js";
+import { VERDENER, udenKanterType } from "../spil/broekraft/verdener.js";
 import { BLOKKE } from "../spil/broekraft/blokke.js";
 import { STØRRELSE } from "../spil/broekraft/uendelig.js";
 import { UendeligtLager } from "./uendelig-lager.js";
 
 export const VERSION = "0.2.0";                              // protokollen mellem tablet og server
-export const UDGAVE = "0.6.5";                               // programmets udgave (vises i vinduet og kontrolpanelet)
+export const UDGAVE = "0.6.6";                               // programmets udgave (vises i vinduet og kontrolpanelet)
 // De endelige verdener beholder deres format; uendelige verdener gemmer kun ændringer.
 const DATA_VERSION = "0.1.0";
 const UENDELIG_VERSION = "0.2.0";
+// Verdener uden kanter (Den uendelige verden og Frostlandet) gemmer kun ændringer; landet laves, mens børnene går
+export const erUendelig = meta => udenKanterType(meta?.type) && meta?.version === UENDELIG_VERSION;
 export const STØRRELSER = [128, 256, 512, 1024];
 
 // Data ligger uden for programmet, så en opdatering ikke overskriver børnenes verdener.
@@ -20,7 +22,7 @@ export function datamappe() {
 export function metadata(valg, { læst = false } = {}) {
   if (!valg || typeof valg.navn !== "string" || !valg.navn.trim() || valg.navn.length > 60) throw new Error("Skriv et navn på højst 60 tegn");
   if (!VERDENER.some(v => v.id === valg.type && (læst || !v.skjult))) throw new Error("Vælg en verdenstype");
-  const uendelig = valg.type === "uendelig" && (!læst || valg.version === UENDELIG_VERSION);
+  const uendelig = udenKanterType(valg.type) && (!læst || valg.version === UENDELIG_VERSION);
   if (!uendelig && !STØRRELSER.includes(valg.bredde)) throw new Error("Vælg en af de fire størrelser");
   const maksSpillere = valg.maksSpillere ?? 4;
   if (!Number.isInteger(maksSpillere) || maksSpillere < 1 || maksSpillere > 8) throw new Error("Vælg 1–8 spillere");
@@ -58,7 +60,7 @@ export class Verdenslager {
   async meta(id) {
     const meta = JSON.parse(await Deno.readTextFile(join(this.mappe(id), "meta.json")));
     metadata(meta, { læst: true });
-    const uendelig = meta.type === "uendelig" && meta.version === UENDELIG_VERSION;
+    const uendelig = erUendelig(meta);
     if (meta.id !== id || meta.dybde !== meta.bredde || meta.højde !== 64 ||
       (uendelig ? meta.bredde !== STØRRELSE : meta.version !== DATA_VERSION)) throw new Error("Verdensfilen har et ukendt format");
     return { ...meta, stemmer: meta.stemmer ?? false };
@@ -66,7 +68,7 @@ export class Verdenslager {
 
   // Skriv til midlertidig fil og omdøb atomisk; samtidige gemninger står i kø.
   gem(meta, data) {
-    const uendelig = meta.type === "uendelig" && meta.version === UENDELIG_VERSION;
+    const uendelig = erUendelig(meta);
     if (uendelig && data != null && !(data instanceof UendeligtLager)) throw new Error("Uendelige verdener gemmer kun ændringer");
     const kopi = uendelig ? data?.snapshot() : data.slice();
     const metaKopi = { ...meta };
@@ -106,7 +108,7 @@ export class Verdenslager {
 
   async indlæs(id) {
     const meta = await this.meta(id);
-    if (meta.type === "uendelig" && meta.version === UENDELIG_VERSION) {
+    if (erUendelig(meta)) {
       let data = this.uendelige.get(id);
       if (!data || data.lukket) {
         data = new UendeligtLager(this.mappe(id), meta, { iKø: handling => this.iKø(id, handling) });

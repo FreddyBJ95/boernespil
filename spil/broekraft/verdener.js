@@ -1905,13 +1905,13 @@ export const VERDENER = [
   },
   {
     id: "frost", navn: "Frostlandet", ikon: "❄️",
-    tekst: "Et uendeligt land af sne og is! Isbjørne, sæler og en stor yeti — et isslot med nordlys — og seks nordlyskrystaller, du skal finde. Tag isstaven og sneboldene med!",
+    tekst: "Et uendeligt land af sne og is! Isbjørne, sæler og en stor yeti — et isslot med nordlys — og seks nordlyskrystaller, du skal finde. Tag isstaven, sneboldene og kælken med!",
     himmel: ["#7fbcf0", "#eef8ff"], tåge: [40, 100], hav: null, sol: null, skyer: "#ffffff",   // solen og månen går over himlen (dagnat.js)
     lys: ["#eef8ff", "#9ab8d8", 2.3, 1.3], stemning: "frost", tyngde: 28,
     uendelig: true, frost: true,                                 // Frostlandet: landet laves, mens man går (uendelig.js med slags "frost", frost.js)
     startYaw: -2.36,                                             // man starter med front mod isslottet
     dyr: ["pingvin", "isbjorn", "sael", "snehare", "polarraev", "rensdyr"], antal: 12, genfød: true, sne: true,
-    hotbar: ["v:isstav", "v:snebold", "Snemursten", "Blåis", "Sne", "Pakis", "Iskrystal", "Græskar", "Lanterne"],
+    hotbar: ["v:isstav", "v:snebold", "v:kaelk", "Snemursten", "Blåis", "Sne", "Pakis", "Iskrystal", "Græskar"],
     vis: ["Blåis", "Snemursten", "Iskrystal"],
     hent: ["Fryser søerne til is…", "Bygger isslottet…", "Gemmer nordlyskrystallerne…", "Vækker isbjørnene…", "Tænder nordlyset…"],
     generer(a) { endeligtLand(a, "frost"); },                    // sammen (indtil serveren kan Frostlandet): en stor firkant af det samme land
@@ -1992,3 +1992,8 @@ export const VERDENER = [
     },
   },
 ];
+
+// Verdener uden kanter (uendelig: true) — og hvilken slags land lavLand (uendelig.js) skal lave til dem.
+// Bruges både af spillet og af Broekraft Server, så de altid er enige.
+export const udenKanterType = type => VERDENER.some(v => v.id === type && v.uendelig === true);
+export const landSlags = type => (VERDENER.find(v => v.id === type)?.frost ? "frost" : undefined);

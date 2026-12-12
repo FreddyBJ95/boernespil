@@ -38,6 +38,7 @@ export const FROSTOPGAVER = [
   { id: "frys", ikon: "❄️", mål: 3, guld: 8, tekst: "Kan du fryse tre ting med isstaven? Vand bliver til is, og monstre bliver til isklodser!" },
   { id: "snebold", ikon: "⚪", mål: 3, guld: 8, tekst: "Kan du ramme tre dyr eller monstre med en snebold? Tag sneboldene i hånden og kast!" },
   { id: "skøjt", ikon: "⛸️", mål: 1, guld: 8, tekst: "Kan du skøjte på isen? Løb ud på en frossen sø, og glid hen over isen!" },
+  { id: "kælk", ikon: "🛷", mål: 2, guld: 10, tekst: "Kan du kælke ned ad en stor bakke to gange? Tag kælken i hånden, sæt den i sneen, og tryk på den for at sætte dig op!" },
   { id: "rid:isbjorn", ikon: "🐻‍❄️", mål: 1, guld: 10, tekst: "Kan du ride på en isbjørn? Isbjørnene bor på gletsjeren mod nord. Tryk på en for at sætte dig op." },
   { id: "klap:sael", ikon: "🦭", mål: 2, guld: 8, tekst: "Kan du give to sæler et klap? De ligger på isen ude ved ishavet mod øst." },
   { id: "klap:pingvin", ikon: "🐧", mål: 3, guld: 6, tekst: "Kan du give tre pingviner et klap? Tryk på dem." },

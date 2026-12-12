@@ -64,8 +64,8 @@ const cfg = (ONLINE ? VERDENER.find(v => v.id === onlineInfo?.type) : VERDENER.f
 const SERVERLAND = ONLINE && !!cfg.uendelig && onlineInfo?.uendelig === true;
 const UENDELIG = !!cfg.uendelig && (!ONLINE || SERVERLAND);
 // Frostlandet: den samme uendelige verden, men et land af sne og is (uendelig.js: slags "frost", frost.js: krystaljagten)
-// Sammen kan serveren endnu ikke lave Frostlandet — så spilles det som en stor, endelig verden (verdener.js)
-const FROST = UENDELIG && !!cfg.frost && !SERVERLAND;
+// Sammen laver serveren (0.6.6 og nyere) det samme land uden kanter, og krystallerne står på soklerne for alle
+const FROST = UENDELIG && !!cfg.frost;
 const SLAGS = FROST ? "frost" : undefined;
 let frost = null;                                         // Frostlandet (frost.js) — laves længere nede
 const GULDSLOT = cfg.id === "guldslot" && !ONLINE;        // guldslottet i himlen (man kommer dertil på Guld-føniksen)
@@ -362,7 +362,7 @@ function brugLandFrø(frø) {
 const LAND_R = 7;                                 // så mange søjler ud kan man se (tågen skjuler resten)
 let glemTid = 0;
 const kort = UENDELIG ? new Kort({
-  nøgle: SERVERLAND ? `broekraft-kort-${ONLINE_ID}` : "broekraft-kort-uendelig", frø: SERVERLAND ? ONLINE_ID : gemt.frø, BY: verden.BY, BLOKKE, hjem: { x: MIDT, z: MIDT },
+  nøgle: SERVERLAND ? `broekraft-kort-${ONLINE_ID}` : FROST ? "broekraft-kort-frost" : "broekraft-kort-uendelig", frø: SERVERLAND ? ONLINE_ID : gemt.frø, BY: verden.BY, BLOKKE, hjem: { x: MIDT, z: MIDT },
   farve: id => atlas.farve(id)?.getHex(THREE.SRGBColorSpace) ?? 0,
   spiller: () => ({ x: sp.pos.x, z: sp.pos.z, yaw: sp.yaw }), mærker: kortMærker,
   egne: FROST ? FROSTBANER.map(b => `${b.ikon} ${b.tekst}`) : null,
@@ -747,6 +747,7 @@ function tryk(x, y, somHammer = false) {
   } else if (stenJagt?.tryk(ray)) { sving = 1; return; }
   if (skyd.kører) {                                                          // i kampvognen skyder kanonen …
     if (skyd.kører.vand) vandkanon();                                        // … brandbilen sprøjter vand
+    else if (skyd.kører.kælk) Lyd.slæde();                                   // … kælken ringer med bjælderne
     else if (skyd.kører.bil) Lyd.dyt();                                      // … og de andre biler dytter
     else if (skyd.kører.dyrDef) { Lyd.dyrLyd(skyd.kører.dyrDef.lyd); skyd.kører.hop(0.6); }   // … og dyret siger noget og hopper
     else skyd.kanon(ray.ray.direction.clone());
@@ -759,6 +760,7 @@ function tryk(x, y, somHammer = false) {
     skyd.stigInd(kv.kv); Lyd.vælg();
     if (kv.kv.bil) del(kv.kv);                                               // online: de andre ser bilen køre
     const b = kv.kv, kør = mus ? "Kør med WASD" : "Kør med joysticket", ud = mus ? " · shift = stig ud" : "";
+    if (b.kælk) { Lyd.slæde(); besked(`🛷 Du sidder på kælken! Find en bakke med sne — så suser den ned. ${mus ? "A/D" : "Joysticket"} styrer · ⬆ = hop${ud}`, 4500); return; }
     besked(!b.bil ? `Du sidder i kampvognen! ${kør}, og ${mus ? "klik" : "tryk"} for at skyde 🎯${ud}`
       : b.vand ? `${b.ikon} Du kører ${b.navn}! ${kør} · ${mus ? "klik" : "tryk"} for at sprøjte vand · ⬆ = sirene${ud}`
       : `${b.ikon} Du kører ${b.navn}! ${kør} · ⬆ = sirene · ${mus ? "klik" : "tryk"} = dyt${ud}`, 4500);
@@ -2110,6 +2112,13 @@ function skøjt(dt) {
   if (skøjteTid > 2.5) { skøjteTid = 0; eventyr?.hændelse("skøjt"); }
 }
 const ISSPRØJT = new THREE.Color("#eaf8ff");
+// Kælketur: suser kælken stærkt i et par sekunder, tæller det som spådamens kælkeopgave
+let kælkTid = 0, kælkTalt = false;
+function kælkTur(dt) {
+  const kv = skyd.kører, fart = Math.hypot(kv.vel.x, kv.vel.z);
+  if (fart > 9) kælkTid += dt; else if (fart < 3) { kælkTid = 0; kælkTalt = false; }
+  if (kælkTid > 1.5 && !kælkTalt) { kælkTalt = true; eventyr?.hændelse("kælk"); E.tekstPop(window.innerWidth / 2, window.innerHeight * 0.35, "Wiii! 🛷", { s: 56 }); }
+}
 let venteBesked = 0;
 function opdaterSpiller(dt) {
   if (ONLINE || UENDELIG) {                         // stå stille, til jorden under en er hentet (eller lavet)
@@ -2516,7 +2525,9 @@ const stenring = UENDELIG ? new Stenring({
 }) : null;
 // Frostlandet: nordlyskrystallerne, isslottet, slæden, yetien, isstaven og glimtene i luften (frost.js)
 frost = FROST ? new Frost({
-  scene, verden, sp, kamera, dyr, land, frø: landFrø, lyd: Lyd, besked, sig, fest, guldRegn, fyrværkeriShow, partikel, sætHer,
+  scene, verden, sp, kamera, dyr, land, lyd: Lyd, besked, sig, fest, guldRegn, fyrværkeriShow, partikel, sætHer,
+  nøgle: SERVERLAND ? `broekraft-frost-server-${ONLINE_ID}` : `broekraft-frost-${landFrø}`,   // hvad tabletten husker
+  del: (slags, d) => delEffekt(slags, d), ur: () => Date.now() + urForskel,
   flash: f => E.flash(f), konfetti: () => E.konfetti(window.innerWidth / 2, 90, { antal: 90 }), eventyr: () => eventyr,
   nytDyr, dyrDef, puf, slag, monster: monsterVæk, flytTil, nordlysPuls: sek => { nordlysPuls = Math.max(nordlysPuls, sek); }, nat: () => dagNat.nat,
 }) : null;
@@ -2599,13 +2610,17 @@ setInterval(() => { effektKvote = Math.min(8, effektKvote + 4); }, 500);   // h�
 function fremmedEffekt({ fra, slags, ...d }) {
   if (fra === minId || !iGang) return;
   const tal = (...n) => n.every(Number.isFinite);
+  if (slags === "nordlys") { frost?.fremmed(slags, d, hvemEr(fra)); return; }      // Frostlandet: krystaller, yeti og fest — uanset afstand
   if (tal(d.x, d.z) && Math.hypot(d.x - sp.pos.x, d.z - sp.pos.z) > 160) return;   // for langt væk til at se
   if (slags === "skud") skyd.fremmedSkud(d);
   else if (slags === "missil") atom.fremmedMissil(d);
   else if (slags === "svampesky" && tal(d.x, d.y, d.z) && STØRRELSE[d.str]) atomEksplosion(d.x, d.y, d.z, true, d.str, true);
   else if (slags === "lunte" && tal(d.x, d.y, d.z, d.lunte) && (BLOKKE[d.id]?.tnt || BLOKKE[d.id]?.atom)) tændTNT(Math.floor(d.x), Math.floor(d.y), Math.floor(d.z), Math.max(0.2, Math.min(6, d.lunte)), true, d.id, false, true);
   else if (slags === "droner" && tal(d.x, d.y, d.z)) fyr.droneshow(d.x, d.y, d.z);
+  else if (slags === "isstråle" && tal(d.x, d.y, d.z, d.vx, d.vy, d.vz)) frost?.fremmed(slags, d);
 }
+// Hvem er det? Den andens figur, fx "🐷 Grisen" (ellers "En ven")
+function hvemEr(id) { const f = andre.get(id), d = f && FIGURER.find(x => x.id === f.figur); return d ? `${d.ikon} ${d.navn}` : "En ven"; }
 
 let tid = 0, sidst = performance.now(), fejlVist = false, skjulT = 0;
 // Fototilstand (?debug&foto): ingen knapper og ingen hånd — til billederne på forsiden
@@ -2618,7 +2633,7 @@ function tegnFrame(nu) {
   const dt = Math.max(0, Math.min(0.05, (nu - sidst) / 1000));
   sidst = nu; tid += dt;
   if (iGang && !pause) {
-    if (skyd.kører) { skyd.styr(tast, sp.yaw, dt); sp.pitch = Math.max(-1.1, Math.min(0.45, sp.pitch)); }
+    if (skyd.kører) { skyd.styr(tast, sp.yaw, dt); sp.pitch = Math.max(-1.1, Math.min(0.45, sp.pitch)); if (skyd.kører?.kælk) kælkTur(dt); }
     else if (!tornado.styrSpiller(dt) && !nytår.styrSpiller(dt) && !tog?.styrSpiller(dt) && !ballon?.styrSpiller(dt, tast, sp.yaw)
       && !stenring?.styrSpiller() && !guldslot?.styrSpiller()) opdaterSpiller(dt);   // i en tornado, en gondol, et tog, en ballon eller på føniksen styrer de
     tog?.opdater(dt, tid); ballon?.opdater(dt); eventyr?.opdater(dt, tid); frost?.opdater(dt); landsbyboere?.opdater(dt); smådyr?.opdater(dt, tid, dagNat ? !dagNat.nat : true); føljagt?.opdater(dt); stenJagt?.opdater(dt); stenring?.opdater(dt); guldslot?.opdater(dt);

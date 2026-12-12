@@ -4,7 +4,9 @@
 // Når alle seks er hjemme, holder vi nordlysfest i slottet. Yetien i hulen mod nord passer på sin krystal:
 // han skal have ti snebolde (eller tryk), før han hopper væk.
 // Isstaven fryser vand til is, lava til sten og monstre til isklodser — tryk på en isklods, så knuses den.
-// Hvilke krystaller man har fundet, huskes på tabletten for hver verden (localStorage).
+// En fundet krystal står som en rigtig blok på sin sokkel i isslottet. Derfor er det de samme krystaller for alle, når
+// man spiller sammen: serveren gemmer blokkene, og en lille besked ("nordlys") fortæller de andre det med det samme.
+// Yetien, festen, isstrålen og snestormene (efter det fælles ur) er også de samme på alle tablets.
 
 import * as THREE from "./three.js";
 import { ID } from "./blokke.js";
@@ -31,15 +33,16 @@ const STIL = `
 `;
 
 export class Frost {
-  // s: { scene, verden, sp, kamera, dyr, land, frø, lyd, besked, sig, fest, guldRegn, fyrværkeriShow, partikel, sætHer, flash(farve),
-  //      eventyr() → Eventyr, nytDyr(def, x, y, z), dyrDef(id), puf(d), slag(d) → true hvis dyret klarede den, monster(d),
-  //      flytTil(x, z, yaw), nordlysPuls(sek), nat() → true om natten, konfetti() }
+  // s: { scene, verden, sp, kamera, dyr, land, nøgle (hvor det huskes), lyd, besked, sig, fest, guldRegn, fyrværkeriShow, partikel,
+  //      sætHer, flash(farve), eventyr() → Eventyr, nytDyr(def, x, y, z), dyrDef(id), puf(d), slag(d) → true hvis dyret klarede den,
+  //      monster(d), flytTil(x, z, yaw), nordlysPuls(sek), nat() → true om natten, konfetti(),
+  //      del(slags, data) (sammen: send en effekt til de andre), ur() → det fælles ur i millisekunder }
   constructor(s) {
     this.s = s;
-    this.nøgle = `broekraft-frost-${s.frø}`;
+    this.nøgle = s.nøgle;
     this.gem = this.læs();
-    this.t = 0; this.tjek = 0; this.lydTid = 0; this.frysTid = 0; this.yeti = null; this.yetiHilst = false;
-    this.stormTid = 0; this.næsteStorm = 150 + Math.random() * 120;
+    this.t = 0; this.tjek = 0; this.lydTid = 0; this.frysTid = 0; this.strålDelt = 0; this.yeti = null; this.yetiHilst = false;
+    this.sendtSokkel = {}; this.førsteSynk = true;
     const st = document.createElement("style"); st.textContent = STIL; document.head.appendChild(st);
     this.overgang = document.createElement("div"); this.overgang.id = "slædeTur";
     this.overgang.innerHTML = `<div class="slæde">🛷</div><div class="tekst"></div>`;
@@ -117,6 +120,7 @@ export class Frost {
   // ---------- En nordlyskrystal bliver slået ----------
   // Passer yetien på krystallen? Så kan man ikke tage den endnu (spil.js spørger, før blokken fjernes)
   vogter(hit) {
+    if (this.iSokkel(hit)) { this.s.besked("💎 Den krystal bor i isslottet nu — den bliver her!", 3000); return true; }
     const k = this.krystalVed(hit);
     if (!k || k.id !== "yeti" || !this.yeti || !this.s.dyr.includes(this.yeti)) return false;
     if (Math.hypot(this.yeti.pos.x - hit.x, this.yeti.pos.z - hit.z) > 40) return false;
@@ -137,16 +141,57 @@ export class Frost {
     }
     s.lyd.nordlys(); s.flash("#8affd0"); s.nordlysPuls(20);
     if (!k || this.gem.fundet.includes(k.id)) { s.besked("✨ Krystallen glimter — den har du allerede fundet!", 2500); return; }
+    const nr = NORDLYSKRYSTALLER.indexOf(k);
+    this.sætISokkel(nr);                                            // den står nu på sin sokkel i isslottet — for alle
+    s.del?.("nordlys", { type: "krystal", x: c.x, y: c.y, z: c.z, nr });
     this.gem.fundet.push(k.id); this.gemNu(); this.opdaterPille();
     const n = this.gem.fundet.length;
     s.eventyr()?.fåGuld(10);
     s.fest(); s.konfetti();
-    const tekst = n === 6 ? `Du fandt ${k.navn}! Nu har du alle seks! Kør hjem til isslottet, så holder vi nordlysfest!`
+    const tekst = n === 6 ? `Du fandt ${k.navn}! Nu er alle seks fundet! Kør hjem til isslottet, så holder vi nordlysfest!`
       : `Du fandt ${k.navn}! Det er nummer ${n} af seks. Den flyver hjem til isslottet.`;
     s.besked(`💎 ${tekst}`, 5000); s.sig(tekst);
     this.visSlotKrystaller();
     if (n === 6) setTimeout(() => this.visKrystaller(), 5200);
   }
+  // En anden har fundet en krystal (sammen): den er hjemme hos alle, og nordlyset blusser op
+  hjemkomst(nr, hvem = "En ven") {
+    const k = NORDLYSKRYSTALLER[nr];
+    if (!k || this.gem.fundet.includes(k.id)) return;
+    this.gem.fundet.push(k.id); this.gemNu(); this.opdaterPille(); this.visSlotKrystaller();
+    this.s.lyd.nordlys(); this.s.nordlysPuls(20);
+    const n = this.gem.fundet.length;
+    this.s.besked(`💎 ${hvem} fandt ${k.navn}! Nu er ${n} af seks hjemme i isslottet.`, 5000);
+  }
+
+  // ---------- Soklerne i isslottet: en fundet krystal står som en blok ovenpå, så serveren husker den for alle ----------
+  sokkel(nr) { const p = ISSLOT_SOKLER[nr]; return { x: p.x, y: p.y + 2, z: p.z }; }
+  sætISokkel(nr) {
+    const p = this.sokkel(nr), { verden } = this.s;
+    if (!verden.hentet(p.x, p.z) || verden.hent(p.x, p.y, p.z) === ID.Nordlyskrystal) return;
+    if (this.t - (this.sendtSokkel[nr] ?? -9) < 3) return;          // sammen: vent på serverens svar, før vi prøver igen
+    this.sendtSokkel[nr] = this.t;
+    this.s.sætHer(p.x, p.y, p.z, ID.Nordlyskrystal);
+  }
+  // Står der krystaller på soklerne, som jeg ikke kendte? (en anden har fundet dem) — og mangler der nogen, sættes de igen
+  synkSlot() {
+    const { verden } = this.s;
+    if (!verden.hentet(ISSLOT.x, ISSLOT.z)) return;
+    const nye = [];
+    NORDLYSKRYSTALLER.forEach((k, nr) => {
+      const p = this.sokkel(nr), her = verden.hent(p.x, p.y, p.z) === ID.Nordlyskrystal;
+      if (her && !this.gem.fundet.includes(k.id)) nye.push(k);
+      else if (!her && this.gem.fundet.includes(k.id)) this.sætISokkel(nr);   // fx sprængt væk: den kommer hjem igen
+    });
+    const først = this.førsteSynk; this.førsteSynk = false;
+    if (!nye.length) return;
+    for (const k of nye) this.gem.fundet.push(k.id);
+    this.gemNu(); this.opdaterPille(); this.visSlotKrystaller();
+    if (!først) { this.s.lyd.nordlys(); this.s.nordlysPuls(15); }
+    this.s.besked(`💎 ${nye.map(k => k.ikon).join(" ")} Der svæver ${this.gem.fundet.length} af seks nordlyskrystaller i isslottet!`, 4000);
+  }
+  // Krystallerne på soklerne må ikke slås i stykker (spil.js spørger, før en blok fjernes)
+  iSokkel(hit) { return ISSLOT_SOKLER.some((_, nr) => { const p = this.sokkel(nr); return p.x === hit.x && p.y === hit.y && p.z === hit.z; }); }
 
   // ---------- Isslottet: de fundne krystaller svæver over soklerne, og når alle er hjemme, holder vi fest ----------
   lavSlotKrystaller() {
@@ -162,7 +207,7 @@ export class Frost {
         new THREE.MeshBasicMaterial({ color: farve, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
       stråle.position.y = 7;
       g.add(krystal, kerne, lys, stråle);
-      g.position.set(p.x + 0.5, p.y + 2.9, p.z + 0.5);
+      g.position.set(p.x + 0.5, p.y + 3.9, p.z + 0.5);             // over krystal-blokken på soklen
       g.visible = false;
       this.s.scene.add(g);
       return { g, krystal, kerne, lys, stråle, id: NORDLYSKRYSTALLER[i].id };
@@ -175,18 +220,19 @@ export class Frost {
     this.s.scene.add(this.slotStråle);
     this.visSlotKrystaller();
   }
+  alleHjemme() { return this.gem.fundet.length >= 6; }
   visSlotKrystaller() {
     for (const k of this.slotKrystaller) k.g.visible = this.gem.fundet.includes(k.id);
-    this.slotStråle.visible = this.gem.fest;
+    this.slotStråle.visible = this.alleHjemme();                     // den store stråle, når alle seks er hjemme (for alle)
   }
   opdaterSlot(dt) {
     const t = this.t;
     this.slotKrystaller.forEach((k, i) => {
       if (!k.g.visible) return;
       k.krystal.rotation.y = t * 0.8 + i; k.kerne.rotation.y = -t * 1.3;
-      k.g.position.y = ISSLOT_SOKLER[i].y + 2.9 + Math.sin(t * 1.6 + i) * 0.18;
+      k.g.position.y = ISSLOT_SOKLER[i].y + 3.9 + Math.sin(t * 1.6 + i) * 0.18;
       k.lys.material.opacity = 0.6 + Math.sin(t * 2.4 + i * 1.7) * 0.2;
-      k.stråle.material.opacity = (this.gem.fest ? 0.26 : 0.12) + Math.sin(t * 1.3 + i) * 0.05;
+      k.stråle.material.opacity = (this.alleHjemme() ? 0.26 : 0.12) + Math.sin(t * 1.3 + i) * 0.05;
     });
     if (this.slotStråle.visible) { this.slotStråle.material.color.setHSL(0.42 + Math.sin(t * 0.3) * 0.15, 0.9, 0.7); this.slotStråle.rotation.y = t * 0.4; }
   }
@@ -194,6 +240,7 @@ export class Frost {
   nordlysfest() {
     const { s } = this;
     this.gem.fest = true; this.gemNu(); this.visSlotKrystaller();
+    s.del?.("nordlys", { type: "fest", x: ISSLOT.x + 0.5, y: HJEMHØJDE + 1, z: ISSLOT.z + 0.5, nr: 0 });
     s.lyd.nordlys(); s.flash("#c48cff"); s.nordlysPuls(180);
     s.fyrværkeriShow(); s.konfetti(); s.guldRegn(); s.fest();
     s.eventyr()?.fåGuld(50);
@@ -213,7 +260,10 @@ export class Frost {
   opdaterYeti() {
     const { s } = this, p = s.sp.pos, afst = Math.hypot(p.x - YETI.x, p.z - YETI.z);
     if (this.yeti && !s.dyr.includes(this.yeti)) this.yeti = null;   // væk (langt væk bliver dyrene glemt) — han kommer igen
-    if (this.gem.yeti || this.gem.fundet.includes("yeti")) return;
+    if (this.gem.yeti || this.gem.fundet.includes("yeti")) {         // en anden fik ham til at hoppe væk eller tog krystallen
+      if (this.yeti) { const y = this.yeti; this.yeti = null; this.gem.yeti = true; this.gemNu(); s.puf(y); }
+      return;
+    }
     if (!this.yeti && afst < 70 && s.verden.hentet(YETI.x, YETI.z)) {
       const g = Math.max(HAVNIVEAU + 1, s.land.højde(YETI.x, YETI.z));
       this.yeti = s.nytDyr(s.dyrDef("yeti"), YETI.x + 0.5, g + 1.05, YETI.z - 1.5);
@@ -230,9 +280,31 @@ export class Frost {
   // Yetien har fået ti snebolde (eller tryk) og siger puf (spil.js kalder den fra puf())
   yetiVæk() {
     if (this.gem.yeti) return;
+    const y = this.yeti;
     this.gem.yeti = true; this.gemNu(); this.yeti = null;
+    if (y) this.s.del?.("nordlys", { type: "yeti", x: y.pos.x, y: y.pos.y, z: y.pos.z, nr: NORDLYSKRYSTALLER.indexOf(YETI) });
     const tekst = "Yetien griner, laver en kolbøtte og hopper ud i sneen. Nu kan du tage hans krystal!";
     this.s.besked(`🦍 ${tekst}`, 5000); this.s.sig(tekst);
+  }
+
+  // ---------- Sammen: det, de andre børn gør, sker også her ----------
+  // nordlys: { type: "krystal" | "yeti" | "fest", x, y, z, nr } · isstråle: { x, y, z, vx, vy, vz }
+  fremmed(slags, d, hvem) {
+    const { s } = this;
+    if (slags === "isstråle") { this.strålePartikler(new THREE.Vector3(d.x, d.y, d.z), new THREE.Vector3(d.vx, d.vy, d.vz).normalize()); return; }
+    if (slags !== "nordlys") return;
+    if (d.type === "krystal" && Number.isInteger(d.nr)) {
+      for (let i = 0; i < 40; i++) s.partikel(d.x, d.y, d.z, NORDLYSFARVER[i % 6], (Math.random() - 0.5) * 5, 3 + Math.random() * 5, (Math.random() - 0.5) * 5, 1.2, -0.15, 0.9);
+      this.hjemkomst(d.nr, hvem);
+    } else if (d.type === "yeti" && !this.gem.yeti) {
+      this.gem.yeti = true; this.gemNu();
+      if (this.yeti) { const y = this.yeti; this.yeti = null; s.puf(y); }
+      s.besked(`🦍 ${hvem} fik yetien til at hoppe væk! Nu kan krystallen tages.`, 4500);
+    } else if (d.type === "fest") {
+      s.nordlysPuls(180);
+      if (Math.hypot(s.sp.pos.x - ISSLOT.x, s.sp.pos.z - ISSLOT.z) < 90) s.fyrværkeriShow();
+      s.besked(`🌌 ${hvem} holder nordlysfest i isslottet!`, 4500);
+    }
   }
 
   // ---------- Isstaven: en kold stråle af glimtende is ----------
@@ -240,10 +312,8 @@ export class Frost {
     const { s } = this, { verden, kamera, partikel } = s, r = new THREE.Vector3();
     kamera.getWorldDirection(r);
     const fra = kamera.position.clone().addScaledVector(r, 0.7); fra.y -= 0.3;
-    for (let i = 0; i < 14; i++) {
-      const f = 9 + Math.random() * 4;
-      partikel(fra.x, fra.y, fra.z, ISFARVER[i % 3], r.x * f + (Math.random() - 0.5) * 1.2, r.y * f + 0.4 + (Math.random() - 0.5) * 1.2, r.z * f + (Math.random() - 0.5) * 1.2, 0.5 + Math.random() * 0.3, 0.12, 0.55);
-    }
+    this.strålePartikler(fra, r);
+    if (this.t - this.strålDelt > 0.3) { this.strålDelt = this.t; s.del?.("isstråle", { x: fra.x, y: fra.y, z: fra.z, vx: r.x, vy: r.y, vz: r.z }); }
     if (this.t - this.lydTid > 0.25) { this.lydTid = this.t; s.lyd.frys(); }
     let frosset = 0;
     const set = new Set(), b = 0.6;
@@ -274,6 +344,12 @@ export class Frost {
       frosset++;
     }
     if (frosset && this.t - this.frysTid > 0.8) { this.frysTid = this.t; s.eventyr()?.hændelse("frys"); }
+  }
+  strålePartikler(fra, r) {
+    for (let i = 0; i < 14; i++) {
+      const f = 9 + Math.random() * 4;
+      this.s.partikel(fra.x, fra.y, fra.z, ISFARVER[i % 3], r.x * f + (Math.random() - 0.5) * 1.2, r.y * f + 0.4 + (Math.random() - 0.5) * 1.2, r.z * f + (Math.random() - 0.5) * 1.2, 0.5 + Math.random() * 0.3, 0.12, 0.55);
+    }
   }
   isGlimt(x, y, z) {
     for (let i = 0; i < 4; i++) this.s.partikel(x + Math.random(), y + 0.9, z + Math.random(), ISFARVER[i % 3], (Math.random() - 0.5) * 1.5, 1 + Math.random() * 2, (Math.random() - 0.5) * 1.5, 0.6, 0.4, 0.6);
@@ -322,16 +398,19 @@ export class Frost {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     this.storm = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.2, map: lavGlødTekstur(), color: "#ffffff", transparent: true, opacity: 0, depthWrite: false }));
     this.storm.frustumCulled = false; this.storm.visible = false;
-    this.stormStyrke = 0; this.vind = Math.random() * Math.PI * 2;
+    this.stormStyrke = 0; this.vind = 0; this.stormer = false;
     this.s.scene.add(this.storm);
   }
+  // Stormen følger uret: hvert femte og et halvt minut blæser det op i 40 sekunder — på samme tid på alle tablets
+  stormNu() {
+    const sek = (this.s.ur?.() ?? Date.now()) / 1000, runde = Math.floor(sek / 330);
+    return { stormer: sek - runde * 330 > 290, vind: ((runde * 2654435761) % 6283) / 1000 };
+  }
   opdaterStorm(dt) {
-    if (this.stormTid > 0) this.stormTid -= dt;
-    else if ((this.næsteStorm -= dt) <= 0) {
-      this.stormTid = 30 + Math.random() * 20; this.næsteStorm = 200 + Math.random() * 200; this.vind = Math.random() * Math.PI * 2;
-      this.s.besked("🌨️ Snestorm! Hold fast i huen!", 3000); this.s.lyd.vind?.();
-    }
-    this.stormStyrke += ((this.stormTid > 0 ? 1 : 0) - this.stormStyrke) * Math.min(1, dt * 0.5);
+    const { stormer, vind } = this.stormNu();
+    if (stormer && !this.stormer) { this.vind = vind; this.s.besked("🌨️ Snestorm! Hold fast i huen!", 3000); this.s.lyd.vind?.(); }
+    this.stormer = stormer;
+    this.stormStyrke += ((stormer ? 1 : 0) - this.stormStyrke) * Math.min(1, dt * 0.5);
     this.storm.visible = this.stormStyrke > 0.02;
     if (!this.storm.visible) return;
     this.storm.material.opacity = this.stormStyrke * 0.85;
@@ -361,11 +440,12 @@ export class Frost {
     if ((this.tjek -= dt) > 0) return;
     this.tjek = 0.5;
     const p = this.s.sp.pos, e = this.s.eventyr();
+    this.synkSlot();
     this.opdaterYeti();
     if (Math.hypot(p.x - IGLOBY.x, p.z - IGLOBY.z) < 32) e?.hændelse("iglo");
     if (this.iSlottet()) {
       e?.hændelse("isslot");
-      if (this.gem.fundet.length === 6 && !this.gem.fest) this.nordlysfest();
+      if (this.alleHjemme() && !this.gem.fest) this.nordlysfest();
     }
   }
 }

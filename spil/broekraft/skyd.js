@@ -23,6 +23,7 @@ const FARVER = ["#ff3b5c", "#ffd23f", "#4cd964", "#3aa8ff", "#c86bff", "#ff8c1a"
 const KONFETTI = FARVER.map(f => new THREE.Color(f));
 const SKUM = ["#ff6fd0", "#c86bff", "#3aa8ff", "#4cd964", "#ffd23f"];
 const tilfældig = a => a[Math.floor(Math.random() * a.length)];
+const SNESPRØJT = new THREE.Color("#f2faff");
 const tmp = new THREE.Vector3();
 const ATOMGNIST = ["#8aff5a", "#f5d02a", "#c8ff7a"].map(f => new THREE.Color(f));
 
@@ -289,9 +290,15 @@ export class Skydning {
   // Styr kampvognen med pilene. Tårnet følger kameraet.
   styr(tast, kameraYaw, dt) {
     const kv = this.kører;
-    if (kv.bil) { if (tast.hop && !this.hopFør) kv.skiftSirene(); this.hopFør = !!tast.hop; }   // ⬆ = bilens sirene
+    if (kv.kælk) { if (tast.hop && kv.hop()) this.s.lyd.slæde(); }      // ⬆ på kælken = et lille hop med bjælder
+    else if (kv.bil) { if (tast.hop && !this.hopFør) kv.skiftSirene(); this.hopFør = !!tast.hop; }   // ⬆ = bilens sirene
     else if (tast.hop && kv.hop()) (kv.vinger && !kv.jord ? this.s.lyd.bask : this.s.lyd.boing)();   // ⬆ = hop (og bask med vingerne)
     kv.kør(tast.frem - tast.tilbage, tast.hoejre - tast.venstre, dt, this.s.tyngde);
+    if (kv.kælk && kv.jord) {                                         // sneen sprøjter bag kælken, når det går stærkt
+      const fart = Math.hypot(kv.vel.x, kv.vel.z);
+      if (fart > 4 && Math.random() < dt * fart * 2) this.s.partikel(kv.pos.x - kv.vel.x * 0.08 + (Math.random() - 0.5) * 0.8, kv.pos.y + 0.1, kv.pos.z - kv.vel.z * 0.08 + (Math.random() - 0.5) * 0.8,
+        SNESPRØJT, -kv.vel.x * 0.12 + (Math.random() - 0.5), 1.5 + Math.random() * 1.5, -kv.vel.z * 0.12 + (Math.random() - 0.5), 0.5, 0.6, 0.5);
+    }
     kv.sigt(kameraYaw + Math.PI, dt, 4);
     this.s.sp.pos.set(kv.pos.x, kv.pos.y + 0.6, kv.pos.z);
     this.s.sp.vel.set(0, 0, 0);

@@ -1,5 +1,20 @@
 Broekraft Server lader 1–8 børn bygge i samme Broekraft-verden på familiens eget wifi.
 
+**Nyt i 0.6.6**
+- ❄️ Ny verden: **Frostlandet** — et uendeligt land af sne og is, uden kanter, ligesom Den uendelige verden. Mod nord
+  ligger Gletsjeren, mod syd Snefyrreskoven, mod øst Ishavet med isbjerge og mod vest Krystaldalen. Ved hjemmet står et
+  isslot, og mod nordøst ligger en igloby med seks frost-landsbyboere.
+- 💎 Seks nordlyskrystaller ligger ude i landet. Spådamen fortæller, hvor de er, og slæden kører én derhen. En fundet
+  krystal står på sin sokkel i isslottet **for alle**: serveren gemmer den, og de andre børn får det at vide med det samme,
+  og nordlyset blusser op. Når alle seks er hjemme, holder man nordlysfest. Yetien, der passer på den ene krystal, er også
+  væk for alle, når et barn har fået ham til at hoppe væk.
+- 🪄 Isstaven fryser vand til is og lava til obsidian (og monstre til isklodser), ⚪ snebolde kan kastes, og 🛷 kælken
+  glider ned ad bakkerne. De andre børn ser sneboldene flyve, isstrålen og kælken suse ned ad bakken.
+- 🌨️ Snestormene kommer på samme tid på alle tablets, fordi de følger serverens ur.
+- Nye dyr (isbjørn, sæl, hvalros, polarræv, snehare og sneugle), frostmonstre (isgolem, gnaven snemand og
+  frostspøgelse), seks nye isblokke og 20 opgaver hos spådamen.
+- I kontrolpanelet vælges Frostlandet som de andre baner; ligesom Den uendelige verden har den ingen størrelse.
+
 **Nyt i 0.6.5**
 - 👋 Seks landsbyboere i Den uendelige verden: Bager Bent, Bonde Birthe, Fisker Frits, Smeden Sune, Blomster-Bella og
   Musikant Mads. De går mellem husene og brønden i landsbyerne og ad stierne ved pladsen derhjemme, vinker, når man

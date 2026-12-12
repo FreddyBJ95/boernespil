@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { BLOKKE } from "../spil/broekraft/blokke.js";
+import { landSlags } from "../spil/broekraft/verdener.js";
 
 const CS = 16, BY = 64, SØJLE_BYTES = CS * CS * BY, REGION = 32, ANTAL_SØJLER = 4096;
 const MÆRKE = new Uint8Array([66, 82, 85, 75, 48, 50, 48, 0]); // BRUK020: ændringsformat 0.2.0
@@ -122,7 +123,7 @@ export class UendeligtLager {
     const nr = ++this.nr;
     return new Promise((resolve, reject) => {
       this.workerOpgaver.set(nr, { resolve, reject });
-      this.worker.postMessage({ nr, cx, cz, frø: this.meta.frø });
+      this.worker.postMessage({ nr, cx, cz, frø: this.meta.frø, slags: landSlags(this.meta.type) });   // slags "frost" = Frostlandet
     });
   }
 

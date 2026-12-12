@@ -1,14 +1,17 @@
 import { BLOKKE } from "../spil/broekraft/blokke.js";
 import { send } from "./protokol.js";
 
-const VÅBEN = ["gevær", "bazooka", "maling", "kanon", "atom"];
+const VÅBEN = ["gevær", "bazooka", "maling", "kanon", "atom", "snebold"];
 const STØRRELSER = ["mini", "atom", "kæmpe"];
+const NORDLYS = ["krystal", "yeti", "fest"];                 // Frostlandet: en krystal er fundet, yetien hoppede væk, nordlysfest
 const FELTER = {
   skud: ["type", "x", "y", "z", "vx", "vy", "vz"],
   missil: ["x", "z", "bund", "top", "mx", "mz", "forsinkelse"],
   svampesky: ["x", "y", "z", "str"],
   lunte: ["x", "y", "z", "id", "lunte"],
   droner: ["x", "y", "z"],
+  nordlys: ["type", "x", "y", "z", "nr"],
+  isstråle: ["x", "y", "z", "vx", "vy", "vz"],
 };
 
 // Flyvende effekter må være over loftet, ligesom spillere og de eksisterende brag.
@@ -41,6 +44,9 @@ export function rensEffekt(rum, s, b) {
       || Math.hypot(b.vx, b.vy, b.vz) > 1.5)) return null;
     if (b.slags === "svampesky" && (!STØRRELSER.includes(b.str) || !nær(s, b.x, b.y, b.z, 128))) return null;
     if (b.slags === "droner" && !nær(s, b.x, b.y, b.z, 12)) return null;
+    if (b.slags === "nordlys" && (!NORDLYS.includes(b.type) || !Number.isInteger(b.nr) || b.nr < 0 || b.nr > 5
+      || !nær(s, b.x, b.y, b.z, 24))) return null;
+    if (b.slags === "isstråle" && (!nær(s, b.x, b.y, b.z, 8) || Math.hypot(b.vx, b.vy, b.vz) > 1.5)) return null;
     if (b.slags === "lunte" && (![b.x, b.y, b.z, b.id].every(Number.isInteger) || b.y >= meta.højde
       || !nær(s, b.x, b.y, b.z, 12) || !(BLOKKE[b.id]?.tnt || BLOKKE[b.id]?.atom)
       || b.lunte < 0.2 || b.lunte > 6)) return null;
