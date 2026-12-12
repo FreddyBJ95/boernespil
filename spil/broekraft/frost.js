@@ -36,7 +36,8 @@ export class Frost {
   // s: { scene, verden, sp, kamera, dyr, land, nøgle (hvor det huskes), lyd, besked, sig, fest, guldRegn, fyrværkeriShow, partikel,
   //      sætHer, flash(farve), eventyr() → Eventyr, nytDyr(def, x, y, z), dyrDef(id), puf(d), slag(d) → true hvis dyret klarede den,
   //      monster(d), flytTil(x, z, yaw), nordlysPuls(sek), nat() → true om natten, konfetti(),
-  //      del(slags, data) (sammen: send en effekt til de andre), ur() → det fælles ur i millisekunder }
+  //      del(slags, data) (sammen: send en effekt til de andre), ur() → det fælles ur i millisekunder,
+  //      isøerne() → Isøerne (raketten i 💎-panelet) }
   constructor(s) {
     this.s = s;
     this.nøgle = s.nøgle;
@@ -93,9 +94,11 @@ export class Frost {
     }).join("");
     const h = { hør: () => this.s.sig(tekst), hjem: () => { e.lukPanel(); this.slæde("hjem"); }, luk: () => e.lukPanel() };
     if (næste) h.kør = () => { e.lukPanel(); this.slæde(næste.id); };
+    const isøerne = this.s.isøerne?.();                            // raketten til Isøerne (isoerne.js)
+    if (isøerne) h.ø = () => { e.lukPanel(); isøerne.rejs("ø"); };
     e.visPanel(`<div class="hoved"><div class="portræt">🌌</div><div class="tale">${tekst}</div></div><div class="krystaller">${kort}</div>
       <div class="knapper"><button data-k="hør">🔊 Hør igen</button>${næste ? `<button data-k="kør">🛷 Kør til ${næste.ikon}</button>` : ""}
-      <button class="anden" data-k="hjem">🏰 Hjem til isslottet</button><button class="anden" data-k="luk">✖️ Luk</button></div>`, h);
+      ${h.ø ? `<button class="anden" data-k="ø">🚀 Til Isøerne</button>` : ""}<button class="anden" data-k="hjem">🏰 Hjem til isslottet</button><button class="anden" data-k="luk">✖️ Luk</button></div>`, h);
     this.s.sig(tekst);
   }
 

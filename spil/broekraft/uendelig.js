@@ -73,6 +73,7 @@ export const FROSTDYR = {
   snefyr: ["polarraev", "rensdyr", "snehare", "snugle", "polarraev"],
   ishav: ["pingvin", "sael", "hvalros", "isbjorn", "pingvin", "sael"],
   krystal: ["snehare", "polarraev", "snugle", "pingvin"],
+  isoer: ["drillenisse", "tossetoilet", "pingvin", "sael", "drillenisse", "tossetoilet"],
 };
 export const FROSTMONSTRE = {
   hjem: ["gnavensnemand", "frostspogelse", "snetrold"],
@@ -80,6 +81,7 @@ export const FROSTMONSTRE = {
   snefyr: ["snetrold", "gnavensnemand", "flagermus"],
   ishav: ["frostspogelse", "isgolem", "gnavensnemand"],
   krystal: ["frostspogelse", "isgolem", "gnavensnemand"],
+  isoer: ["frostspogelse", "isgolem", "frostspogelse"],
 };
 // Isslottet derhjemme (sydøst for pladsen) og de seks sokler, hvor nordlyskrystallerne svæver, når de er fundet
 export const ISSLOT = { x: MIDT + 22, z: MIDT + 22, r: 7 };
@@ -96,6 +98,19 @@ export const NORDLYSKRYSTALLER = [
   { id: "yeti", ikon: "🦍", navn: "Yetiens krystal", x: MIDT - 170, z: MIDT - 470, slags: "yetihule", hvor: "hos den store yeti i hans hule oppe i bjergene langt mod nord" },
   { id: "iglo", ikon: "🛖", navn: "Igloo-krystallen", x: MIDT + 230, z: MIDT - 210, slags: "iglobyen", hvor: "i høvdingens store igloo i iglobyen mod nordøst" },
 ];
+
+// ---------- Isøerne: en øgruppe langt mod sydøst i Frostlandet, hvor alt er lavet af is ----------
+// Man flyver derhen med raketten fra raketrampen derhjemme (isoerne.js). Der ligger Raketøen med isbyen, Lavinebjerget
+// (sne til snebomberne), Toiletøen med tossetoiletterne, Nisseøen med drillenisserne — og en masse små isøer i et åbent hav.
+export const ISØERNE = { x: MIDT + 1100, z: MIDT + 1100, r: 300 };
+export const ISØER = [
+  { id: "raket", navn: "Raketøen", ikon: "🚀", x: ISØERNE.x, z: ISØERNE.z, r: 42, h: HJEMHØJDE },
+  { id: "lavine", navn: "Lavinebjerget", ikon: "🏔️", x: ISØERNE.x + 30, z: ISØERNE.z - 150, r: 54, h: HAVNIVEAU + 40, bjerg: true },
+  { id: "toilet", navn: "Toiletøen", ikon: "🚽", x: ISØERNE.x - 130, z: ISØERNE.z + 70, r: 28, h: HAVNIVEAU + 3, dyr: ["tossetoilet", "tossetoilet", "pingvin", "tossetoilet", "sael"] },
+  { id: "nisse", navn: "Nisseøen", ikon: "🧝", x: ISØERNE.x + 125, z: ISØERNE.z + 95, r: 30, h: HAVNIVEAU + 5, dyr: ["drillenisse", "drillenisse", "pingvin", "drillenisse", "snehare"] },
+];
+// Raketramperne: hjemme (sydvest for pladsen) og på Raketøen. Raketten står midt på rampen
+export const RAKETRAMPER = { hjem: { x: MIDT - 24, z: MIDT + 22, h: HJEMHØJDE }, ø: { x: ISØERNE.x + 25, z: ISØERNE.z, h: HJEMHØJDE } };
 
 const glat = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 function hash(x, z, s) {                         // et fast "tilfældigt" tal mellem 0 og 1 for hvert sted
@@ -141,6 +156,7 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
   function årstid(x, z) {
     const rx = x - MIDT, rz = z - MIDT, d = Math.hypot(rx, rz);
     if (d < 40 + S(x, z, 12, 50) * 10) return "hjem";
+    if (frost && Math.hypot(x - ISØERNE.x, z - ISØERNE.z) < ISØERNE.r + 20 + (S(x, z, 40, 1800) - 0.5) * 30) return "isoer";
     const bugt = 140 * glat(40, 220, d);
     const wx = rx + (S(x, z, 70, 100) - 0.5) * bugt + (S(x, z, 6, 130) - 0.5) * 12;
     const wz = rz + (S(x, z, 70, 200) - 0.5) * bugt + (S(x, z, 6, 230) - 0.5) * 12;
@@ -160,6 +176,36 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
     return å;
   }
 
+  // ---------- Isøerne: havbunden, de fire store øer og de små isøer imellem dem ----------
+  const nærIsøerne = (x, z, ud = 0) => frost && Math.hypot(x - ISØERNE.x, z - ISØERNE.z) < ISØERNE.r + ud;
+  const ØCELLE = 48;
+  const småø = husket((gx, gz) => {
+    if (H(gx, gz, 151) > 0.55) return null;
+    const x = gx * ØCELLE + 8 + Math.floor(H(gx, gz, 152) * 32), z = gz * ØCELLE + 8 + Math.floor(H(gx, gz, 153) * 32);
+    if (!nærIsøerne(x, z, -45) || ISØER.some(ø => Math.hypot(x - ø.x, z - ø.z) < ø.r + 26)) return null;
+    return { id: "lille", x, z, r: 6 + H(gx, gz, 154) * 9, h: HAVNIVEAU + 1 + Math.floor(H(gx, gz, 155) * 4) };
+  });
+  // Hvor højt er der her, og hvilken ø står man på? (bjerget er en spids top, de andre er flade med en glat isstrand)
+  function isø(x, z) {
+    let h = HAVNIVEAU - 7 + S(x, z, 30, 1400) * 3, bedst = null;
+    const prøv = ø => {
+      if (Math.abs(x - ø.x) > ø.r * 1.6 || Math.abs(z - ø.z) > ø.r * 1.6) return;
+      const d = Math.hypot(x - ø.x, z - ø.z) / (ø.r * (0.82 + S(x, z, 14, 1500) * 0.36));
+      if (d >= 1.3) return;
+      const øh = ø.bjerg
+        ? HAVNIVEAU - 3 + (ø.h - HAVNIVEAU + 3) * Math.pow(Math.max(0, 1 - d * d), 0.9) + S(x, z, 9, 1600) * 5 * Math.max(0, 1 - d)
+        : HAVNIVEAU - 5 + (ø.h - HAVNIVEAU + 5) * glat(1.2, 0.82, d) + (S(x, z, 11, 1700) - 0.5) * 2 * glat(1, 0.5, d);
+      if (øh > h) h = øh;
+      if (d < 1.05 && (!bedst || ø.id !== "lille")) bedst = ø;
+    };
+    for (const ø of ISØER) prøv(ø);
+    const gx = Math.floor(x / ØCELLE), gz = Math.floor(z / ØCELLE);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const ø = småø(gx + i, gz + j); if (ø) prøv(ø); }
+    return { h, ø: bedst };
+  }
+  const isøVed = (x, z) => (nærIsøerne(x, z, 20) ? isø(x, z).ø : null);
+  const nærRampe = (x, z, r) => Object.values(RAKETRAMPER).some(p => Math.abs(x - p.x) < r && Math.abs(z - p.z) < r);
+
   // Landets højde: store lave områder (søer og hav), bløde bakker og høje bjerge
   const bjergHer = (x, z) => glat(0.58, 0.82, S(x, z, 95, 600));
   function højde(x, z) {
@@ -175,6 +221,8 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
         const k = glat(f.ud, f.r, Math.hypot(x - f.x, z - f.z));
         h = h * (1 - k) + f.h * k;
       }
+      const dI = Math.hypot(x - ISØERNE.x, z - ISØERNE.z);        // Isøerne: landet synker blødt ned i et åbent hav med øer
+      if (dI < ISØERNE.r + 60) { const w = glat(ISØERNE.r + 60, ISØERNE.r, dI); h = h * (1 - w) + isø(x, z).h * w; }
     }
     const hjem = glat(90, 34, d);                  // fladt og tørt omkring hjemmet
     h = h * (1 - hjem) + HJEMHØJDE * hjem;
@@ -189,6 +237,15 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
     const vand = h < HAVNIVEAU;
     const stejl = Math.max(Math.abs(højde(x + 1, z) - h), Math.abs(højde(x - 1, z) - h), Math.abs(højde(x, z + 1) - h), Math.abs(højde(x, z - 1) - h)) >= 3;
     let top = ID.Græs, under = ID.Jord;
+    if (frost && å === "isoer") {                  // Isøerne: alt er is — rimfrost på øerne, sne på Lavinebjerget og blåis på klipperne
+      const ø = isø(x, z).ø;
+      if (vand) { top = ID.Pakis; under = ID.Blåis; }
+      else if (stejl) { top = ID.Blåis; under = ID.Blåis; }
+      else if (ø?.bjerg) { top = ID.Sne; under = ID.Pakis; }
+      else if (h <= HAVNIVEAU + 1) { top = ID.Is; under = ID.Pakis; }            // en glat isstrand hele vejen rundt
+      else { top = ID.Rimfrost; under = ID.Pakis; }
+      return { h, å, top, under, vand, plads, sti, ø };
+    }
     if (frost) {                                   // Frostlandet: sne overalt, is på klipperne og sneklodser på pladsen og stierne
       if (plads || sti) top = ID.Snemursten;
       else if (vand) { top = ID.Grus; under = ID.Sand; }
@@ -211,6 +268,7 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
   function plante(x, z, o) {
     if (o.vand || o.plads || o.sti || o.top === ID.Sand || o.top === ID.Sten || o.h >= SNE) return 0;
     const r = H(x, z, 5), v = H(x, z, 6);
+    if (o.å === "isoer") return o.top === ID.Rimfrost && r < 0.025 ? ID.Iskrystal : 0;
     if (frost) return o.top !== ID.Sne ? 0 : o.å === "krystal" ? (r < 0.03 ? ID.Iskrystal : r < 0.045 ? ID["Tør busk"] : 0) : r < 0.008 ? ID["Tør busk"] : 0;
     if (o.å !== "sommer" && o.å !== "vinter" && H(x, z, 7) < 0.02 && S(x, z, 45, 800) > 0.6) return ID.Glødesvamp;   // glødende svampe i skovene (de lyser om natten)
     switch (o.å) {
@@ -236,8 +294,13 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
     if (o.å === "hjem" && Math.hypot(x - MIDT, z - MIDT) < 20) return null;         // pladsen derhjemme skal være åben
     if (Math.abs(x - MIDT) < 7 || Math.abs(z - MIDT) < 7) return null;              // ingen træer hen over togbanerne
     const skov = glat(0.5, 0.72, S(x, z, 45, 800));
+    if (frost && o.å === "isoer") {                // Isøerne: istræer af blåis med isblade — men ikke i isbyen eller på raketrampen
+      if (o.top !== ID.Rimfrost || nærRampe(x, z, 8) || Math.hypot(x - ISØER[0].x, z - ISØER[0].z) < 22) return null;
+      return r < 0.024 ? { x, z, h: o.h, å: "isoer", v: H(x, z, 11) } : null;
+    }
     if (frost) {                                   // Frostlandet: graner — tæt skov mod syd, næsten ingen på gletsjeren og havet
       if (Math.abs(x - ISSLOT.x) < 13 && Math.abs(z - ISSLOT.z) < 13) return null;   // pladsen om isslottet
+      if (nærRampe(x, z, 8)) return null;
       if (nærSted(x, z, 24)) return null;
       if (o.top !== ID.Sne) return null;
       const t = { hjem: 0.003, gletsjer: 0.002, snefyr: 0.045, ishav: 0.003, krystal: 0.01 }[o.å] * (1 + skov * 5);
@@ -262,6 +325,13 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
     const skive = (y, r, blade) => {               // et rundt lag blade
       for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (dx * dx + dz * dz <= r * r + 0.6) put(x + dx, y, z + dz, blade);
     };
+    if (å === "isoer") {                           // istræ: en stamme af blåis, en krone af isblade og en lysende top
+      const top = h + 4 + Math.floor(v * 3);
+      for (let y = h + 1; y < top; y++) put(x, y, z, ID.Blåis, true);
+      skive(top - 2, 1, ID.Isblade); skive(top - 1, 2, ID.Isblade); skive(top, 2, ID.Isblade); skive(top + 1, 1, ID.Isblade);
+      put(x, top + 2, z, v < 0.35 ? ID.Glødeis : ID.Iskrystal);
+      return;
+    }
     if (å === "jungle") {                          // junglens høje træer med lianer, der hænger ned
       const top = h + 9 + Math.floor(v * 4);
       for (let y = h + 1; y < top; y++) put(x, y, z, ID.Junglestamme, true);
@@ -361,6 +431,16 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
       }
       return { x: IGLOBY.x, z: IGLOBY.z + 3, h, å: "ishav", huse, igloby: true };
     }
+    const BY = ISØER[0];
+    if (frost && Math.floor(BY.x / LANDSBY_CELLE) === gx && Math.floor(BY.z / LANDSBY_CELLE) === gz) {   // isbyen på Raketøen
+      const huse = [];
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3 + Math.PI / 6, hx = Math.round(BY.x + Math.cos(a) * 13), hz = Math.round(BY.z + Math.sin(a) * 13);
+        huse.push({ x: hx, z: hz, h: BY.h, dør: Math.abs(BY.x - hx) > Math.abs(BY.z - hz) ? [Math.sign(BY.x - hx), 0] : [0, Math.sign(BY.z - hz)], telt: i === 0 });
+      }
+      return { x: BY.x, z: BY.z, h: BY.h, å: "isoer", huse, isby: true };
+    }
+    if (frost && nærIsøerne(gx * LANDSBY_CELLE + LANDSBY_CELLE / 2, gz * LANDSBY_CELLE + LANDSBY_CELLE / 2, 200)) return null;
     if (H(gx, gz, 21) > 0.6) return null;
     const x = gx * LANDSBY_CELLE + 40 + Math.floor(H(gx, gz, 22) * (LANDSBY_CELLE - 80));
     const z = gz * LANDSBY_CELLE + 40 + Math.floor(H(gx, gz, 23) * (LANDSBY_CELLE - 80));
@@ -389,7 +469,7 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
   const grotte = husket((gx, gz) => {
     if (H(gx, gz, 31) > 0.6) return null;
     const x = gx * GROTTE_CELLE + 20 + Math.floor(H(gx, gz, 32) * 72), z = gz * GROTTE_CELLE + 20 + Math.floor(H(gx, gz, 33) * 72);
-    if (bjergHer(x, z) < 0.5 || nærBane(x, z, 20) || nærSted(x, z, 60)) return null;
+    if (bjergHer(x, z) < 0.5 || nærBane(x, z, 20) || nærSted(x, z, 60) || nærIsøerne(x, z, 80)) return null;
     const h = højde(x, z);
     if (h < 30) return null;
     const y = Math.max(HAVNIVEAU + 3, h - 12);
@@ -431,7 +511,7 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
     for (let k = 0; k < 40; k++) {
       const x = gx * VANDFALD_CELLE + 8 + Math.floor(H(gx * 31 + k, gz, 62) * (VANDFALD_CELLE - 16));
       const z = gz * VANDFALD_CELLE + 8 + Math.floor(H(gx, gz * 31 + k, 63) * (VANDFALD_CELLE - 16));
-      if (bjergHer(x, z) < 0.4 || nærBane(x, z, 12) || nærSted(x, z, 50)) continue;
+      if (bjergHer(x, z) < 0.4 || nærBane(x, z, 12) || nærSted(x, z, 50) || nærIsøerne(x, z, 80)) continue;
       const h = højde(x, z);
       if (h < 22 || h >= SNE) continue;
       for (const [dx, dz] of RETNINGER) {                         // ned ad bjergsiden: mindst 6 blokke på højst 6 skridt
@@ -468,6 +548,7 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
         if (frost) {                               // Frostlandet: alt vand er frosset — med et hul hist og her, og isbjerge på havet
           const ib = o.å === "ishav" ? isbjergHøjde(x, z) : 0;
           if (ib) for (let y = o.h + 1; y <= ib && y < BY; y++) data[i + y * 256] = y === ib ? ID.Sne : (y + (x >> 2)) % 5 === 0 ? ID.Blåis : ID.Pakis;
+          else if (o.å === "isoer") { if (S(x, z, 8, 1300) > 0.8) data[i + HAVNIVEAU * 256] = ID.Is; }   // Isøerne: åbent hav med isflager
           else if (!(o.å === "ishav" && S(x, z, 7, 1100) > 0.8)) data[i + HAVNIVEAU * 256] = ID.Is;
         } else if (o.å === "vinter") data[i + HAVNIVEAU * 256] = ID.Is;
       } else if ((o.å === "vinter" || frost) && o.top === ID.Sne && !o.sti && o.h + 4 < BY && H(x, z, 51) < 0.0015) {
@@ -533,6 +614,27 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
       sæt(x, h + 3, z, ID.Lampe);
       if (frost) for (let k = -3; k <= 3; k += 2) for (const [ax, az] of [[k, 3], [k, -3], [3, k], [-3, k]]) if (hent(x + ax, h + 3, z + az) === 0) sæt(x + ax, h + 3, z + az, ID.Istap);   // istapper under tagskægget
     };
+    // Et hus af is i isbyen: vægge af pakis med vinduer af blåis, et tag af blåis med istapper, en isseng og glødeis i loftet
+    const ishus = ({ x, z, h, dør: [ddx, ddz] }) => {
+      if (!rører(x - 3, z - 3, x + 3, z + 3)) return;
+      flad(x - 3, z - 3, x + 3, z + 3, h, ID.Rimfrost);
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
+        sæt(x + dx, h, z + dz, ID.Snemursten);
+        const kant = Math.abs(dx) === 2 || Math.abs(dz) === 2, hjørne = Math.abs(dx) === 2 && Math.abs(dz) === 2;
+        for (let y = h + 1; y <= h + 3; y++) sæt(x + dx, y, z + dz, kant ? (hjørne ? ID.Blåis : ID.Pakis) : 0);
+      }
+      for (const [dx, dz] of RETNINGER) {
+        if (dx === ddx && dz === ddz) { sæt(x + dx * 2, h + 1, z + dz * 2, 0); sæt(x + dx * 2, h + 2, z + dz * 2, 0); }
+        else sæt(x + dx * 2, h + 2, z + dz * 2, ID.Blåis);
+      }
+      for (let lag = 0; lag < 3; lag++) {          // taget: en lav pyramide af blåis
+        const r = 3 - lag;
+        for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) sæt(x + dx, h + 4 + lag, z + dz, lag === 2 ? ID.Glødeis : ID.Blåis);
+      }
+      for (let k = -3; k <= 3; k += 2) for (const [ax, az] of [[k, 3], [k, -3], [3, k], [-3, k]]) if (hent(x + ax, h + 3, z + az) === 0) sæt(x + ax, h + 3, z + az, ID.Istap);
+      sæt(x - ddx, h + 1, z - ddz, ID.Isseng);                     // en isseng bagerst — man kan sove i den
+      sæt(x, h + 3, z, ID.Glødeis);
+    };
     // Spådamens telt: stribet stof, en spids top og en lampe i loftet
     const telt = ({ x, z, h, dør: [ddx, ddz] }, græs) => {
       if (!rører(x - 3, z - 3, x + 3, z + 3)) return;
@@ -552,10 +654,11 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
     // ---- landsbyer ----
     iCeller(LANDSBY_CELLE, x0 - 60, z0 - 60, x1 + 60, z1 + 60, (gx, gz) => {
       const l = landsby(gx, gz);
-      const R = l?.igloby ? 36 : 20;
+      const R = l?.igloby ? 36 : l?.isby ? 24 : 20;
       if (!l || !rører(l.x - R, l.z - R, l.x + R, l.z + R)) return;
-      const græs = l.å === "vinter" || frost ? ID.Sne : ID.Græs;
+      const græs = l.isby ? ID.Rimfrost : l.å === "vinter" || frost ? ID.Sne : ID.Græs;
       if (l.igloby) flad(l.x - 18, l.z - 33, l.x + 18, l.z + 16, l.h, ID.Sne);   // iglobyen ligger på en stor, flad plads
+      if (l.isby) flad(l.x - 19, l.z - 19, l.x + 19, l.z + 19, l.h, ID.Rimfrost); // isbyen: en stor, flad plads af rimfrost
       for (const b of l.huse) {                    // stier fra brønden hen til husene
         const n = Math.max(Math.abs(b.x - l.x), Math.abs(b.z - l.z));
         for (let k = 0; k <= n; k++) {
@@ -567,7 +670,7 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
         }
       }
       // i Frostlandet bor man i iglooer (og i bjælkehytter inde i snefyrreskoven)
-      for (const b of l.huse) { if (b.telt) telt(b, græs); else if (frost && l.å !== "snefyr") iglo(b); else hus(b, l.å); }
+      for (const b of l.huse) { if (b.telt) telt(b, græs); else if (l.isby) ishus(b); else if (frost && l.å !== "snefyr") iglo(b); else hus(b, l.å); }
       flad(l.x - 2, l.z - 2, l.x + 2, l.z + 2, l.h, græs);              // brønden
       for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) sæt(l.x + dx, l.h + 1, l.z + dz, dx || dz ? (frost ? ID.Pakis : ID.Borgsten) : ID.Vand);
       sæt(l.x, l.h, l.z, ID.Vand);
@@ -726,6 +829,16 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
         }
       };
       const hh = HJEMHØJDE;
+
+      // Raketramperne (derhjemme og på Raketøen): en rund plads af sneklodser med en ring af glødeis — raketten står i midten
+      for (const r of Object.values(RAKETRAMPER)) {
+        if (!rører(r.x - 6, r.z - 6, r.x + 6, r.z + 6)) continue;
+        rundt(r.x, r.z, 5.2, (x, z, d) => {
+          fundament(x, z, r.h - 1);
+          sæt(x, r.h, z, d > 4.2 ? ID.Glødeis : (Math.round(d) & 1 ? ID.Blåis : ID.Snemursten));
+          for (let y = r.h + 1; y <= Math.min(BY - 1, r.h + 16); y++) sæt(x, y, z, 0);
+        });
+      }
 
       // Isslottet: mure af pakis med vinduer af blåis, fire tårne med krystaller i toppen og en åben gård
       // med seks sokler, hvor nordlyskrystallerne svæver, når de er fundet (frost.js)
@@ -905,5 +1018,5 @@ export function lavLand({ støj, ID, BY, frø, slags }) {
     return data;
   }
 
-  return { søjle, årstid, område, højde, landsbyer, frostSted };
+  return { søjle, årstid, område, højde, landsbyer, frostSted, isøVed };
 }

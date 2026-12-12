@@ -137,6 +137,47 @@ export const FROSTBOER = [
       hoved: [{ s: [8.8, 1, 1.6], p: [0, 28.4, 0], f: "#ff9ecb" }, { s: [1.6, 3, 3], p: [-4.4, 24.6, 0], f: "#ff9ecb", m: "uld" }, { s: [1.6, 3, 3], p: [4.4, 24.6, 0], f: "#ff9ecb", m: "uld" }] }) },
 ].map(b => ({ ...b, skala: 1 }));
 
+// ---------- Isøernes landsbyboere: de bor i ishusene i Isbyen på Raketøen ----------
+// Gaver med "v:" foran er værktøj (snebomben, israketten) — resten er blokke
+export const ISØBOER = [
+  { id: "raketrut", navn: "Raket-Rut", ikon: "🚀", gave: ["v:israket", "Glødeis"], boble: "🚀",
+    linjer: ["Jeg er pilot! Jeg flyver raketten frem og tilbage til Frostlandet.", "3 … 2 … 1 … LETTE! Det kilder helt nede i maven!", "Fra raketten kan man se alle fire øer på én gang."],
+    gaveTekst: "Her er din helt egen israket! Hold ⬆ inde, så flyver den!",
+    dele: person({ trøje: "#e8eef4", bukser: "#e8eef4", sko: "#3a4a5a", hår: "#2a1a10", langtHår: true,
+      krop: [{ s: [8.6, 1.4, 5.6], p: [0, 10.8, 0], f: "#3a8ae8" }, { s: [2, 2, 0.5], p: [-2, 17, 2.6], f: "#d8262a" }, { s: [1.6, 1, 0.5], p: [2, 17, 2.6], f: "#3a8ae8" }],
+      hoved: [{ s: [9, 3, 9], p: [0, 28.6, 0], f: "#ffffff" }, { s: [7, 2.2, 1], p: [0, 26.6, 4.6], f: "#7fdcff", gennemsigtig: 0.6 }],
+      højre: [{ s: [2.6, 2.6, 2.6], p: [5.5, 8.8, 2], f: "#bfe6ff" }] }) },
+  { id: "lavinelotte", navn: "Lavine-Lotte", ikon: "🏔️", gave: ["v:snebombe", "Sne"], boble: "💥",
+    linjer: ["Har du set Lavinebjerget? Det er det højeste bjerg på Isøerne!", "Når man kaster en snebombe på bjerget, buldrer sneen ned. BRRRUMM!", "Sneen fra en lavine er den bedste sne til snemænd."],
+    gaveTekst: "Her er en snebombe! Kast den op på et bjerg — så kommer der en KÆMPE lavine!",
+    dele: person({ trøje: "#ff8c1a", bukser: "#3a3a5a", sko: "#2a2a2a", hår: "#8a3a1a", langtHår: true,
+      krop: [{ s: [8.6, 1.6, 5.6], p: [0, 19.4, 0], f: "#ffffff", m: "uld" }, { s: [8.4, 1, 5.4], p: [0, 13, 0], f: "#3a3a5a" }],
+      hoved: [{ s: [8.8, 2.4, 8.8], p: [0, 28.6, 0], f: "#d8262a", m: "uld" }, { s: [2.4, 2.4, 2.4], p: [0, 31, 0], f: "#ffffff", m: "uld" }, { s: [7.4, 1.4, 1.2], p: [0, 26.2, 4.4], f: "#ffd23f", gennemsigtig: 0.7 }],
+      højre: [{ s: [3.2, 3.2, 3.2], p: [5.5, 8.6, 2], f: "#f8fcff" }, { s: [3.6, 0.6, 3.6], p: [5.5, 8.6, 2], f: "#3a8ae8" }] }) },
+  { id: "roerlaegger", navn: "Rørlægger Rasmus", ikon: "🚽", gave: ["Glødeis", "Blåis"], boble: "🚽",
+    linjer: ["Jeg passer på tossetoiletterne på Toiletøen. De hopper hele tiden væk fra mig!", "Tryk på et tossetoilet, så skyller det ud. SKYL!", "Tossetoiletterne er lavet af is. Så er de i hvert fald kolde at sidde på — brrr!"],
+    gaveTekst: "Her er en klump glødeis. Den lyser, når det bliver mørkt!",
+    dele: person({ trøje: "#2a6ad8", bukser: "#2a6ad8", sko: "#3a2414", hår: "#c8641a",
+      krop: [{ s: [8.6, 1.2, 5.6], p: [0, 12.4, 0], f: "#3a2414" }, { s: [1.2, 6, 0.5], p: [-2.4, 16.5, 2.6], f: "#1a4aa8" }, { s: [1.2, 6, 0.5], p: [2.4, 16.5, 2.6], f: "#1a4aa8" }],
+      hoved: [{ s: [8.6, 2.2, 8.6], p: [0, 28.4, 0], f: "#d8262a" }, { s: [8.6, 0.8, 3], p: [0, 27.6, 5], f: "#d8262a" }, { s: [5, 1.4, 1], p: [0, 21.6, 4.4], f: "#c8641a" }],
+      højre: [{ s: [0.8, 6, 0.8], p: [5.5, 9, 2.4], f: "#c8a070", m: "træ" }, { s: [3, 2, 3], p: [5.5, 5.6, 2.4], f: "#d8262a" }] }) },
+  { id: "nissenis", navn: "Nisse-Nis", ikon: "🧝", gave: ["Gave", "Honningkage"], boble: "🎁",
+    linjer: ["Drillenisserne er mine små fætre. De kaster snebolde efter alle!", "Hvis du trykker på en drillenisse, har du fanget den. Så fniser den!", "Nisserne bor på Nisseøen. Det er dem, der laver alle gaverne."],
+    gaveTekst: "Her er en gave fra Nisseøen. Hihi!",
+    dele: person({ trøje: "#d8262a", bukser: "#5a6a7a", sko: "#5a3a22", hår: "#e8e8e8",
+      krop: [{ s: [8.4, 1.2, 5.4], p: [0, 12.4, 0], f: "#2a1a10" }, { s: [1.6, 1.2, 0.5], p: [0, 12.4, 2.8], f: "#ffd23f" }],
+      hoved: [{ s: [7, 4, 1.4], p: [0, 21, 4.5], f: "#f4f4f4", m: "uld" }, { s: [8.6, 2.4, 8.6], p: [0, 28.6, 0], f: "#d8262a", m: "uld" }, { s: [5.4, 3, 5.4], p: [0, 31, -0.6], f: "#d8262a", m: "uld" },
+        { s: [3, 3, 3], p: [0, 33.6, -1.8], f: "#d8262a", m: "uld" }, { s: [2.4, 2.4, 2.4], p: [0, 35.4, -3.2], f: "#ffffff", m: "uld" }],
+      venstre: [{ s: [3, 3, 3], p: [-5.5, 8.6, 2], f: "#2a8a4a" }, { s: [3.2, 0.6, 0.6], p: [-5.5, 10.2, 2], f: "#ffd23f" }] }) },
+  { id: "dynedorthe", navn: "Dyne-Dorthe", ikon: "🛏️", gave: ["Seng", "Isseng"], boble: "😴",
+    linjer: ["Gaaab … Når det bliver nat, lægger jeg mig i min isseng. Den er dejlig blød!", "Tryk på en seng om aftenen eller om natten, så sover du til det bliver morgen.", "Når man spiller sammen, skal alle sove — så står solen op for alle på én gang."],
+    gaveTekst: "Her er en seng til dig! Sæt den i dit hus, og sov godt.",
+    dele: person({ trøje: "#9a7ad8", bukser: "#9a7ad8", sko: "#ff9ecb", hår: "#ffd84d", langtHår: true,
+      krop: [{ s: [1.2, 1.2, 0.5], p: [-2, 17, 2.6], f: "#ffd23f" }, { s: [1.2, 1.2, 0.5], p: [2, 14, 2.6], f: "#ffd23f" }, { s: [1.2, 1.2, 0.5], p: [-1, 11, 2.6], f: "#ffd23f" }],
+      hoved: [{ s: [8.6, 2.4, 8.6], p: [0, 28.6, 0], f: "#9a7ad8", m: "uld" }, { s: [3.4, 3, 3.4], p: [1.6, 30.6, -1.6], f: "#9a7ad8", m: "uld" }, { s: [2, 2, 2], p: [3, 32, -3], f: "#ffffff", m: "uld" }],
+      højre: [{ s: [3.6, 2.6, 1.6], p: [5.5, 8.6, 2], f: "#ffffff", m: "uld" }] }) },
+].map(b => ({ ...b, skala: 1 }));
+
 // En boble med et emoji, der svæver over hovedet et øjeblik (👋, når man kommer tæt på — gaven, når man trykker)
 const bobler = new Map();
 function boble(tekst) {
@@ -300,14 +341,15 @@ export class Landsbyboere {
     const p = this.s.sp.pos, ønsket = new Map();
     for (const h of this.hjemme) if (Math.hypot(p.x - MIDT, p.z - MIDT) < 120) ønsket.set(h.nøgle, h);
     for (const l of this.s.land.landsbyer(p.x - 130, p.z - 130, p.x + 130, p.z + 130)) {
-      const start = Math.floor(hash(l.x, l.z, 31) * this.liste.length);
+      const liste = l.isby ? ISØBOER : this.liste;               // i Isbyen bor Isøernes egne landsbyboere
+      const start = Math.floor(hash(l.x, l.z, 31) * liste.length);
       l.huse.forEach((b, i) => {
         if (b.telt) return;                          // i teltet bor spådamen (eventyr.js)
         const ux = b.x + 0.5 + b.dør[0] * 3.2, uz = b.z + 0.5 + b.dør[1] * 3.2;   // lige uden for døren
         const ox = l.x + 0.5, oz = l.z + 0.5, L = Math.hypot(ux - ox, uz - oz);
         if (L < 4) return;
         ønsket.set(`${l.x},${l.z}:${i}`, {
-          type: this.liste[(start + i) % this.liste.length],
+          type: liste[(start + i) % liste.length],
           vej: { ox, oz, dx: (ux - ox) / L, dz: (uz - oz) / L, rStart: 2.8, rMaks: L, y: l.h + 1 },
         });
       });

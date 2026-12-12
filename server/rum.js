@@ -3,12 +3,16 @@ import { Simulering } from "../spil/broekraft/simulering.js";
 import { EMOJIER, pakKlump, send } from "./protokol.js";
 import { rensSignal } from "../spil/broekraft/stemmesignal.js";
 import { sendEffekt } from "./effekt.js";
+import { lavLavine, lavineFri, BØLGE } from "../spil/broekraft/lavine.js";
 import { sendTing, sendAlleTing, sendPuf } from "./ting.js";
 import { erUendelig } from "./verdener.js";
 import { udenKanterType } from "../spil/broekraft/verdener.js";
 
 // Kun navngivne bombetyper kan ændre serverens faste sprængningsradius.
 export const DØGN = Object.freeze(["dag", "aften", "nat", "cyklus"]);    // døgnets tilstande (se protokol.md)
+export const DØGNSEK = 480;                                       // sekunder pr. døgn i cyklus (det samme som dagnat.js)
+// Hvornår må man sove, og hvor vågner man? (dele af døgnet: solen går ned ved 0.62, står op ved 0.92)
+export const SENGETID = 0.62, MORGEN = 0.95;
 // Verdenens døgn: det gemte valg, ellers går verdener uden kanter (uendelig, frost) rundt, og de andre har dag
 export const døgnFor = meta => DØGN.includes(meta?.døgn) ? meta.døgn : udenKanterType(meta?.type) ? "cyklus" : "dag";
 export const BRAGRADIER = Object.freeze({ mini: 5, atom: 9, kæmpe: 13 });
@@ -37,6 +41,7 @@ export class Rum {
     this.lunter = [];
     this.fyrkasser = [];
     this.storeBrag = 0;
+    this.laviner = [];                                // snebombernes laviner, der lægger sne ned bølge for bølge
     this.revision = 0;
     this.gemtRevision = 0;
     this.posTid = 0;
@@ -67,11 +72,11 @@ export class Rum {
     // Forlad først det gamle rum, når det nye faktisk har en plads klar.
     s.rum?.ud(s);
     const { x, y, z } = this.startsted();
-    Object.assign(s, { rum: this, x: x + 0.5, y, z: z + 0.5, yaw: 0, pitch: 0, rid: null, r: s.r || 6, klumper: new Set(), ting: [] });
+    Object.assign(s, { rum: this, x: x + 0.5, y, z: z + 0.5, yaw: 0, pitch: 0, rid: null, r: s.r || 6, klumper: new Set(), ting: [], sover: false });
     this.spillere.set(s.id, s);
     const { id, navn, type, bredde, dybde, højde, frø, ildBreder } = this.meta;
     // nu: serverens ur, så alle tablets har samme tid på døgnet · døgn: verdenens dag, aften, nat eller cyklus
-    send(s, { t: "velkommen", dig: s.id, nu: Date.now(), verden: { id, navn, type, bredde, dybde, højde, frø, ildBreder, stemmer: this.meta.stemmer === true, uendelig: erUendelig(this.meta), døgn: this.døgn() }, spillere: [...this.spillere.values()].map(p => this.spillerInfo(p)) });
+    send(s, { t: "velkommen", dig: s.id, nu: this.ur(), verden: { id, navn, type, bredde, dybde, højde, frø, ildBreder, stemmer: this.meta.stemmer === true, uendelig: erUendelig(this.meta), døgn: this.døgn() }, spillere: [...this.spillere.values()].map(p => this.spillerInfo(p)) });
     this.alle({ t: "ind", id: s.id, figur: s.figur, version: s.version }, s);
     sendAlleTing(this, s);                                  // de andres dyr og biler (ting.js)
     this.strøm(s);
@@ -86,7 +91,7 @@ export class Rum {
   }
 
   spillerInfo(s) { return { id: s.id, figur: s.figur, version: s.version, x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: s.pitch, ...(s.rid ? { rid: s.rid } : {}) }; }
-  ud(s) { if (!this.spillere.delete(s.id)) return; this.taleStatus(s, false); s.rum = null; this.alle({ t: "ud", id: s.id }); }
+  ud(s) { if (!this.spillere.delete(s.id)) return; this.taleStatus(s, false); s.rum = null; this.alle({ t: "ud", id: s.id }); this.tjekSøvn(); }
 
   // Serveren sender kun signaler; mikrofonens lyd går direkte mellem tablets.
   stemmeBesked(s, b, nu) {
@@ -124,6 +129,34 @@ export class Rum {
 
   // Døgnet: dag, aften, nat eller cyklus (går rundt). Uden valg går den uendelige verden rundt, og de andre har dag.
   døgn() { return døgnFor(this.meta); }
+  // Verdenens fælles ur: serverens ur, skubbet frem hver gang alle har sovet til morgen (meta.døgnSkub i millisekunder)
+  ur() { return Date.now() + (Number.isFinite(this.meta.døgnSkub) ? this.meta.døgnSkub : 0); }
+
+  // Et barn lægger sig i en seng (ja: true) eller står op (ja: false). Alle får det at vide (0.2.0).
+  sovBesked(s, b, nu) {
+    if (this.stoppet || this.spillere.get(s.id) !== s || s.version !== "0.2.0" || typeof b.ja !== "boolean" || !plads(s, "sovTider", 2, nu)) return;
+    if (s.sover === b.ja) return;
+    s.sover = b.ja;
+    const besked = { t: "sover", id: s.id, ja: b.ja };
+    for (const p of this.spillere.values()) if (p.version === "0.2.0") send(p, besked);
+    this.tjekSøvn();
+  }
+  // Sover alle? Så bliver det morgen for alle på én gang: i cyklus spoles det fælles ur frem til solopgang,
+  // og står døgnet fast på aften eller nat, skifter det til dag (ligesom når man sover alene på tabletten)
+  tjekSøvn() {
+    const alle = [...this.spillere.values()].filter(p => p.version === "0.2.0"), døgn = this.døgn();   // gamle tablets kan ikke sove
+    if (this.stoppet || !alle.length || !alle.every(p => p.sover)) return false;
+    if (døgn === "aften" || døgn === "nat") { this.meta.døgn = "dag"; this.vedDøgn?.("dag"); }
+    else if (døgn === "cyklus") {
+      const tid = (this.ur() / 1000 / DØGNSEK) % 1;
+      if (tid < SENGETID || tid >= MORGEN) return false;
+      this.meta.døgnSkub = (Number.isFinite(this.meta.døgnSkub) ? this.meta.døgnSkub : 0) + Math.round((MORGEN - tid) * DØGNSEK * 1000);
+      this.vedSkub?.(this.meta.døgnSkub);
+    } else return false;
+    for (const p of alle) p.sover = false;
+    this.sendDøgn(this.døgn(), null, true);
+    return true;
+  }
 
   // Et barn skifter døgnet: det gælder for alle i verdenen og huskes i meta.json (main.js gemmer via vedDøgn).
   døgnBesked(s, b, nu) {
@@ -141,8 +174,9 @@ export class Rum {
   }
 
   // Fortæl alle 0.2.0-spillere i verdenen om døgnet (fra: barnets id, eller null når en voksen skifter i kontrolpanelet)
-  sendDøgn(tilstand, fra = null) {
-    const besked = { t: "døgn", tilstand, fra, nu: Date.now() };
+  // morgen: true, når alle har sovet, og uret er spolet frem (så står de sovende op)
+  sendDøgn(tilstand, fra = null, morgen = false) {
+    const besked = { t: "døgn", tilstand, fra, nu: this.ur(), ...(morgen ? { morgen: true } : {}) };
     for (const p of this.spillere.values()) if (p.version === "0.2.0") send(p, besked);
   }
 
@@ -178,6 +212,7 @@ export class Rum {
     if (b.t === "ting") { sendTing(this, s, b, nu); return; }                     // dyr fra æg og biler (ting.js)
     if (b.t === "puf") { sendPuf(this, s, b, nu); return; }
     if (b.t === "døgn") { this.døgnBesked(s, b, nu); return; }                   // dag, aften, nat eller cyklus for alle
+    if (b.t === "sov") { this.sovBesked(s, b, nu); return; }                     // i seng — og når alle sover, bliver det morgen
     if (["brag", "fyrværkeri", "fyrkasse"].includes(b.t)) return this.effektBesked(s, b, nu);
     if (b.t === "rtc" || b.t === "taler") { this.stemmeBesked(s, b, nu); return; }
     if (b.t === "udsyn" && Number.isInteger(b.r)) s.r = Math.max(1, Math.min(8, b.r));
@@ -212,6 +247,10 @@ export class Rum {
     const { x, y, z } = b;
     if (![x, y, z].every(Number.isFinite) || x < 0 || x >= this.meta.bredde || z < 0 || z >= this.meta.dybde || y < 0 || y > this.meta.højde + 64) return;
     const afstand = Math.hypot(x - s.x, y - s.y, z - s.z);
+    if (b.t === "brag" && b.slags === "lavine") {     // en snebombe: serveren lægger lavinens sne ned (lavine.js)
+      if (afstand > 96 || this.laviner.length >= 3 || !plads(s, "lavineTider", 1, nu)) return;
+      return this.startLavine(x, y, z);
+    }
     if (b.t === "brag") {
       if (b.slags !== undefined && (typeof b.slags !== "string" || !Object.hasOwn(BRAGRADIER, b.slags))) return;
       if (stortBrag(b.slags) && (nu - (s.sidsteStoreBrag ?? -Infinity) < 2000 || this.storeBrag >= 2)) return;
@@ -241,6 +280,24 @@ export class Rum {
       farver: [vælg(FYRFARVER), vælg(FYRFARVER)], højde: 16 + Math.random() * 10,
       vx: (Math.random() - 0.5) * 2.5, vy: 22 + Math.random() * 5, vz: (Math.random() - 0.5) * 2.5 });
     return true;
+  }
+
+  // En lavine: planen laves nu (ud fra landet lige nu), og sneen lægges ned bølge for bølge i tick.
+  // Alle får "bum" med slags "lavine", så de kan vise sneskyen og høre buldret. færdig() kaldes, når den sidste bølge er lagt.
+  startLavine(x, y, z, færdig) {
+    const plan = lavLavine({ hent: (a, b, c) => this.hent(a, b, c), BLOKKE, ID, BY: this.meta.højde, x, y, z });
+    this.laviner.push({ plan, i: 0, t: 0, færdig });
+    this.alle({ t: "bum", x, y, z, slags: "lavine" });
+  }
+  lavineTick(dt) {
+    for (const l of [...this.laviner]) {
+      l.t -= dt;
+      while (l.t <= 0 && l.i < l.plan.bølger.length) {
+        for (const b of l.plan.bølger[l.i]) if (this.inde(b.x, b.y, b.z) && lavineFri(BLOKKE, this.hent(b.x, b.y, b.z))) this.sæt(b.x, b.y, b.z, ID.Sne);
+        l.i++; l.t += BØLGE;
+      }
+      if (l.i >= l.plan.bølger.length) { this.laviner.splice(this.laviner.indexOf(l), 1); l.færdig?.(); }
+    }
   }
 
   tænd(x, y, z, lunte = 2.2) {
@@ -311,6 +368,7 @@ export class Rum {
     }
     for (const s of this.spillere.values()) if (s.taler && performance.now() >= s.taleSlut) this.taleStatus(s, false);
     this.sim.tick(dt);
+    this.lavineTick(dt);
     for (const t of [...this.lunter]) {
       t.lunte -= dt;
       // Et diskgenforsøg venter på samme sted; det er ikke en ny faldende TNT-blok.

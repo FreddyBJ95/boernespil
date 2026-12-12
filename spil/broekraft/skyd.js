@@ -17,13 +17,14 @@ const VÅBEN = {
   atom: { fart: 21, tyngde: 0.5, liv: 5, brag: true },          // atomkasteren: en lille atombombe i en bue (svampesky, se atom.js)
   skum: { fart: 13, tyngde: 0.35, liv: 4 },                     // fjendernes bløde skumkugler
   snebold: { fart: 20, tyngde: 0.4, liv: 3 },                   // Frostlandet: en snebold i en bue — den siger pluf og drysser sne
+  snebombe: { fart: 17, tyngde: 0.55, liv: 5, lavine: true },   // Isøerne: en stor snebombe i en høj bue — den laver en lavine (lavine.js)
 };
 const MALING = ["Rød uld", "Orange uld", "Gul uld", "Grøn uld", "Blå uld", "Lilla uld", "Lyserød uld"].map(n => ID[n]);
 const FARVER = ["#ff3b5c", "#ffd23f", "#4cd964", "#3aa8ff", "#c86bff", "#ff8c1a", "#ffffff", "#ff6fd0"];
 const KONFETTI = FARVER.map(f => new THREE.Color(f));
 const SKUM = ["#ff6fd0", "#c86bff", "#3aa8ff", "#4cd964", "#ffd23f"];
 const tilfældig = a => a[Math.floor(Math.random() * a.length)];
-const SNESPRØJT = new THREE.Color("#f2faff");
+const SNESPRØJT = new THREE.Color("#f2faff"), RAKETGNIST = new THREE.Color("#ffc84a");
 const tmp = new THREE.Vector3();
 const ATOMGNIST = ["#8aff5a", "#f5d02a", "#c8ff7a"].map(f => new THREE.Color(f));
 
@@ -44,6 +45,10 @@ function projektilModel(type, farve) {
     del(GEO.kugle, "#f5d02a", [0.3, 0.3, 0.3]);
     del(GEO.kasse, "#1a1a1a", [0.62, 0.09, 0.62]);
     del(GEO.kasse, "#1a1a1a", [0.5, 0.05, 0.22], [0, 0, -0.34]); del(GEO.kasse, "#1a1a1a", [0.05, 0.5, 0.22], [0, 0, -0.34]);
+  } else if (type === "snebombe") {                                // en stor snebombe: en snebold med et blåt bånd og en lysende iskrystal
+    del(GEO.kugle, "#ffffff", [0.36, 0.36, 0.36]);
+    del(GEO.kasse, "#3a8ae8", [0.74, 0.1, 0.74]);
+    del(GEO.kasse, "#7fe8ff", [0.12, 0.26, 0.12], [0, 0.4, 0], true);
   } else if (type === "snebold") {                                 // en hvid snebold med lidt blå skygge
     del(GEO.kugle, "#ffffff", [0.2, 0.2, 0.2]);
     del(GEO.kugle, "#d6ecff", [0.16, 0.16, 0.16], [0.07, -0.06, -0.05]);
@@ -102,7 +107,7 @@ export class Skydning {
 
   // Barnet trykker med et våben: kuglen flyver fra hånden mod det sted, fingeren peger på
   skydMod(type, kameraPos, stråle, afstand = 40) {
-    if ((type === "bazooka" || type === "atom") && this.cooldown > 0) return false;
+    if ((type === "bazooka" || type === "atom" || type === "snebombe") && this.cooldown > 0) return false;
     const k = this.s.kamera, højre = new THREE.Vector3(), op = new THREE.Vector3(0, 1, 0), frem = new THREE.Vector3();
     k.getWorldDirection(frem); højre.crossVectors(frem, op).normalize();
     const mål = kameraPos.clone().addScaledVector(stråle, afstand);
@@ -110,11 +115,14 @@ export class Skydning {
     const retning = mål.sub(fra).normalize();
     if (type === "maling") retning.y += 0.02;
     if (type === "snebold") retning.y += 0.08;                     // snebolden kastes lidt opad
+    if (type === "snebombe") retning.y += 0.16;                    // snebomben kastes i en høj bue
     if (type === "atom") retning.y += 0.14;                        // atombomben flyver i en bue
     this.delSkud(this.affyr(type, fra, retning));
     if (type === "gevær") this.s.lyd.skud(); else if (type === "bazooka") { this.s.lyd.bazookaSkud(); this.cooldown = 0.8; }
     else if (type === "atom") { this.s.lyd.atomkasterSkud(); this.cooldown = 1.3; }
-    else if (type === "snebold") (this.s.lyd.kast || this.s.lyd.klask)(0.4); else this.s.lyd.klask(0.4);
+    else if (type === "snebold") (this.s.lyd.kast || this.s.lyd.klask)(0.4);
+    else if (type === "snebombe") { (this.s.lyd.kast || this.s.lyd.klask)(0.6); this.cooldown = 1.5; }
+    else this.s.lyd.klask(0.4);
     if (type === "gevær") for (let i = 0; i < 3; i++) this.s.partikel(fra.x, fra.y, fra.z, KONFETTI[1], retning.x * 3 + (Math.random() - 0.5), retning.y * 3 + Math.random(), retning.z * 3 + (Math.random() - 0.5), 0.12, -0.1, 0.6);
     return true;
   }
@@ -123,6 +131,7 @@ export class Skydning {
   ramtBlok(p, x, y, z, id) {
     const b = BLOKKE[id];
     if (VÅBEN[p.type].brag) return this.brag(p.pos.clone().addScaledVector(p.vel.clone().normalize(), -0.4), p.type === "atom");
+    if (VÅBEN[p.type].lavine) { this.stænk(p.pos, "#ffffff", 30, 3); return this.s.lavine?.(p.pos.x, p.pos.y + 0.6, p.pos.z); }   // LAVINE!
     if (p.type === "skum") return this.stænk(p.pos, p.farve, 10);
     if (p.type === "snebold") { this.s.lyd.pluf?.(); this.s.snebold?.(p.pos, x, y, z, id); return this.stænk(p.pos, "#ffffff", 16, 2.2); }   // pluf!
     if (p.type === "gevær" && b.skive) return this.skivePop(x, y, z);
@@ -134,6 +143,7 @@ export class Skydning {
   }
   ramtDyr(p, d) {
     if (VÅBEN[p.type].brag) return this.brag(p.pos.clone(), p.type === "atom");
+    if (VÅBEN[p.type].lavine) { this.stænk(p.pos, "#ffffff", 30, 3); return this.s.lavine?.(d.pos.x, d.pos.y + 0.5, d.pos.z); }
     if (p.type === "snebold") {                                      // en snebold: monstrene skal rammes et par gange, dyrene hopper bare
       this.stænk(p.pos, "#ffffff", 14, 2); this.s.lyd.pluf?.();
       if (p.afsender === "barn") this.s.sneboldDyr?.(d);             // spådamens opgave: ram tre dyr eller monstre
@@ -290,10 +300,19 @@ export class Skydning {
   // Styr kampvognen med pilene. Tårnet følger kameraet.
   styr(tast, kameraYaw, dt) {
     const kv = this.kører;
-    if (kv.kælk) { if (tast.hop && kv.hop()) this.s.lyd.slæde(); }      // ⬆ på kælken = et lille hop med bjælder
+    if (kv.raket) {                                                   // ⬆ i israketten = raketmotoren: den løfter, brummer og gnistrer
+      kv.kraft = !!tast.hop;
+      if (kv.kraft && (this.motorTid = (this.motorTid || 0) - dt) <= 0) { this.motorTid = 0.2; this.s.lyd.raketMotor?.(); }
+    }
+    else if (kv.kælk) { if (tast.hop && kv.hop()) this.s.lyd.slæde(); }      // ⬆ på kælken = et lille hop med bjælder
     else if (kv.bil) { if (tast.hop && !this.hopFør) kv.skiftSirene(); this.hopFør = !!tast.hop; }   // ⬆ = bilens sirene
     else if (tast.hop && kv.hop()) (kv.vinger && !kv.jord ? this.s.lyd.bask : this.s.lyd.boing)();   // ⬆ = hop (og bask med vingerne)
     kv.kør(tast.frem - tast.tilbage, tast.hoejre - tast.venstre, dt, this.s.tyngde);
+    if (kv.raket && (kv.kraft || Math.hypot(kv.vel.x, kv.vel.z) > 3) && Math.random() < dt * 30) {   // gnister og isdamp bag raketten
+      const bx = kv.pos.x - Math.sin(kv.yaw) * 2, bz = kv.pos.z - Math.cos(kv.yaw) * 2;
+      this.s.partikel(bx + (Math.random() - 0.5) * 0.4, kv.pos.y + 0.85, bz + (Math.random() - 0.5) * 0.4, Math.random() < 0.5 ? RAKETGNIST : SNESPRØJT,
+        -Math.sin(kv.yaw) * 3 + (Math.random() - 0.5), -1 - Math.random(), -Math.cos(kv.yaw) * 3 + (Math.random() - 0.5), 0.5, 0.3, 0.6);
+    }
     if (kv.kælk && kv.jord) {                                         // sneen sprøjter bag kælken, når det går stærkt
       const fart = Math.hypot(kv.vel.x, kv.vel.z);
       if (fart > 4 && Math.random() < dt * fart * 2) this.s.partikel(kv.pos.x - kv.vel.x * 0.08 + (Math.random() - 0.5) * 0.8, kv.pos.y + 0.1, kv.pos.z - kv.vel.z * 0.08 + (Math.random() - 0.5) * 0.8,
@@ -429,7 +448,7 @@ export class Skydning {
     }
     const x = Math.floor(p.pos.x), y = Math.floor(p.pos.y), z = Math.floor(p.pos.z), id = verden.hent(x, y, z);
     if (id && BLOKKE[id] && !BLOKKE[id].kryds && !BLOKKE[id].væske) {
-      if (p.afsender === "andre") { if (!VÅBEN[p.type].brag) this.stænk(p.pos, p.type === "maling" ? p.farve : "#fff3a0", 5, 0.6); }
+      if (p.afsender === "andre") { if (!VÅBEN[p.type].brag) this.stænk(p.pos, p.type === "maling" ? p.farve : p.type.startsWith("sne") ? "#ffffff" : "#fff3a0", p.type === "snebombe" ? 24 : 5, 0.6); }
       else this.ramtBlok(p, x, y, z, id);
       return true;
     }

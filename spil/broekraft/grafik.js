@@ -1114,6 +1114,7 @@ export class NyVerden extends Verden {
       if (b.ild) { this.flammer(x, y, z, L.ild); gløder.ild.push([x, y, z]); continue; }
       if (b.portal) { this.portalFlade(x, y, z, L.portal); gløder.portal.push([x, y, z]); continue; }
       if (FORM[id] === "dør") { this.dør(x, y, z, id, L.fast, ox, oy, oz); continue; }
+      if (FORM[id] === "seng") { this.seng(x, y, z, id, L.fast, ox, oy, oz); continue; }
       if (FORM[id]) { this.lysModel(x, y, z, id, L, ox, oy, oz); continue; }
       if (b.kryds) { this.nyPlante(x, y, z, id, b.lyser ? L.lys : L.plante, b.lyser, ox, oy, oz); continue; }
       this.blokFlader(x, y, z, id, b, b.lyser ? L.lys : GLAS[id] ? L.glas : BLAD[id] ? L.blad : L.fast, ox, oy, oz);
@@ -1267,6 +1268,43 @@ export class NyVerden extends Verden {
       if (flade) uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
       else { const [a0, b0, a1, b1] = kant; uv.push(a0, b0, a1, b0, a1, b1, a0, b1); }
       idx.push(s, s + 1, s + 2, s, s + 2, s + 3);
+    }
+  }
+
+  // En seng: fire ben, en ramme, madras, dyne, hovedpude og to gavle — hovedenden mod nord. Lyset regnes som for en dør.
+  seng(x, y, z, id, lag, ox, oy, oz) {
+    const O = this.lysOps, hF = dagslys(this.dagslysCelle(x, y, z)), sol = this.solCelle(x, y, z), sG = GULV * (1 - hF), C = this.celler;
+    const S = (...p) => this.del(id, "side", ...p), T = (...p) => this.del(id, "top", ...p);
+    const træ = S(0, 10, 16, 13), ben = S(0, 13, 2, 16), gavl = S(0, 2, 2, 12), hvid = S(2, 5, 6, 9), dyne = S(6, 6, 14, 10);
+    const dele = [                                                    // [kasse i pixels (0–16), tekstur for hver side (null = ingen)]
+      ...[[0, 0], [14, 0], [0, 14], [14, 14]].map(([a, b]) => [[a, 0, b, a + 2, 3, b + 2], f => (f === 1 ? null : ben)]),
+      [[0, 3, 0, 16, 6, 16], f => (f === 0 ? null : træ)],                                  // rammen
+      [[1, 6, 1, 15, 8, 14], f => (f === 1 ? null : hvid)],                                 // madrassen
+      [[2, 8, 1, 14, 10, 5], f => (f === 0 ? T(2, 1, 14, 4) : f === 1 ? null : hvid)],      // hovedpuden
+      [[0, 6, 5, 16, 9, 15], f => (f === 0 ? T(1, 5, 15, 15) : f === 1 ? null : dyne)],     // dynen
+      [[0, 3, 0, 16, 13, 1], () => gavl],                                                   // gavlen ved hovedet
+      [[0, 3, 15, 16, 9, 16], () => gavl],                                                  // fodenden
+    ];
+    const { pos, uv, farve, idx } = lag;
+    for (let f = 0; f < 6; f++) {
+      const F = FLADER[f], sS = F.sol > 0 ? F.sol * sol : 0, sH = F.himmel * hF, sJ = F.jord * hF;
+      const rgb = [0, 1, 2].map(i => O.sol[i] * sS + O.himmel[i] * sH + O.jord[i] * sJ + HULE[i] * sG * F.skygge);
+      const andel = Math.round((sS * O.solLum) / (sS * O.solLum + sH * O.himmelLum + sJ * O.jordLum + sG * 0.8 + 1e-4) * 255);
+      C[0] = x; C[1] = y; C[2] = z;
+      this.punktLys(x + 0.5, y + 0.5, z + 0.5, F.n, 1, F.skygge);
+      for (const [m, uvAf] of dele) {
+        const t = uvAf(f);
+        if (!t) continue;
+        const s = pos.length / 3;
+        for (const c of F.v) {
+          pos.push((x - ox) * 16 + (c[0] ? m[3] : m[0]), (y - oy) * 16 + (c[1] ? m[4] : m[1]), (z - oz) * 16 + (c[2] ? m[5] : m[2]));
+          farve.push(kod(rgb[0]), kod(rgb[1]), kod(rgb[2]), andel);
+          this.gemLys(lag, 1);
+        }
+        const [a0, b0, a1, b1] = t;
+        uv.push(a0, b0, a1, b0, a1, b1, a0, b1);
+        idx.push(s, s + 1, s + 2, s, s + 2, s + 3);
+      }
     }
   }
 

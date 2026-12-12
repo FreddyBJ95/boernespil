@@ -65,7 +65,7 @@ Spillets visuelle integration udføres af Claude. Den eksisterende version 0.2.0
 
 | Klientmetode | Besked | Serverens handling |
 |---|---|---|
-| `brag(x,y,z,slags?)` | `{t:"brag",x,y,z,slags?}` | Radius 3,3 uden slags, `mini`: 5, `atom`: 9, `kæmpe`: 13. Udsender `blok` og `bum`; atom/kæmpe laver også et fælles krater |
+| `brag(x,y,z,slags?)` | `{t:"brag",x,y,z,slags?}` | Radius 3,3 uden slags, `mini`: 5, `atom`: 9, `kæmpe`: 13. Udsender `blok` og `bum`; atom/kæmpe laver også et fælles krater. `lavine` (0.6.7): se *Laviner* nedenfor |
 | `effekt(slags,data)` | `{t:"effekt",slags,...felter}` | Validerer og sender en kosmetisk effekt til de andre 0.2.0-spillere i samme verden, med serverens `fra` |
 | `fyrværkeri(x,y,z,mønster?)` | `{t:"fyrværkeri",x,y,z,mønster?}` | Vælger fælles farver/flyveparametre og sender én raket til alle i rummet |
 | `tændFyrkasse(x,y,z)` | `{t:"fyrkasse",x,y,z}` | Kræver Fyrværkeri-, Show-kasse- eller Fontæne-blok og fjerner den én gang. Fyrværkeri: 12 raketter. Show-kasse: 36 raketter, hvor de sidste 8 er en hurtig finale. Fontæne: én `fyrværkeri`-besked med mønster `fontæne` på blokkens plads |
@@ -85,6 +85,17 @@ bruges som i spillets `atomKrater`: under 0,35 × radius bliver de første 30 % 
 ellers giver tal under 0,55 Aske, og tal over 0,97 giver Ild ovenpå, hvis pladsen er tom.
 Alle får serverens blokændringer. Uendeligt land indlæses og holdes fast under hele sprængningen.
 
+### Laviner (server 0.6.7)
+
+`{t:"brag",x,y,z,slags:"lavine"}` er en snebombe, der er landet. Serveren laver lavinens plan med
+`lavLavine` i `spil/broekraft/lavine.js` (den samme fil, som tabletten bruger alene) og sender straks
+`{t:"bum",x,y,z,slags:"lavine"}` til alle i rummet. Sneen lægges bølge for bølge (`BØLGE` = 0,07 s) som
+almindelige `blok`-beskeder, og kun hvor der er luft, planter eller vand. Tabletten viser sneskyen ud fra
+`bum` og sin egen kopi af planen, uden at lægge blokke. Højst én lavine pr. sekund pr. spiller, tre ad gangen
+pr. rum og højst 96 blokke fra spilleren. Højst 900 blokke pr. lavine, og aldrig mere end `LAVINE_R` (48)
+blokke fra træfpunktet; uendeligt land indlæses og holdes fast, til den sidste bølge er lagt. En ældre server
+afviser den ukendte slags stille.
+
 ### Kosmetiske effekter (server 0.5.0, opgave E)
 
 Disse effekter laver ingen blokændringer og udløser ikke et ekstra brag. Afsenderen har allerede
@@ -94,7 +105,7 @@ flyvende effekter tillader y=0…højde+64 ligesom spillerpositioner, mens blokk
 
 | `slags` | Tilladte felter | Kontrol |
 |---|---|---|
-| `skud` | `type,x,y,z,vx,vy,vz` | Type gevær/bazooka/maling/kanon/atom/snebold; højst 8 blokke fra spilleren; retningens længde højst 1,5 |
+| `skud` | `type,x,y,z,vx,vy,vz` | Type gevær/bazooka/maling/kanon/atom/snebold/snebombe; højst 8 blokke fra spilleren; retningens længde højst 1,5 |
 | `missil` | `x,z,bund,top,mx,mz,forsinkelse` | Startens x/z/bund/top er heltal; 0 ≤ bund ≤ top < højde; top−bund ≤ 24; højst 96 blokke væk; mål mx/mz er inden for verdenen; forsinkelse 0–5 |
 | `svampesky` | `x,y,z,str` | str mini/atom/kæmpe; højst 128 blokke væk |
 | `lunte` | `x,y,z,id,lunte` | Heltalskoordinater højst 12 blokke væk; kendt tnt/atom-blok-id; lunte 0,2–6 |
@@ -176,7 +187,7 @@ Hver verden har ét døgn, som alle tablets i verdenen følger: `dag`, `aften`, 
 
 | Retning | Besked | Betydning |
 |---|---|---|
-| server → klient | `velkommen` med `nu` og `verden.døgn` | `nu` er serverens `Date.now()`. `døgn` er verdenens valg; uden valg `cyklus` i den uendelige verden og ellers `dag` |
+| server → klient | `velkommen` med `nu` og `verden.døgn` | `nu` er serverens fælles ur (`Date.now()`, fra 0.6.7 plus `døgnSkub`). `døgn` er verdenens valg; uden valg `cyklus` i den uendelige verden og ellers `dag` |
 | klient → server | `{t:"døgn",tilstand}` | Et barn skifter døgnet. Kun fra en 0.2.0-spiller i verdenen, højst 2 pr. sekund; ukendte værdier ignoreres |
 | server → klient | `{t:"døgn",tilstand,fra,nu}` | Til **alle** 0.2.0-spillere i verdenen, også afsenderen. `fra` er afsenderens id (`null`, hvis en voksen skifter) |
 
@@ -184,6 +195,20 @@ Serveren gemmer valget som `døgn` i verdenens `meta.json`, så det huskes efter
 tiden på døgnet ud fra serverens ur: `(serverens ur / 1000 / 480) % 1`, så et døgn varer 8 minutter og er ens for alle.
 Tabletten bruger `nu` i `velkommen` til at finde forskellen mellem sit eget ur og serverens. 0.1.0-klienter får ingen
 `døgn`-beskeder. En ældre server ignorerer `døgn`; så vælger hver tablet sit døgn selv.
+
+### Senge og søvn (server 0.6.7)
+
+| Retning | Besked | Betydning |
+|---|---|---|
+| klient → server | `{t:"sov",ja}` | `ja: true`, når barnet lægger sig i en seng, `false`, når det står op. Kun 0.2.0, højst 2 pr. sekund |
+| server → klient | `{t:"sover",id,ja}` | Til alle 0.2.0-spillere i verdenen, også afsenderen |
+| server → klient | `{t:"døgn",tilstand,fra:null,nu,morgen:true}` | Alle 0.2.0-spillere sover: det er blevet morgen |
+
+Når alle 0.2.0-spillere i verdenen sover (0.1.0-klienter tæller ikke med), bliver det morgen for alle. I `cyklus`
+skal tiden være mellem 0,62 (solnedgang) og 0,95 (solopgang); så lægger serveren forskellen op til 0,95 til `meta.døgnSkub` (millisekunder,
+gemt i `meta.json`) og sender `døgn` med `morgen: true`. Står døgnet fast på `aften` eller `nat`, skifter det til `dag`
+(og gemmes). Går den sidste vågne spiller, tjekkes det igen. Serverens fælles ur er `Date.now() + døgnSkub`, og det er
+det, `nu` i `velkommen` og `døgn` er — så tabletterne følger automatisk med. Tabletten vækker selv barnet ved `morgen`.
 
 Fra server 0.6.2 kan en voksen også vælge døgnet i kontrolpanelet (`POST /api/doegn` med `{id,tilstand}`, kun på
 serverens computer). Serveren gemmer valget og sender `{t:"døgn",tilstand,fra:null,nu}`; tabletten viser beskeden uden figur.

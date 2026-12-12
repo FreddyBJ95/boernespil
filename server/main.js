@@ -77,6 +77,7 @@ export class BroekraftServer {
     const { meta, data } = await this.lager.indlæs(id);
     const rum = erUendelig(meta) ? new UendeligtRum(meta, data) : new Rum(meta, data);
     rum.vedDøgn = tilstand => this.huskDøgn(id, tilstand);
+    rum.vedSkub = skub => this.huskSkub(id, skub);
     this.rum.set(id, rum);
   }
 
@@ -85,6 +86,16 @@ export class BroekraftServer {
     return this.lås(id, async () => {
       if (!this.metadata.has(id)) return;                     // verdenen er slettet imens
       const meta = { ...this.metadata.get(id), døgn: tilstand };
+      await this.lager.gemMeta(meta);
+      this.metadata.set(id, meta);
+    }).catch(fejl => console.error("Kunne ikke gemme døgnet:", fejl.message));
+  }
+
+  // Husk, hvor langt døgnet er spolet frem (alle sov til morgen), så solen står samme sted efter en genstart
+  huskSkub(id, skub) {
+    return this.lås(id, async () => {
+      if (!this.metadata.has(id)) return;
+      const meta = { ...this.metadata.get(id), døgnSkub: skub };
       await this.lager.gemMeta(meta);
       this.metadata.set(id, meta);
     }).catch(fejl => console.error("Kunne ikke gemme døgnet:", fejl.message));
