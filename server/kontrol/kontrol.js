@@ -1,4 +1,4 @@
-import { verdensvalg, størrelsestekst, baneFor, udenKanterType } from "./verdensvalg.js";
+import { verdensvalg, størrelsestekst, baneFor } from "./verdensvalg.js";
 
 // Panelet bruger textContent til verdensnavne og viser aldrig indtastninger som HTML.
 const $ = s => document.querySelector(s);
@@ -27,7 +27,10 @@ const banekort = verdensvalg().map(v => {
 });
 $("#typekort").replaceChildren(...banekort.map(b => b.kort));
 
-// Vis det valgte kort, og skjul størrelsen ved verdener uden kanter (Den uendelige verden, Frostlandet)
+// Verdener uden kanter (Den uendelige verden, Frostlandet) har ingen størrelse at vælge
+const udenKanterType = type => baneFor(type).uendelig === true;
+
+// Vis det valgte kort, og skjul størrelsen ved verdener uden kanter
 function visValg() {
   for (const { type, kort } of banekort) kort.setAttribute("aria-pressed", String(type === typer.value));
   const uendelig = udenKanterType(typer.value);

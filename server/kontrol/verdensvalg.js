@@ -1,5 +1,4 @@
 import { VERDENER, udenKanterType } from "../../spil/broekraft/verdener.js";
-export { udenKanterType };
 
 // Hemmelige verdener kan kun besøges gennem spillets egen historie.
 export const verdensvalg = (liste = VERDENER) => liste.filter(v => !v.skjult);
