@@ -106,9 +106,15 @@ BLOKKE.forEach((b, id) => {
 });
 // Lava og portaler er store flader — de gløder kun (de kaster ingen skygger). Hvor i blokken lyset sidder:
 const DIREKTE = BLOKKE.map(b => !!b && !b.væske && !b.portal);
+// Pynt, der står mange af sammen (lyskæder og guldstjerner på juletræerne), kommer efter de lamper og fakler, man
+// selv sætter op, når der skal vælges, hvilke lys der lyser direkte (se lavBloklys)
+const PYNT = BLOKKE.map(b => (b && ["Lyskæde", "Glimmerguld"].includes(b.navn) ? 4 : 0));
 const LYSHØJDE = BLOKKE.map(b => ({ fakkel: 0.72, stearinlys: 0.62, lanterne: 0.4, ildsted: 0.45 })[b?.form] ?? (b?.væske ? 0.9 : 0.5));
-const NDIR = 10;                                   // så mange lyskilder pr. klump kaster lys og skygger (resten gløder bare)
+const NDIR = 48;                                   // så mange lyskilder omkring en klump kan lyse direkte på den (resten gløder bare)
+const NNÆR = 12, NSER = 6;                        // hvert hjørne ser på de 12, der kunne lyse mest dér — og får lys fra de 6 første, det kan se
 const lysKurve = v => Math.pow(v / (4 - 3 * v), 1.6);   // lysniveau (0–1) → lysstyrke, som i Minecraft
+const nærmesteFarve = (G, c) => G.reduce((a, g) => (afstandFarve(g.rgb, c) < afstandFarve(a.rgb, c) ? g : a));
+const afstandFarve = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 const DIREKT = 0.75, SPREDT = 0.3, LYSMAX = 2;        // hvor stærkt det direkte og det spredte lys er (og det klareste, der gemmes)
 const GULV = 0.3, HULE = [0.85, 0.86, 0.92];         // et svagt, køligt skær i helt mørke huler, så man lige kan ane formerne
 const dagslys = h => (h / HMAX) * (h / HMAX);     // dagslys-trin → lysstyrke (falder hurtigt ind i en hule)
@@ -690,7 +696,8 @@ export class NyVerden extends Verden {
     this.bLys = Array.from({ length: 4 }, () => new Uint8Array(BR * BR * BR));   // lyset omkring klumpen (op til fire farver)
     this.grupper = [];                                             // farverne, der når klumpen: { nr, rgb, flamme, b }
     this.direkte = [];                                             // de lyskilder, der lyser direkte på klumpen
-    this.sigt = Array.from({ length: NDIR }, () => new Int8Array(18 * 18 * 18));   // kan cellen se lyskilden? (-1 = ikke regnet)
+    this.sigt = [];                                                // kan cellen se lyskilden? (-1 = ikke regnet) — én pr. lyskilde
+    this.bedste = new Float32Array(NNÆR * 2);                      // de lyskilder, der lyser mest på et hjørne: nr og styrke
     this.kø = new Int32Array(HR * HR * HR);
     this.bøtter = Array.from({ length: LMAX + 1 }, () => []);
     this.ud = [0, 0];
@@ -702,7 +709,7 @@ export class NyVerden extends Verden {
     let n = 0;
     for (const l of this.kilder.values()) n += l.length * 8;
     n += (this.topSøjler?.size || 0) * 512;
-    n += this.bLys.length * this.bLys[0].byteLength + this.sigt.length * this.sigt[0].byteLength;
+    n += this.bLys.length * this.bLys[0].byteLength + this.sigt.length * 18 * 18 * 18;
     return n + this.hLys.byteLength + this.kø.byteLength + (this.toppe?.byteLength || 0) + this.solCache.v.byteLength;
   }
   // Kaldes efter generer(): hvor højt er det højeste, der kan kaste skygge — og hvor er alle lyskilderne?
@@ -960,13 +967,13 @@ export class NyVerden extends Verden {
       if (l) for (let q = 0; q < l.length; q += 4) {
         const x = l[q], y = l[q + 1], z = l[q + 2], id = l[q + 3], n = LYS[id];
         const ex = Math.max(0, ax - x, x - bx), ey = Math.max(0, ay - y, y - by), ez = Math.max(0, az - z, z - bz), e = Math.hypot(ex, ey, ez);
-        if (DIREKTE[id] && e < n + 1) D.push({ x, y, z, id, n, vægt: n - e });
+        if (DIREKTE[id] && e < n + 1) D.push({ x, y, z, id, n, vægt: n - e - PYNT[id] });
         if (afstand(x, y, z) >= n) continue;                                     // det spredte lys når ikke klumpen
         const nr = FARVENR[id];
         let g = G.find(g => g.nr === nr);
         if (!g) {
           if (G.length < this.bLys.length) G.push(g = { nr, ...PALET[nr], b: this.bLys[G.length], kilder: [] });
-          else g = G[G.length - 1];                                              // mange farver: de sidste deles om én
+          else g = nærmesteFarve(G, PALET[nr].rgb);                              // mange farver: den, der ligner mest
         }
         g.kilder.push(x, y, z, n);
       }
@@ -974,6 +981,7 @@ export class NyVerden extends Verden {
     this.bTom = !D.length && !G.length;
     if (this.bTom) return;
     if (D.length > NDIR) { D.sort((a, b) => b.vægt - a.vægt); D.length = NDIR; }   // de stærkeste lyser direkte
+    while (this.sigt.length < D.length) this.sigt.push(new Int8Array(18 * 18 * 18));
     D.forEach((d, i) => {
       const p = PALET[FARVENR[d.id]], væg = FORM[d.id] === "fakkel" ? this.vægVed(d.x, d.y, d.z) : null;
       const hænger = FORM[d.id] === "lanterne" && this.dækker[this.hent(d.x, d.y + 1, d.z)] && !this.fast[this.hent(d.x, d.y - 1, d.z)];
@@ -1066,17 +1074,29 @@ export class NyVerden extends Verden {
       const v = SPREDT * lysKurve(s / n / LMAX) * (0.55 + 0.45 * skygge);
       L[0] += g.rgb[0] * v; L[1] += g.rgb[1] * v; L[2] += g.rgb[2] * v; alt += v; if (g.flamme) blaf += v;
     }
-    const D = this.direkte;
-    for (let i = 0; i < D.length; i++) {                                         // det direkte lys
+    // det direkte lys: først findes de (højst NNÆR) lyskilder, der kunne lyse mest på netop dette hjørne — så når en lampe
+    // altid væggene omkring sig, også hvor der er mange andre lys i nærheden (og også ovre i nabo-klumpen)
+    const D = this.direkte, B = this.bedste;
+    let m = 0;
+    for (let i = 0; i < D.length; i++) {
       const d = D[i], dx = d.px - vx, dy = d.py - vy, dz = d.pz - vz, a2 = dx * dx + dy * dy + dz * dz;
       if (a2 >= d.R2) continue;
       const a = Math.sqrt(a2) || 1e-3;
       const lam = N ? ((N[0] * dx + N[1] * dy + N[2] * dz) / a + 0.25) / 1.25 : 0.8;   // vender siden mod lyset?
       if (lam <= 0) continue;
+      const f = 1 - a / d.R, v = DIREKT * f * f * f * lam;
+      let j = m;                                                                 // sæt den ind i listen (stærkest først)
+      if (m < NNÆR) m++; else if (v <= B[j * 2 - 1]) continue; else j--;
+      while (j > 0 && B[j * 2 - 1] < v) { B[j * 2] = B[j * 2 - 2]; B[j * 2 + 1] = B[j * 2 - 1]; j--; }
+      B[j * 2] = i; B[j * 2 + 1] = v;
+    }
+    for (let q = 0, set = 0; q < m && set < NSER; q++) {                         // … de stærkeste, hjørnet kan se (vægge og
+      const i = B[q * 2], d = D[i];                                              // grene imellem kaster skygge)
       let sigt = 0;
       for (let k = 0; k < n; k++) sigt += this.sigtCelle(i, C[k * 3], C[k * 3 + 1], C[k * 3 + 2]);
       if (!sigt) continue;
-      const f = 1 - a / d.R, v = DIREKT * f * f * f * lam * sigt / n;
+      set++;
+      const v = B[q * 2 + 1] * sigt / n;
       L[0] += d.rgb[0] * v; L[1] += d.rgb[1] * v; L[2] += d.rgb[2] * v; alt += v; if (d.flamme) blaf += v;
     }
     L[3] = alt ? blaf / alt : 0;
