@@ -304,6 +304,13 @@ export const BLOKKE = [
   { navn: "Springbræt", tekstur: { top: "springbrætTop", side: "springbræt", bund: "springbræt" }, hopper: true, lyd: "træ" },
   { navn: "Badering", tekstur: "badering", kryds: true, lyd: "uld" },
   { navn: "Parasol", tekstur: "parasol", kryds: true, lyd: "uld" },
+  // --- Frostlandet: klar blåis, pakket is, sneklodser til iglooer, lysende iskrystaller, istapper og nordlysets krystal ---
+  { navn: "Blåis", tekstur: "blåis", gennemsigtig: true, glas: true, glat: true, lyd: "glas" },
+  { navn: "Pakis", tekstur: "pakis", glat: true, lyd: "glas" },
+  { navn: "Snemursten", tekstur: "snemursten", lyd: "sand" },
+  { navn: "Iskrystal", tekstur: "iskrystal", kryds: true, lyser: true, lysfarve: "#7fe8ff", lyd: "glas" },
+  { navn: "Istap", tekstur: "istap", kryds: true, lyd: "glas" },
+  { navn: "Nordlyskrystal", tekstur: "nordlyskrystal", kryds: true, lyser: true, lysfarve: "#8affd0", skjult: true, nordlys: true, lyd: "glas" },
 ];
 
 // ---------- Kategorier i inventaret ----------
@@ -334,7 +341,7 @@ const KAT_NAVNE = {
   døre: ["Hegn", "Garageport", "Trædør", "Jerndør"],
   skatte: ["Skattekryds", "Guld", "Diamant", "Skattekiste", "Glimmerguld", "Perlemor", "Jernblok", "Kobberblok", "Smaragdblok", "Rubinblok", "Stålplade", "Guldkiste"],
   farver: ["Regnbue", "Gul puds", "Hvid puds", "Blå puds", "Camouflage", "Advarselsstriber", "Sejl", "Piratflag"],
-  natur: ["Snegran", "Sand", "Sne", "Is", "Sjælesand", "Aske", "Brændt jord", "Grus", "Høballe", "Rede", "Sky", "Koralblok", "Sandsæk", "Mos", "Kaktus", "Græskar", "Svampestok", "Rødstilk", "Vortesvamp", "Rød svamp", "Blå svamp"],
+  natur: ["Snegran", "Sand", "Sne", "Is", "Sjælesand", "Aske", "Brændt jord", "Grus", "Høballe", "Rede", "Sky", "Koralblok", "Sandsæk", "Mos", "Kaktus", "Græskar", "Svampestok", "Rødstilk", "Vortesvamp", "Rød svamp", "Blå svamp", "Blåis", "Pakis", "Snemursten", "Istap"],
   sten: ["Asfalt", "Vejstribe", "Fliser", "Tagsten", "Beton", "Gravsten"],
   våben: ["Skydeskive"],
   dyr: ["Dinoæg"],
@@ -592,6 +599,36 @@ const MØNSTRE = {
     alle((x, y) => { if ((x + y) % 9 === 0 || (x + y + 4) % 13 === 0) set(x, y, hex(x % 3 ? "#e8f6ff" : "#ffffff")); });
     prik(set, r, ["#9fd0f5"], 10);
   },
+  // --- Frostlandet ---
+  blåis: (set, r) => alle((x, y) => {                              // klar, blå is med hvide revner (halvt gennemsigtig)
+    const revne = (y === Math.round(3 + x * 0.6) && x < 9) || (x === Math.round(12 - y * 0.35) && y > 6) || (y === 12 && x > 2 && x < 8);
+    const kant = x === 0 || y === 0 || x === 15 || y === 15, glans = (x + y === 5 || x + y === 6) && x < 6;
+    if (revne || glans) set(x, y, hex("#eefcff"), 230);
+    else if (kant) set(x, y, hex("#4f9ae6"), 220);
+    else set(x, y, lys(hex(y < 6 ? "#86cbff" : "#5aa6ee"), 1 + (r() - 0.5) * 0.07), 165);
+  }),
+  pakis: (set, r) => {                                             // pakket is: lyseblå med små luftbobler
+    fyld(set, r, "#a6d2f4", 0.06);
+    alle((x, y) => { if ((x * 2 + y * 3) % 13 === 0) set(x, y, hex("#c8e6ff")); if ((x + y * 5) % 17 === 0) set(x, y, hex("#88bce8")); });
+    prik(set, r, ["#eaf6ff", "#ffffff"], 12);
+  },
+  snemursten: (set, r) => alle((x, y) => {                         // hvide sneklodser, der passer sammen som i en igloo
+    const ry = Math.floor(y / 5), fuge = y % 5 === 4 || (x + (ry % 2 ? 4 : 0)) % 8 === 7;
+    set(x, y, fuge ? hex("#bccde4") : lys(hex("#f6faff"), (y % 5 === 3 ? 0.95 : 1) * (1 + (r() - 0.5) * 0.05)));
+  }),
+  iskrystal: set => alle((x, y) => {                               // lysende, turkise krystaller
+    const c = Math.abs(x - 8) <= y * 0.2, a = y >= 4 && Math.abs(x - 4) <= (y - 4) * 0.27, b = y >= 7 && Math.abs(x - 12) <= (y - 7) * 0.3;
+    if (c) set(x, y, hex(x < 8 ? "#effeff" : "#a8f2ff")); else if (a || b) set(x, y, hex(x % 2 ? "#6fe0f5" : "#38c4e6")); else set(x, y, [0, 0, 0], 0);
+  }),
+  istap: set => alle((x, y) => {                                   // istapper, der hænger ned fra et tag
+    const tap = [[2, 8], [5, 14], [8, 6], [11, 12], [14, 7]].some(([tx, l]) => y <= l && Math.abs(x - tx) <= (l - y) * 0.15);
+    if (y < 2) set(x, y, hex(y ? "#d8f0ff" : "#ffffff")); else if (tap) set(x, y, hex(x % 3 ? "#bfe6ff" : "#f2fbff")); else set(x, y, [0, 0, 0], 0);
+  }),
+  nordlyskrystal: set => alle((x, y) => {                          // nordlysets krystal: grøn, turkis, blå og lilla
+    const c = Math.abs(x - 7.5) <= 0.6 + y * 0.2, a = y >= 6 && Math.abs(x - 3.5) <= (y - 6) * 0.26, b = y >= 5 && Math.abs(x - 12) <= (y - 5) * 0.26;
+    const f = ["#c8ffe8", "#7ff5c4", "#5ae0ff", "#8aa8ff", "#c48cff"][Math.min(4, Math.floor(y / 3.3))];
+    if (c) set(x, y, Math.abs(x - 7.5) < 0.6 ? hex("#ffffff") : hex(f)); else if (a || b) set(x, y, hex(f)); else set(x, y, [0, 0, 0], 0);
+  }),
   showSide: (set, r) => {
     alle((x, y) => set(x, y, lys(hex(y < 2 || y > 13 ? "#f5c542" : "#6b3fb8"), 1 + (r() - 0.5) * 0.1)));
     for (const [cx, cy, f] of [[4, 5, "#ffe066"], [11, 7, "#ff6fd0"], [6, 11, "#5ff0ff"], [12, 12, "#ffe066"]]) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) set(cx + dx, cy + dy, hex(f));

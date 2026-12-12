@@ -18,7 +18,7 @@ const PÆNE = { "Græs": 0x5fb33a, "Sne": 0xf2f6ff, "Sand": 0xe3d59d, "Vand": 0x
 
 export class Kort {
   // s: { nøgle (localStorage), frø, BY, BLOKKE, farve(id) → 0xRRGGBB, spiller() → { x, z, yaw }, mærker(x0, z0, x1, z1) → [{ x, z, ikon }],
-  //      hjem: { x, z } }
+  //      hjem: { x, z }, egne: [nord, syd, øst, vest] (navnene ude ved kanten — ellers årstiderne) }
   constructor(s) {
     this.s = s;
     this.felter = new Map();                        // søjle → fire farver (2 × 2)
@@ -105,8 +105,9 @@ export class Kort {
     // årstiderne ude ved kanten
     g.font = `800 ${Math.round(20 * px)}px system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
     const etiket = (tekst, x, y) => { g.fillStyle = "#000a"; const b = g.measureText(tekst).width + 20 * px; g.fillRect(x - b / 2, y - 16 * px, b, 32 * px); g.fillStyle = "#fff"; g.fillText(tekst, x, y); };
-    etiket("❄️ Vinter", W / 2, 70 * px); etiket("☀️ Sommer", W / 2, Hh - 30 * px);
-    etiket("🌸 Forår", 70 * px, Hh / 2); etiket("🍂 Efterår", W - 150 * px, Hh / 2);
+    const [n, sy, ø, v] = this.s.egne || ["❄️ Vinter", "☀️ Sommer", "🍂 Efterår", "🌸 Forår"];   // Frostlandet har sine egne navne
+    etiket(n, W / 2, 70 * px); etiket(sy, W / 2, Hh - 30 * px);
+    etiket(v, 70 * px, Hh / 2); etiket(ø, W - 150 * px, Hh / 2);
     // mærker: hjemmet, stationer, landsbyer og spådamer
     g.font = `${Math.round(26 * px)}px system-ui, sans-serif`;
     for (const mk of this.s.mærker(x0, z0, x1, z1)) {

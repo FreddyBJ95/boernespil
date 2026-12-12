@@ -257,9 +257,10 @@ function byggTog() {
 }
 
 export class Tog {
-  // s: { scene, sp, lyd, besked, gem(), tilstand: { linje, r } }
+  // s: { scene, sp, lyd, besked, gem(), tilstand: { linje, r }, baner (Frostlandets navne på banerne — ellers BANER) }
   constructor(s) {
     this.s = s;
+    this.baner = s.baner || BANER;
     const m = byggTog(); Object.assign(this, m);
     s.scene.add(this.g);
     this.linje = s.tilstand?.linje ?? 0;            // hvilken bane (BANER) toget står på
@@ -268,7 +269,7 @@ export class Tog {
     this.placer();
   }
   get tilstand() { return { linje: this.linje, r: this.r }; }
-  retningFor() { const b = BANER[this.linje]; return { dx: b.dx, dz: b.dz }; }
+  retningFor() { const b = this.baner[this.linje]; return { dx: b.dx, dz: b.dz }; }
   pos() { const { dx, dz } = this.retningFor(); return new THREE.Vector3(MIDT + 0.5 + dx * this.r, TOG_Y + 1, MIDT + 0.5 + dz * this.r); }
   placer() {
     const { dx, dz } = this.retningFor(), p = this.pos();
@@ -278,7 +279,7 @@ export class Tog {
     this.g.rotation.y = Math.atan2(dx * this.retning, dz * this.retning);
   }
   sæde() { const { dx, dz } = this.retningFor(), p = this.pos(), v = -VOGN_Z[0] * this.retning; return p.set(p.x - dx * v, p.y + 0.9, p.z - dz * v); }
-  stationNavn() { return this.r === 0 ? "Stationen derhjemme" : `${BANER[this.linje].ikon} ${BANER[this.linje].tekst} (station ${Math.round(this.r / STATION_HVER)})`; }
+  stationNavn() { const b = this.baner[this.linje]; return this.r === 0 ? "Stationen derhjemme" : `${b.ikon} ${b.tekst} (station ${Math.round(this.r / STATION_HVER)})`; }
 
   // Rammer strålen toget? (så kan man trykke på det langt nede fra jorden)
   rammer(ray) {
@@ -289,7 +290,7 @@ export class Tog {
   tryk() {
     if (this.mål !== null) { this.s.lyd.togFløjt(); return; }
     const muligheder = [];
-    if (this.r === 0) for (let i = 0; i < BANER.length; i++) muligheder.push({ tekst: `${BANER[i].ikon} ${BANER[i].tekst}`, gør: () => this.kørTil(i, STATION_HVER) });
+    if (this.r === 0) for (let i = 0; i < this.baner.length; i++) muligheder.push({ tekst: `${this.baner[i].ikon} ${this.baner[i].tekst}`, gør: () => this.kørTil(i, STATION_HVER) });
     else {
       if (this.r + STATION_HVER <= BANELÆNGDE) muligheder.push({ tekst: "➡️ Længere ud", gør: () => this.kørTil(this.linje, this.r + STATION_HVER) });
       if (this.r > STATION_HVER) muligheder.push({ tekst: "⬅️ Én station tilbage", gør: () => this.kørTil(this.linje, this.r - STATION_HVER) });
@@ -303,7 +304,7 @@ export class Tog {
     this.kører = true;                              // barnet stiger på
     this.placer();
     this.s.lyd.togFløjt(); this.s.vedAfgang?.();
-    this.s.besked(r === 0 ? "🚂 Vi kører hjem! Tuut tuut!" : `🚂 Vi kører til ${BANER[this.linje].tekst}! Tuut tuut!`, 3000);
+    this.s.besked(r === 0 ? "🚂 Vi kører hjem! Tuut tuut!" : `🚂 Vi kører til ${this.baner[this.linje].tekst}! Tuut tuut!`, 3000);
   }
   // Barnet sidder i toget: toget flytter det
   styrSpiller(dt) {

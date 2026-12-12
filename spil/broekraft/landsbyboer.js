@@ -1,4 +1,4 @@
-// ===== Landsbyboerne i Den uendelige verden =====
+// ===== Landsbyboerne i Den uendelige verden (og i Frostlandet: FROSTBOER) =====
 // Seks forskellige landsbyboere bor i husene i landsbyerne: Bager Bent, Bonde Birthe, Fisker Frits, Smeden Sune,
 // Blomster-Bella og Musikant Mads. Tre af dem går også en tur ad stierne ved pladsen derhjemme.
 //   · De går frem og tilbage mellem deres hus og brønden — og står og snakker lidt ved begge ender.
@@ -87,6 +87,54 @@ export const LANDSBYBOER = [
         { s: [1.4, 1.4, 1.4], p: [-3.4, 33.6, 0], f: "#ffd23f" }, { s: [1.4, 1.4, 1.4], p: [3.4, 33.6, 0], f: "#8a3ad8" }],
       højre: [{ s: [0.7, 0.7, 4], p: [5.5, 10, 2.4], f: "#c8a070", m: "træ" }],
       venstre: [{ s: [0.7, 0.7, 4], p: [-5.5, 10, 2.4], f: "#c8a070", m: "træ" }] }) },
+].map(b => ({ ...b, skala: 1 }));
+
+// ---------- Frostlandets landsbyboere: de bor i iglooerne og bjælkehytterne ----------
+export const FROSTBOER = [
+  { id: "iskunstner", navn: "Iskunstner Isa", ikon: "🧊", gave: ["Blåis", "Iskrystal"], boble: "🧊",
+    linjer: ["Hej! Jeg laver figurer af is. I går lavede jeg en isbjørn!", "Is er ligesom glas — bare koldt!", "Når solen skinner på isen, glimter den i alle farver."],
+    gaveTekst: "Her er en klump klar blåis. Byg noget flot med den!",
+    dele: person({ trøje: "#3a86d8", bukser: "#2a3a5a", sko: "#f4f4f4", hår: "#f0d890", langtHår: true,
+      krop: [{ s: [8.6, 1.4, 5.6], p: [0, 10.8, 0], f: "#ffffff", m: "uld" }, { s: [0.8, 9, 0.5], p: [0, 15, 2.6], f: "#cfe6ff" }],
+      hoved: [{ s: [9, 3, 9], p: [0, 28.8, 0], f: "#ffffff", m: "uld" }, { s: [2.4, 2.4, 2.4], p: [0, 31.4, 0], f: "#7ec8ff", m: "uld" }],
+      højre: [{ s: [0.8, 0.8, 5], p: [5.5, 10, 2.6], f: "#c8ccd4", m: "metal" }],
+      venstre: [{ s: [2.4, 3, 2.4], p: [-5.5, 8.4, 2], f: "#bfe8ff" }] }) },
+  { id: "kakao", navn: "Kakao-Karl", ikon: "☕", gave: ["Chokolade", "Honningkage"], boble: "☕",
+    linjer: ["Vil du have en kop varm kakao? Den varmer helt ned i tæerne!", "Brrr, det er koldt i dag! Godt jeg har mit halstørklæde.", "Jeg putter altid en skumfidus i min kakao."],
+    gaveTekst: "Værsgo — lidt chokolade til at varme dig!",
+    dele: person({ trøje: "#c0392b", bukser: "#5a3a22", sko: "#3a2414", hår: "#3a2414",
+      krop: [{ s: [1.2, 1.2, 0.5], p: [-2, 16.6, 2.6], f: "#ffffff" }, { s: [1.2, 1.2, 0.5], p: [2, 16.6, 2.6], f: "#ffffff" }, { s: [1.2, 1.2, 0.5], p: [0, 13.6, 2.6], f: "#ffffff" },
+        { s: [8.6, 1.6, 5.6], p: [0, 19.4, 0], f: "#ffd23f", m: "uld" }, { s: [2, 5, 0.8], p: [2.4, 16.4, 2.9], f: "#ffd23f", m: "uld" }],
+      hoved: [{ s: [7, 3, 1.2], p: [0, 21.2, 4.5], f: "#3a2414", m: "uld" }, { s: [8.6, 3, 8.6], p: [0, 28.6, 0], f: "#2a9d8f", m: "uld" }, { s: [2.6, 2.6, 2.6], p: [0, 31.2, 0], f: "#ffffff", m: "uld" }],
+      højre: [{ s: [2.6, 3, 2.6], p: [5.5, 8.8, 2.4], f: "#f4f0e8" }, { s: [2.2, 0.4, 2.2], p: [5.5, 10.4, 2.4], f: "#6b3a1a" }, { s: [0.6, 1.4, 0.6], p: [5.5, 11.8, 2.4], f: "#ffffff" }] }) },
+  { id: "isfisker", navn: "Isfisker Frida", ikon: "🎣", gave: ["Havlygte", "Lanterne"], boble: "🐟",
+    linjer: ["Hys! Jeg fisker gennem et hul i isen. Ellers svømmer fiskene væk!", "Under isen bor der sæler og fisk og en stor hvalros.", "I dag fangede jeg en fisk så stor som en sko!"],
+    gaveTekst: "Jeg fandt en lysende havlygte under isen. Den må du få!",
+    dele: person({ trøje: "#ff8c1a", bukser: "#2a4a6a", sko: "#2a2a2a", hår: "#8a3a1a", langtHår: true,
+      krop: [{ s: [8.6, 1.4, 5.6], p: [0, 10.8, 0], f: "#e8e2d2", m: "uld" }],
+      hoved: [{ s: [8.6, 2.4, 8.6], p: [0, 28.6, 0], f: "#3a6fd8", m: "uld" }, { s: [1.2, 4, 3], p: [-4.3, 24.5, 0], f: "#3a6fd8", m: "uld" }, { s: [1.2, 4, 3], p: [4.3, 24.5, 0], f: "#3a6fd8", m: "uld" }],
+      højre: [{ s: [0.6, 15, 0.6], p: [5.5, 16.5, 2.6], f: "#8a5a30", m: "træ" }],
+      venstre: [{ s: [1.4, 3.6, 2.6], p: [-5.5, 7, 1.2], f: "#9ad0e8", m: "skæl" }, { s: [1.2, 1.4, 1.8], p: [-5.5, 4.6, 1.2], f: "#7ab0d8" }] }) },
+  { id: "slaede", navn: "Slæde-Sofus", ikon: "🛷", gave: ["Lyskæde", "Gave"], boble: "🛷",
+    linjer: ["Hohoho! Jeg kører slæde med mine rensdyr hele vinteren.", "Kan du høre klokkerne? Ding-ding-ding!", "Min slæde er den hurtigste i hele Frostlandet."],
+    gaveTekst: "Her er en lille gave fra min slæde!",
+    dele: person({ trøje: "#2a8a4a", bukser: "#7a2a2a", sko: "#2a1a10", hår: "#e8e8e8",
+      krop: [{ s: [8.4, 1.2, 5.4], p: [0, 12.4, 0], f: "#2a1a10" }, { s: [1.6, 1.2, 0.5], p: [0, 12.4, 2.8], f: "#ffd23f" }, { s: [8.6, 1.4, 5.6], p: [0, 10.8, 0], f: "#ffffff", m: "uld" }],
+      hoved: [{ s: [7, 4, 1.4], p: [0, 21, 4.5], f: "#f4f4f4", m: "uld" }, { s: [8.4, 2.4, 8.4], p: [0, 28.6, 0], f: "#2a8a4a", m: "stof" }, { s: [5, 3, 5], p: [0, 30.8, 0], f: "#2a8a4a", m: "stof" }, { s: [1.6, 1.6, 1.6], p: [0, 33, 0], f: "#ffd23f", m: "metal" }],
+      højre: [{ s: [0.6, 6, 0.6], p: [5.5, 7, 2.4], f: "#8a5a30" }, { s: [1.2, 1.2, 1.2], p: [5.5, 4.2, 2.4], f: "#ffd23f", m: "metal" }, { s: [1.2, 1.2, 1.2], p: [5.5, 6.2, 2.4], f: "#ffd23f", m: "metal" }] }) },
+  { id: "nordlys", navn: "Nordlys-Nora", ikon: "🌌", gave: ["Iskrystal", "Glimmerguld"], boble: "🌌",
+    linjer: ["Om natten danser nordlyset på himlen. Grønt, blåt og lilla!", "Der findes seks nordlyskrystaller ude i landet. Spådamen ved, hvor de er.", "Når alle seks krystaller er hjemme i isslottet, holder vi nordlysfest!"],
+    gaveTekst: "Her er en lysende iskrystal. Den gløder om natten!",
+    dele: person({ trøje: "#6a3ad8", bukser: "#2aa88a", sko: "#1a1a3a", hår: "#e8f4ff", langtHår: true,
+      krop: [{ s: [9.2, 6, 6.2], p: [0, 10.6, 0], f: "#6a3ad8", m: "stof" }, { s: [1, 1, 0.5], p: [-2, 16, 2.6], f: "#ffd23f" }, { s: [1, 1, 0.5], p: [2.4, 13, 3.2], f: "#ffd23f" }, { s: [1, 1, 0.5], p: [-1, 9, 3.2], f: "#7ff5c4" }],
+      hoved: [{ s: [1.2, 3, 1.2], p: [-2.6, 29.6, 0], f: "#7ff5c4", lys: true }, { s: [1.2, 4, 1.2], p: [0, 30.1, 0], f: "#5ae0ff", lys: true }, { s: [1.2, 3, 1.2], p: [2.6, 29.6, 0], f: "#c48cff", lys: true }],
+      højre: [{ s: [0.8, 16, 0.8], p: [5.5, 14, 2.2], f: "#c8a070", m: "træ" }, { s: [2, 2.4, 2], p: [5.5, 23, 2.2], f: "#8affd0", lys: true }] }) },
+  { id: "skoejte", navn: "Skøjte-Sigrid", ikon: "⛸️", gave: ["Snemursten", "Pakis"], boble: "⛸️",
+    linjer: ["Wiii! Jeg kan skøjte baglæns på isen!", "Prøv at løbe på isen — man glider helt af sig selv!", "Jeg har øvet mig i at lave en pirouette. Rundt og rundt!"],
+    gaveTekst: "Her er nogle sneklodser. Byg din egen igloo!",
+    dele: person({ trøje: "#ff5fa2", bukser: "#3a3a5a", sko: "#ffffff", hår: "#ffd84d", langtHår: true,
+      krop: [{ s: [8.6, 1.6, 5.6], p: [0, 19.4, 0], f: "#ffffff", m: "uld" }, { s: [8.4, 1, 5.4], p: [0, 13, 0], f: "#ffffff", m: "uld" }],
+      hoved: [{ s: [8.8, 1, 1.6], p: [0, 28.4, 0], f: "#ff9ecb" }, { s: [1.6, 3, 3], p: [-4.4, 24.6, 0], f: "#ff9ecb", m: "uld" }, { s: [1.6, 3, 3], p: [4.4, 24.6, 0], f: "#ff9ecb", m: "uld" }] }) },
 ].map(b => ({ ...b, skala: 1 }));
 
 // En boble med et emoji, der svæver over hovedet et øjeblik (👋, når man kommer tæt på — gaven, når man trykker)
@@ -232,14 +280,17 @@ class Landsbybo {
 
 // ---------- Alle landsbyboerne: dem i landsbyerne tæt ved, og dem ved pladsen ----------
 export class Landsbyboere {
-  // s: { scene, verden, land, sp, lyd, besked, sig, givBlok, fest, ur() → millisekunder (fælles), nat() → true om natten, vedHilsen(type) }
+  // s: { scene, verden, land, sp, lyd, besked, sig, givBlok, fest, ur() → millisekunder (fælles), nat() → true om natten, vedHilsen(type),
+  //      liste (FROSTBOER i Frostlandet — ellers LANDSBYBOER), hjemme: [id, id, id] (de tre, der går ved pladsen) }
   constructor(s) {
     this.s = s;
+    this.liste = s.liste || LANDSBYBOER;
     this.boere = new Map();                          // nøgle → Landsbybo
     this.tjekTid = 0;
     // tre af dem går en tur ad stierne ved pladsen derhjemme: mod nord, vest og syd
-    this.hjemme = [["bager", 0, -1], ["blomst", -1, 0], ["musikant", 0, 1]].map(([id, dx, dz]) => ({
-      nøgle: `hjem:${id}`, type: LANDSBYBOER.find(b => b.id === id),
+    const [a, b, c] = s.hjemme || ["bager", "blomst", "musikant"];
+    this.hjemme = [[a, 0, -1], [b, -1, 0], [c, 0, 1]].map(([id, dx, dz]) => ({
+      nøgle: `hjem:${id}`, type: this.liste.find(x => x.id === id),
       vej: { ox: MIDT + 0.5, oz: MIDT + 0.5, dx, dz, rStart: 6.5, rMaks: 15.5, y: HJEMHØJDE + 1 },
     }));
   }
@@ -249,14 +300,14 @@ export class Landsbyboere {
     const p = this.s.sp.pos, ønsket = new Map();
     for (const h of this.hjemme) if (Math.hypot(p.x - MIDT, p.z - MIDT) < 120) ønsket.set(h.nøgle, h);
     for (const l of this.s.land.landsbyer(p.x - 130, p.z - 130, p.x + 130, p.z + 130)) {
-      const start = Math.floor(hash(l.x, l.z, 31) * LANDSBYBOER.length);
+      const start = Math.floor(hash(l.x, l.z, 31) * this.liste.length);
       l.huse.forEach((b, i) => {
         if (b.telt) return;                          // i teltet bor spådamen (eventyr.js)
         const ux = b.x + 0.5 + b.dør[0] * 3.2, uz = b.z + 0.5 + b.dør[1] * 3.2;   // lige uden for døren
         const ox = l.x + 0.5, oz = l.z + 0.5, L = Math.hypot(ux - ox, uz - oz);
         if (L < 4) return;
         ønsket.set(`${l.x},${l.z}:${i}`, {
-          type: LANDSBYBOER[(start + i) % LANDSBYBOER.length],
+          type: this.liste[(start + i) % this.liste.length],
           vej: { ox, oz, dx: (ux - ox) / L, dz: (uz - oz) / L, rStart: 2.8, rMaks: L, y: l.h + 1 },
         });
       });

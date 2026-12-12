@@ -16,6 +16,7 @@ const VÅBEN = {
   kanon: { fart: 34, tyngde: 0.12, liv: 2.5, brag: true },      // kampvognens kanon
   atom: { fart: 21, tyngde: 0.5, liv: 5, brag: true },          // atomkasteren: en lille atombombe i en bue (svampesky, se atom.js)
   skum: { fart: 13, tyngde: 0.35, liv: 4 },                     // fjendernes bløde skumkugler
+  snebold: { fart: 20, tyngde: 0.4, liv: 3 },                   // Frostlandet: en snebold i en bue — den siger pluf og drysser sne
 };
 const MALING = ["Rød uld", "Orange uld", "Gul uld", "Grøn uld", "Blå uld", "Lilla uld", "Lyserød uld"].map(n => ID[n]);
 const FARVER = ["#ff3b5c", "#ffd23f", "#4cd964", "#3aa8ff", "#c86bff", "#ff8c1a", "#ffffff", "#ff6fd0"];
@@ -42,6 +43,9 @@ function projektilModel(type, farve) {
     del(GEO.kugle, "#f5d02a", [0.3, 0.3, 0.3]);
     del(GEO.kasse, "#1a1a1a", [0.62, 0.09, 0.62]);
     del(GEO.kasse, "#1a1a1a", [0.5, 0.05, 0.22], [0, 0, -0.34]); del(GEO.kasse, "#1a1a1a", [0.05, 0.5, 0.22], [0, 0, -0.34]);
+  } else if (type === "snebold") {                                 // en hvid snebold med lidt blå skygge
+    del(GEO.kugle, "#ffffff", [0.2, 0.2, 0.2]);
+    del(GEO.kugle, "#d6ecff", [0.16, 0.16, 0.16], [0.07, -0.06, -0.05]);
   } else del(GEO.kugle, farve, type === "kanon" ? [0.2, 0.2, 0.2] : type === "skum" ? [0.27, 0.27, 0.27] : [0.14, 0.14, 0.14], [0, 0, 0], type === "maling");
   return g;
 }
@@ -69,12 +73,12 @@ export class Skydning {
   }
 
   // ---------- Affyr ----------
-  // type: gevær/bazooka/maling/kanon/skum · afsender: "barn" eller "fjende"
+  // type: gevær/bazooka/maling/kanon/skum/snebold · afsender: "barn" eller "fjende"
   affyr(type, start, retning, { afsender = "barn", farve } = {}) {
     const v = VÅBEN[type];
     if (this.skud.length > 80) this.fjern(this.skud.shift());
     const malId = type === "maling" ? tilfældig(MALING) : 0;
-    const f = farve || (type === "maling" ? BLOKFARVE(malId) : type === "skum" ? tilfældig(SKUM) : "#333333");
+    const f = farve || (type === "maling" ? BLOKFARVE(malId) : type === "skum" ? tilfældig(SKUM) : type === "snebold" ? "#ffffff" : "#333333");
     const model = projektilModel(type, f);
     model.position.copy(start);
     this.s.scene.add(model);
@@ -104,10 +108,12 @@ export class Skydning {
     const fra = kameraPos.clone().addScaledVector(frem, 0.7).addScaledVector(højre, 0.28).addScaledVector(op, -0.22);
     const retning = mål.sub(fra).normalize();
     if (type === "maling") retning.y += 0.02;
+    if (type === "snebold") retning.y += 0.08;                     // snebolden kastes lidt opad
     if (type === "atom") retning.y += 0.14;                        // atombomben flyver i en bue
     this.delSkud(this.affyr(type, fra, retning));
     if (type === "gevær") this.s.lyd.skud(); else if (type === "bazooka") { this.s.lyd.bazookaSkud(); this.cooldown = 0.8; }
-    else if (type === "atom") { this.s.lyd.atomkasterSkud(); this.cooldown = 1.3; } else this.s.lyd.klask(0.4);
+    else if (type === "atom") { this.s.lyd.atomkasterSkud(); this.cooldown = 1.3; }
+    else if (type === "snebold") (this.s.lyd.kast || this.s.lyd.klask)(0.4); else this.s.lyd.klask(0.4);
     if (type === "gevær") for (let i = 0; i < 3; i++) this.s.partikel(fra.x, fra.y, fra.z, KONFETTI[1], retning.x * 3 + (Math.random() - 0.5), retning.y * 3 + Math.random(), retning.z * 3 + (Math.random() - 0.5), 0.12, -0.1, 0.6);
     return true;
   }
@@ -117,6 +123,7 @@ export class Skydning {
     const b = BLOKKE[id];
     if (VÅBEN[p.type].brag) return this.brag(p.pos.clone().addScaledVector(p.vel.clone().normalize(), -0.4), p.type === "atom");
     if (p.type === "skum") return this.stænk(p.pos, p.farve, 10);
+    if (p.type === "snebold") { this.s.lyd.pluf?.(); this.s.snebold?.(p.pos, x, y, z, id); return this.stænk(p.pos, "#ffffff", 16, 2.2); }   // pluf!
     if (p.type === "gevær" && b.skive) return this.skivePop(x, y, z);
     if (p.type === "maling" && !b.uknuselig && !b.tnt && !b.skive && !b.fyrværkeri && !b.lyser) {
       if (this.s.online) this.s.net()?.sæt(x, y, z, p.malId); else this.s.sæt(x, y, z, p.malId);
@@ -126,6 +133,13 @@ export class Skydning {
   }
   ramtDyr(p, d) {
     if (VÅBEN[p.type].brag) return this.brag(p.pos.clone(), p.type === "atom");
+    if (p.type === "snebold") {                                      // en snebold: monstrene skal rammes et par gange, dyrene hopper bare
+      this.stænk(p.pos, "#ffffff", 14, 2); this.s.lyd.pluf?.();
+      if (p.afsender === "barn") this.s.sneboldDyr?.(d);             // spådamens opgave: ram tre dyr eller monstre
+      if (d.def.klap !== "puf") { d.klap(); return; }
+      if (this.s.slag?.(d)) return;                                  // store monstre (fx yetien) tåler flere snebolde
+      this.s.monsterPuf?.(d); this.s.puf(d); return;
+    }
     if (d.def.klap === "puf") {
       if (--d.liv > 0) { d.klap(); d.flugt = 1.5; this.stænk(p.pos, "#fff3a0", 8, 1); return; }   // dinoen skal rammes to gange
       this.s.puf(d); this.s.point(d.def.liv ? 3 : 2); return;
@@ -399,7 +413,10 @@ export class Skydning {
       }
     } else if (p.afsender !== "andre") {                          // de andres skud rammer kun blokkene (og kun til at se på)
       for (const b of this.balloner) if (tmp.set(b.pos.x, b.pos.y + 1, b.pos.z).distanceTo(p.pos) < 0.65) { this.ballonPop(b); return true; }
-      for (const d of dyr) if (Math.hypot(p.pos.x - d.pos.x, p.pos.z - d.pos.z) < d.b + 0.25 && p.pos.y > d.pos.y && p.pos.y < d.pos.y + d.h + 0.2) { this.ramtDyr(p, d); return true; }
+      for (const d of dyr) {                                         // store dyr (yetien) rammes også højt oppe på kroppen
+        const r = Math.max(d.b, (d.str?.x ?? 0) * 0.35) + 0.25, h = Math.max(d.h, (d.str?.y ?? 0) * 0.95);
+        if (Math.hypot(p.pos.x - d.pos.x, p.pos.z - d.pos.z) < r && p.pos.y > d.pos.y && p.pos.y < d.pos.y + h + 0.2) { this.ramtDyr(p, d); return true; }
+      }
       for (const kv of this.fjender) if (kv.rammer(p.pos)) { this.ramtKampvogn(p, kv); return true; }
       for (const kv of this.egne) if (kv !== this.kører && kv.rammer(p.pos)) { this.ramtKampvogn(p, kv); return true; }
     }

@@ -29,3 +29,5 @@ døgnvælgeren i kontrolpanelet og fortæller selv om nye udgaver (`server/opdat
 Server 0.6.3: Windows-programmet har græsblok-ikon og intet cmd-vindue (`--no-terminal`; PowerShell køres skjult via
 `kørSkjult` i `server/netvaerk.js`, aldrig med `Deno.Command`). Kontrolpanelet viser banerne og verdenerne som kort ovenfra
 (`server/kort.js`) og kan lukke serveren og lægge en genvej på skrivebordet (`server/genvej.js`).
+Frostlandet (`frost`) er en ny uendelig verden af sne og is (`spil/broekraft/frost.js`, `lavLand` med `slags: "frost"`).
+Online er den en endelig firkant, indtil serveren kan lave den uden kanter — se `OVERDRAGELSE-CODEX-FROSTLANDET.md`.
