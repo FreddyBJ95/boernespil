@@ -1,4 +1,5 @@
 import { Rum, bragRadius } from "./rum.js";
+import { LAVINE_R } from "../spil/broekraft/lavine.js";
 import { ID, BLOKKE } from "../spil/broekraft/blokke.js";
 import { pakKlump, send } from "./protokol.js";
 
@@ -84,6 +85,17 @@ export class UendeligtRum extends Rum {
     if (!this.inde(x, y, z)) return;
     if (!this.data.hentSøjle(x >> 4, z >> 4)) return this.medSøjler([[x >> 4, z >> 4]], () => super.tænd(x, y, z, lunte));
     return super.tænd(x, y, z, lunte);
+  }
+
+  // Lavinens søjler hentes først og passes på, til den sidste bølge sne er lagt
+  startLavine(x, y, z) {
+    const søjler = [];
+    for (let cx = Math.max(0, Math.floor((x - LAVINE_R) / 16)); cx <= Math.min(this.meta.bredde / 16 - 1, Math.floor((x + LAVINE_R) / 16)); cx++) {
+      for (let cz = Math.max(0, Math.floor((z - LAVINE_R) / 16)); cz <= Math.min(this.meta.dybde / 16 - 1, Math.floor((z + LAVINE_R) / 16)); cz++) søjler.push([cx, cz]);
+    }
+    const opgave = this.medSøjler(søjler, () => new Promise(færdig => { if (this.stoppet) færdig(); else super.startLavine(x, y, z, færdig); }));
+    opgave.catch(fejl => console.error("Lavinen venter på landet:", fejl.message));
+    return opgave;
   }
 
   eksploder(x, y, z, slags) {
@@ -202,6 +214,7 @@ export class UendeligtRum extends Rum {
   async afslut() {
     this.stoppet = true;
     for (const s of [...this.spillere.values()]) { this.ud(s); s.socket.close(1001, "Verdenen er stoppet"); }
+    this.lavineTick(Infinity);                         // laviner, der er i gang, lægger resten af sneen med det samme
     await this.vent();
     await this.beskærer;
     this.fyrkasser.length = 0;

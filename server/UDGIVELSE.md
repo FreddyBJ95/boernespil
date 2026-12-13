@@ -1,5 +1,19 @@
 Broekraft Server lader 1–8 børn bygge i samme Broekraft-verden på familiens eget wifi.
 
+**Nyt i 0.6.7**
+- 🚀 **Isøerne** i Frostlandet: en del af landet, hvor alt er lavet af is. Man flyver derhen med raketten, der står på
+  raketrampen ved pladsen derhjemme — 3, 2, 1, LET! På Raketøen ligger Isbyen med ishuse og fem nye landsbyboere
+  (Raket-Rut, Lavine-Lotte, Rørlægger Rasmus, Nisse-Nis og Dyne-Dorthe), og omkring den Lavinebjerget, Toiletøen og
+  Nisseøen. En raket på Raketøen flyver hjem igen.
+- 🏔️ **Snebomber**: en stor snebold, der laver en kæmpe lavine, hvor den lander. På et bjerg buldrer sneen ned ad
+  bakken, og på en flad plet bliver det til en stor bunke sne. Sammen lægger serveren sneen bølge for bølge, så alle
+  ser den samme lavine.
+- 🚽 Tossetoiletter, der hopper rundt og klaprer med låget — tryk på et, så skyller det ud. 🧝 Drillenisser, der lister
+  hen og kaster en snebold efter én og løber fnisende væk. Tryk på dem for at fange dem.
+- 🛏️ **Senge**: tryk på en seng om aftenen eller natten, så sover man til det bliver morgen. Sammen bliver det morgen,
+  når alle i verdenen ligger i seng — serveren spoler det fælles ur frem, så solen står op for alle på én gang.
+- 🚀 En israket, man selv kan flyve i (hold ⬆), og seks nye opgaver hos spådamen.
+
 **Nyt i 0.6.6**
 - ❄️ Ny verden: **Frostlandet** — et uendeligt land af sne og is, uden kanter, ligesom Den uendelige verden. Mod nord
   ligger Gletsjeren, mod syd Snefyrreskoven, mod øst Ishavet med isbjerge og mod vest Krystaldalen. Ved hjemmet står et

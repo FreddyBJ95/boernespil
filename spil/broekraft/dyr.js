@@ -3,10 +3,11 @@
 // Mål er i "pixels" ligesom i Minecraft: 16 pixels = 1 blok. y = 0 er jorden, +z er forrest (næsen).
 //  del:   { s: [bredde, højde, dybde], p: [x, y, z] = klodsens midte, f: farve, rolle, børn: [flere dele] }
 //  rolle: "ben" (svinger når dyret går) · "hoved" (kigger på dig) · "vinge" (basker) · "hale" (logrer)
-//         "arm" (zombie-arme) · "flamme" (vises kun når turbosneglen drøner af sted) · "rul" (triller rundt)
+//         "arm" (zombie-arme) · "låg" (tossetoilettets låg klapper) · "flamme" (vises kun når turbosneglen drøner af sted) · "rul" (triller rundt)
 //  regnbue: true = klodsen skifter farve · lys: true = lyser selv · gennemsigtig: 0.8 = lidt gennemsigtig
 //  glød:  true = dyret lyser grønt og drysser små, grønne gnister (NUKE-banen) · "ild" = orange gnister
 //  evne:  "flyver" | "hopper" | "turbo" | "flagrer" (falder langsomt) | "zombie" (følger efter dig) | "svæver"
+//         "drille" (drillenissen: lister hen, kaster en snebold og løber væk)
 //         "svømmer" (svømmer rundt i sin egen højde over havbunden) · "ruller" (triller med vinden)
 //         "jæger" (spurter efter dig og skubber — se skyd.js) · liv: hvor mange skud der skal til (standard 1)
 //  klap:  "puf" = dyret forsvinder i konfetti og bliver til en blomst når man trykker på det
@@ -1012,6 +1013,48 @@ DYR.push(
       { s: [1.8, 1.8, 1.8], p: [-4.8, 34.4, 0], f: "#d8c8a8" }, { s: [1.8, 1.8, 1.8], p: [4.8, 34.4, 0], f: "#d8c8a8" },
     ] },
   ] },
+  // Isøerne: et tossetoilet af is, der hopper rundt og klaprer med låget som en mund. Tryk på det, så skyller det ud (isoerne.js)
+  { id: "tossetoilet", navn: "Tossetoilet", lyd: "plask", fart: 1.6, evne: "hopper", hud: "glat", æg: ["#ffffff", "#5ab8ff"], dele: [
+    { s: [6, 5, 6], p: [0, 2.5, 0.5], f: "#eef6fb", børn: [{ s: [7.4, 1, 7.4], p: [0, 0.5, 0.5], f: "#d4e6f2" }] },
+    { s: [11, 4, 11], p: [0, 7, 1.5], f: "#ffffff", børn: [
+      { s: [8, 0.6, 8], p: [0, 9.1, 1.8], f: "#5ab8ff", lys: true },                          // vandet i kummen
+      { s: [11.6, 1, 11.6], p: [0, 8.6, 1.5], f: "#dff0fb" },
+    ] },
+    { s: [11, 10, 4.5], p: [0, 12, -5.5], f: "#f4f9fc", børn: [                                // cisternen bagpå
+      { s: [11.6, 1.2, 5], p: [0, 17.6, -5.5], f: "#dff0fb" },
+      { s: [2.4, 1, 2.4], p: [3, 18.6, -5.5], f: "#c8ccd4", m: "metal" },
+      ...øjne(2.6, 13.4, -3.1, 2.6),                                                           // store, glade øjne på cisternen
+      { s: [4, 1, 0.5], p: [0, 10.6, -3.1], f: "#e05a7a" }, { s: [1, 1, 0.5], p: [-2.4, 11.2, -3.1], f: "#e05a7a" }, { s: [1, 1, 0.5], p: [2.4, 11.2, -3.1], f: "#e05a7a" },
+      { s: [1.6, 1, 0.5], p: [-4.2, 12, -3.1], f: "#ffb0c8" }, { s: [1.6, 1, 0.5], p: [4.2, 12, -3.1], f: "#ffb0c8" },
+    ] },
+    { s: [11, 1.4, 11], p: [0, 9.7, 1.5], f: "#bfe6ff", rolle: "låg", børn: [                  // låget klapper op og i
+      { s: [3, 0.6, 1], p: [0, 10.6, 6.6], f: "#9fd0f0" },
+    ] },
+  ] },
+  // Isøerne: en lille drillenisse med rød hue og et stort grin. Den lister hen til dig, kaster en snebold — og løber fnisende væk
+  { id: "drillenisse", navn: "Drillenisse", lyd: "fnis", fart: 2.4, evne: "drille", skala: 0.85, hud: "stof", æg: ["#d8262a", "#7a8a9a"], dele: [
+    { s: [7, 7, 5], p: [0, 10.5, 0], f: "#7a8a9a", børn: [
+      { s: [7.4, 1.4, 5.4], p: [0, 7.5, 0], f: "#5a3a22", m: "stof" },
+      { s: [1.6, 1.4, 0.4], p: [0, 7.5, 2.75], f: "#ffd23f", m: "metal" },
+      { s: [1, 1, 0.4], p: [0, 11.5, 2.6], f: "#d8262a" }, { s: [1, 1, 0.4], p: [0, 9.5, 2.6], f: "#d8262a" },
+    ] },
+    ...[-1.8, 1.8].map((x, i) => ({ s: [3, 6, 3], p: [x, 3.5, 0], f: "#5a6a7a", rolle: "ben", fase: i * Math.PI, børn: [{ s: [3.4, 2, 4.6], p: [x, 1, 0.6], f: "#c8964a", m: "træ" }] })),
+    { s: [2.4, 6, 2.4], p: [-4.6, 11, 0], f: "#7a8a9a", rolle: "skulder", fase: Math.PI, børn: [{ s: [2.4, 2, 2.4], p: [-4.6, 7.4, 0], f: "#f1c28d", m: "hud" }] },
+    { s: [2.4, 6, 2.4], p: [4.6, 11, 0], f: "#7a8a9a", rolle: "skulder", fase: 0, børn: [{ s: [2.4, 2, 2.4], p: [4.6, 7.4, 0], f: "#f1c28d", m: "hud" }] },
+    { s: [7, 6.5, 6.5], p: [0, 17.3, 0], f: "#f1c28d", rolle: "hoved", m: "hud", børn: [
+      ...øjne(1.6, 18.2, 3.3, 1.6),
+      { s: [1.6, 1.6, 1], p: [0, 17, 3.6], f: "#e8967a" },                                   // en rund næse
+      { s: [4.4, 1, 0.5], p: [0, 15.2, 3.3], f: "#a83a3a" }, { s: [1, 1, 0.5], p: [-2.4, 15.8, 3.3], f: "#a83a3a" }, { s: [1, 1, 0.5], p: [2.4, 15.8, 3.3], f: "#a83a3a" },   // et stort grin
+      { s: [1.4, 1, 0.4], p: [-2.6, 16.6, 3.3], f: "#ff9e9e" }, { s: [1.4, 1, 0.4], p: [2.6, 16.6, 3.3], f: "#ff9e9e" },
+      { s: [1.4, 2.4, 1.4], p: [-3.9, 18, 0], f: "#f1c28d", m: "hud" }, { s: [1.4, 2.4, 1.4], p: [3.9, 18, 0], f: "#f1c28d", m: "hud" },   // spidse ører
+      { s: [7.6, 2.4, 7.2], p: [0, 21.4, 0], f: "#d8262a", m: "uld" },                       // den røde hue: bred forneden …
+      { s: [5.4, 3, 5.4], p: [0, 24, -0.6], f: "#d8262a", m: "uld" },
+      { s: [3.4, 3, 3.4], p: [0, 26.4, -1.6], f: "#d8262a", m: "uld" },
+      { s: [2, 2.4, 2], p: [0, 28.4, -3], f: "#d8262a", m: "uld" },
+      { s: [2.6, 2.6, 2.6], p: [0, 29.4, -4.6], f: "#ffffff", m: "uld" },                    // … og en hvid kvast i spidsen
+      { s: [7.8, 1, 7.4], p: [0, 20.4, 0], f: "#ffffff", m: "uld" },
+    ] },
+  ] },
 );
 // Dyr, man kan ride på: tryk på dem, så sidder man på ryggen (biler.js og spil.js)
 for (const id of ["ko", "gris", "svampeko", "rensdyr", "dalmatiner", "enhjorning", "drage", "hest", "langhals", "triceratops", "tohovedko", "foniks", "regnbueenhjorning", "rosaenhjorning", "pegasus"]) {
@@ -1066,6 +1109,7 @@ const PIVOT = {                                     // hvor hver slags del dreje
   ben: (x, y, z, w, h, dd) => [x, y + h / 2, z], skulder: (x, y, z, w, h, dd) => [x, y + h / 2, z],
   hoved: (x, y, z, w, h, dd) => [x, y - h / 2, z - dd / 2], vinge: (x, y, z, w) => [x - Math.sign(x) * w / 2, y, z],
   hale: (x, y, z, w, h, dd) => [x, y, z + dd / 2], arm: (x, y, z, w, h, dd) => [x, y, z - dd / 2],
+  låg: (x, y, z, w, h, dd) => [x, y - h / 2, z - dd / 2],
 };
 const formLager = new WeakMap();                    // dyreart → { tekstur, dele: [{ geo, pivot, … }] }
 
@@ -1187,7 +1231,7 @@ export function byggDyr(def) {
   let form = formLager.get(def);
   if (!form) { form = lavForm(def); formLager.set(def, form); }
   const g = new THREE.Group();
-  const u = { ben: [], hoved: [], vinge: [], hale: [], arm: [], flamme: [], regnbue: [], rul: [], skulder: [] };
+  const u = { ben: [], hoved: [], vinge: [], hale: [], arm: [], flamme: [], regnbue: [], rul: [], skulder: [], låg: [] };
   const mat = new THREE.MeshLambertMaterial({ map: form.tekstur, vertexColors: true });   // ét materiale til hele dyret
   const særMat = {};                                  // og ét til hver slags særlige klodser
   const særligt = s => særMat[s.slags] ??= s.slags === "lysregnbue" ? new THREE.MeshBasicMaterial({ color: s.f })
@@ -1355,6 +1399,14 @@ export class Dyr {
         if (this.jord && afst > 2 && afst < 6 && Math.random() < dt * 1.5) this.vel.y = 7;     // et spring frem
       }
     }
+    if (d.evne === "drille") {                            // drillenissen lister hen til dig, kaster en snebold — og løber fnisende væk
+      this.flugt = Math.max(0, this.flugt - dt); this.hvile = Math.max(0, (this.hvile || 0) - dt);
+      if (this.flugt > 0) { this.målYaw = Math.atan2(-tilX, -tilZ); this.går = true; this.tid = 1; }
+      else if (afst < 12 && this.hvile <= 0) {
+        this.målYaw = Math.atan2(tilX, tilZ); this.går = afst > 2; this.tid = 1;
+        if (afst <= 2.4) { this.drillet = true; this.flugt = 3; this.hvile = 10; this.klapTid = 0.5; if (this.jord) this.vel.y = 5; }   // isoerne.js kaster snebolden
+      }
+    }
     if (d.evne === "ruller") {                            // rullebusken triller med vinden og hopper lidt
       if (this.vind === undefined) this.vind = Math.random() * Math.PI * 2;
       this.målYaw = this.vind + Math.sin(this.t * 0.3) * 0.4; this.går = true; this.tid = 1;
@@ -1434,6 +1486,7 @@ export class Dyr {
     for (const a of u.arm) a.rotation.x = this.danser ? -0.8 + Math.sin(this.t * 9) * 0.6 : Math.sin(this.t * 2.5 + a.userData.side) * 0.12;
     for (const m of u.regnbue) m.color.setHSL((this.t * 0.2) % 1, 0.75, 0.72);
     for (const r of u.rul) r.rotation.x += vandret * dt * 2.3;
+    for (const l of u.låg) l.rotation.x = -(luft || this.klapTid > 0 ? 0.5 + Math.abs(Math.sin(this.t * 12)) * 0.7 : Math.abs(Math.sin(this.t * 1.7)) * 0.25);   // klap-klap
     let kig = Math.sin(this.t * 0.7) * 0.4;
     if (afst < 6) { kig = Math.atan2(tilX, tilZ) - this.yaw; kig = ((kig + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; kig = Math.max(-0.9, Math.min(0.9, kig)); }
     for (const h of u.hoved) { h.rotation.y += (kig - h.rotation.y) * Math.min(1, dt * 5); h.rotation.x = Math.sin(this.t * 2) * 0.05; }

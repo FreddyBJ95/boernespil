@@ -32,6 +32,8 @@ export const VÆRKTØJ = {
   isstav: { navn: "Isstav", frost: true, hold: 0.12 },             // Frostlandet: fryser vand til is, lava til sten og monstre til isklodser
   snebold: { navn: "Snebolde", våben: "snebold", hold: 0.35 },     // Frostlandet: kast snebolde i en bue (skyd.js)
   kaelk: { navn: "Kælk", bil: "kaelk" },                            // sætter en kælk, der glider ned ad bakken (biler.js)
+  snebombe: { navn: "Snebombe", våben: "snebombe", hold: 1.6 },    // Isøerne: en stor snebombe, der laver en lavine (lavine.js)
+  israket: { navn: "Israket", bil: "israket" },                     // Isøerne: sætter en israket, man kan flyve i (biler.js)
 };
 
 // ---------- Ikoner (pixel-tegninger) ----------
@@ -197,7 +199,24 @@ function kaelk(set) {
   for (const [x, y] of [[13, 6], [12, 5], [11, 4], [10, 4], [9, 5]]) set(x, y, "#f4e2b0");             // snoren
   for (const [x, y] of [[3, 7], [6, 7], [9, 7]]) set(x, y, "#ffd23f");
 }
-const TEGNERE = { isstav, snebold, kaelk, tænder, gevær, bazooka, maling, raket, stjernekaster, romerlys, lygte, konfetti, brandslange, atomkaster, tornado, brandbil, ambulance, politibil };
+// Snebombe: en stor snebold med et blåt bånd og en lysende iskrystal på toppen
+function snebombe(set) {
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const d = Math.hypot(x - 7.5, y - 9);
+    if (d < 6.6) set(x, y, y === 9 || y === 10 ? "#3a8ae8" : d < 2.8 && x < 7 && y < 8 ? "#ffffff" : x + y > 20 ? "#bcd6ee" : "#eef6ff");
+  }
+  for (const [x, y, f] of [[7, 1, "#bfefff"], [8, 1, "#7fe8ff"], [7, 2, "#7fe8ff"], [8, 2, "#ffffff"], [6, 2, "#bfefff"], [9, 2, "#bfefff"]]) set(x, y, f);
+  for (const [x, y] of [[1, 3], [14, 2], [15, 13], [0, 12]]) set(x, y, "#9fd0f5");
+}
+// Israket: en lyseblå raket af is med glaskuppel, blå finner og en flamme
+function israket(set) {
+  for (let i = 0; i <= 8; i++) for (let j = -1; j <= 1; j++) set(4 + i + j, 11 - i + j, (i + j) % 4 ? "#bfe6ff" : "#dff3ff");   // kroppen på skrå
+  for (const [x, y] of [[13, 2], [14, 1], [12, 2], [13, 3]]) set(x, y, "#f4fbff");                                             // næsen
+  for (const [x, y] of [[9, 5], [10, 5], [9, 6]]) set(x, y, "#3a8ae8");                                                           // kuppelen
+  for (const [x, y] of [[2, 10], [3, 10], [4, 14], [4, 13], [1, 11], [5, 14]]) set(x, y, "#3a8ae8");                              // finnerne
+  for (const [x, y, f] of [[2, 13, "#ffb02e"], [1, 14, "#ffd23f"], [3, 12, "#fff4b0"], [0, 15, "#ffb02e"], [2, 14, "#ff7a2a"]]) set(x, y, f);   // flammen
+}
+const TEGNERE = { isstav, snebold, kaelk, snebombe, israket, tænder, gevær, bazooka, maling, raket, stjernekaster, romerlys, lygte, konfetti, brandslange, atomkaster, tornado, brandbil, ambulance, politibil };
 export function værktøjIkon(id) {
   if (!ikoner[id]) ikoner[id] = tegn(set => (TEGNERE[id] ? TEGNERE[id](set) : spand(set, VÆRKTØJ[id].væske)));
   return ikoner[id];
@@ -797,8 +816,28 @@ function bygKælk(B, d) {
   d.model.position.set(0, 0.02, -0.08);
 }
 
+// En stor snebombe i hånden: hvid kugle, blåt bånd og en lysende krystal
+function bygSnebombe(B, d) {
+  const g = new THREE.Group(); d.model.add(g);
+  B.kugle(0.36, "mat", "#f8fcff", [0, 0, 0], g, 14);
+  B.kasse(0.74, 0.1, 0.74, "plast", "#3a8ae8", [0, 0, 0], 0.04, g);
+  B.kasse(0.1, 0.22, 0.1, "glas", "#7fe8ff", [0, 0.42, 0], 0.02, g);
+  let ny = 1;
+  d.opdater = (tid, dt, skud) => { if (skud) ny = 0; ny = Math.min(1, ny + dt * 1.2); g.scale.setScalar(0.05 + 0.95 * ny); g.rotation.y = tid * 0.8; };
+  d.model.rotation.set(0.2, 0.3, 0);
+}
+// En lille israket i hånden: lyseblå krop, hvid næse og blå finner
+function bygIsraket(B, d) {
+  const g = new THREE.Group(); d.model.add(g);
+  B.kasse(0.22, 0.22, 0.7, "plast", "#bfe6ff", [0, 0, 0], 0.08, g);
+  B.kasse(0.14, 0.14, 0.18, "plast", "#f4fbff", [0, 0, 0.42], 0.05, g);
+  B.kasse(0.12, 0.08, 0.18, "glas", "#7fdcff", [0, 0.13, 0.12], 0.03, g);
+  for (const [x, y] of [[0.16, 0], [-0.16, 0], [0, -0.16]]) B.kasse(x ? 0.12 : 0.03, x ? 0.03 : 0.12, 0.16, "plast", "#3a8ae8", [x, y, -0.3], 0.01, g);
+  d.model.rotation.set(0.5, 0.6, 0.1);
+}
+
 const MODELLER = {
-  isstav: bygIsstav, snebold: bygSnebold, kaelk: bygKælk,
+  isstav: bygIsstav, snebold: bygSnebold, kaelk: bygKælk, snebombe: bygSnebombe, israket: bygIsraket,
   gevær: bygGevær, maling: bygMaling, bazooka: bygBazooka, atomkaster: bygAtomkaster, tænder: bygTænder, brandslange: bygBrandslange,
   raket: bygRaket, romerlys: bygRomerlys, lygte: bygLygte, konfetti: bygKonfetti, stjernekaster: bygStjernekaster, tornado: bygTornado, hammer: bygHammer,
 };

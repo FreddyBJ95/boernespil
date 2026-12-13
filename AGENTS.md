@@ -33,3 +33,6 @@ Server 0.6.6: Frostlandet (`frost`) er en ny verden uden kanter af sne og is (`s
 `slags: "frost"`). Serveren afgør "uden kanter" med `udenKanterType`/`landSlags` fra `spil/broekraft/verdener.js`, så
 nye uendelige verdener kun skal skrives ét sted. Fundne nordlyskrystaller står som blokke på soklerne i isslottet, så de
 er de samme for alle; effekterne `nordlys` og `isstråle` fortæller de andre det med det samme.
+Server 0.6.7: Isøerne i Frostlandet (`spil/broekraft/isoerne.js`, øerne bygges i `uendelig.js`): raketten fra raketrampen,
+snebomber med laviner (`spil/broekraft/lavine.js` bruges af både tablet og server — serveren lægger sneen), tossetoiletter,
+drillenisser og senge (`spil/broekraft/soevn.js`). Når alle sover, spoler serveren det fælles ur frem (`meta.døgnSkub`).

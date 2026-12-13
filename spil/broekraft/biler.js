@@ -15,7 +15,35 @@ export const BILER = {
   ambulance: { navn: "ambulancen", ikon: "🚑", lak: "#f4f4f0", stribe: "#e0302a", lys: ["#3a7bff", "#ff5a4a"] },
   politi: { navn: "politibilen", ikon: "🚓", lak: "#f4f4f0", stribe: "#2a4ad8", lys: ["#3a7bff", "#e0302a"] },
   kaelk: { navn: "kælken", ikon: "🛷", lak: "#d8262a", stribe: "#ffd23f", lys: [], kælk: true },   // glider ned ad bakken (Frostlandet)
+  israket: { navn: "israketten", ikon: "🚀", lak: "#bfe6ff", stribe: "#3a8ae8", lys: [], raket: true },   // flyver: hold ⬆ (Isøerne)
 };
+
+// ---------- Israketten: en rund raket af is med en glaskuppel, finner og en flamme bagude ----------
+const KEGLE = new THREE.ConeGeometry(0.5, 1, 10), RØR = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), KUPPEL = new THREE.SphereGeometry(0.5, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+function byggRaket(d) {
+  const g = new THREE.Group(), lak = [];
+  const del = (geo, f, s, p, rx = 0, { lys = false, glas = false } = {}) => {
+    const m = new THREE.Mesh(geo, lys ? new THREE.MeshBasicMaterial({ color: f, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+      : new THREE.MeshLambertMaterial({ color: f, transparent: glas, opacity: glas ? 0.45 : 1, emissive: new THREE.Color(f).multiplyScalar(0.12) }));
+    m.scale.set(...s); m.position.set(...p); m.rotation.x = rx; g.add(m);
+    return m;
+  };
+  lak.push(del(RØR, d.lak, [1.1, 2.4, 1.1], [0, 0.85, 0], Math.PI / 2).material);                 // kroppen ligger langs z
+  del(KEGLE, "#f4fbff", [1.1, 1.1, 1.1], [0, 0.85, 1.75], Math.PI / 2);                             // næsen
+  del(RØR, d.stribe, [1.14, 0.22, 1.14], [0, 0.85, 0.6], Math.PI / 2);                              // to blå striber
+  del(RØR, d.stribe, [1.14, 0.22, 1.14], [0, 0.85, -0.55], Math.PI / 2);
+  del(KUPPEL, "#7fdcff", [0.8, 0.7, 0.9], [0, 1.35, 0.15], 0, { glas: true });                      // glaskuppelen, man sidder under
+  for (const [x, y] of [[0.62, 0.85], [-0.62, 0.85], [0, 0.25], [0, 1.45]]) {                     // fire finner bagude
+    const f = new THREE.Mesh(KASSE, new THREE.MeshLambertMaterial({ color: d.stribe }));
+    f.scale.set(x ? 0.5 : 0.08, x ? 0.08 : 0.5, 0.6); f.position.set(x, y, -1.05); g.add(f);
+  }
+  del(RØR, "#8aa0b4", [0.7, 0.3, 0.7], [0, 0.85, -1.3], Math.PI / 2);                               // dysen
+  const flamme = del(KEGLE, "#ffb02e", [0.55, 1.2, 0.55], [0, 0.85, -1.95], -Math.PI / 2, { lys: true });
+  const kerne = del(KEGLE, "#fff4b0", [0.3, 0.7, 0.3], [0, 0.85, -1.7], -Math.PI / 2, { lys: true });
+  flamme.visible = kerne.visible = false;
+  return { g, tårn: new THREE.Group(), kanon: new THREE.Group(), lak, blink: [], flamme: [flamme, kerne] };
+}
+const RAKET_B = 0.6, RAKET_H = 1.7;
 
 // ---------- Kælken: en rød trækælk med blanke meder ----------
 function byggKælk(d) {
@@ -53,6 +81,7 @@ function jordUnder(verden, x, y, z) {
 // En bil af klodser. Svarer { g, tårn, kanon, lak, blink } — blink er blinklysenes materialer
 function byggBil(slags) {
   if (BILER[slags].kælk) return byggKælk(BILER[slags]);
+  if (BILER[slags].raket) return byggRaket(BILER[slags]);
   const d = BILER[slags], g = new THREE.Group(), lak = [], blink = [];
   const klods = (b, h, l, f, x, y, z, { lys = false, til = g } = {}) => {
     const m = new THREE.Mesh(KASSE, lys ? new THREE.MeshBasicMaterial({ color: f }) : new THREE.MeshLambertMaterial({ color: f }));
@@ -114,14 +143,40 @@ function byggBil(slags) {
 
 export class Bil extends Kampvogn {
   constructor(scene, verden, slags) {
-    let blink = [];
-    super(scene, verden, { farve: BILER[slags].lak, fart: 8.5, model: () => { const m = byggBil(slags); blink = m.blink; return m; } });
+    let blink = [], flamme = [];
+    super(scene, verden, { farve: BILER[slags].lak, fart: 8.5, model: () => { const m = byggBil(slags); blink = m.blink; flamme = m.flamme || []; return m; } });
     const d = BILER[slags];
     Object.assign(this, { slags, bil: true, navn: d.navn, ikon: d.ikon, vand: !!d.vand, blink, sirene: false, sireneT: 0, blinkT: 0 });
     if (d.kælk) { this.kælk = true; this.hæld = 0; this.model.rotation.order = "YXZ"; }
+    if (d.raket) { this.raket = true; this.hæld = 0; this.kraft = false; this.flamme = flamme; this.model.rotation.order = "YXZ"; }
   }
   hop() { return this.kælk ? super.hop(0.7) : false; }                // (⬆ er sirenen — på kælken et lille hop)
-  kør(frem, drej, dt, tyngde) { if (this.kælk) this.glid(frem, drej, dt, tyngde); else super.kør(frem, drej, dt, tyngde); }
+  kør(frem, drej, dt, tyngde) {
+    if (this.kælk) this.glid(frem, drej, dt, tyngde);
+    else if (this.raket) this.flyv(frem, drej, dt, tyngde);
+    else super.kør(frem, drej, dt, tyngde);
+  }
+  // Israketten: ⬆ (kraft) løfter den, frem giver fart, og når man slipper, daler den blødt ned igen og lander
+  flyv(frem, drej, dt, tyngde) {
+    const v = this.verden, p = this.pos;
+    this.yaw -= drej * dt * 1.8;
+    const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
+    let langs = this.vel.x * fx + this.vel.z * fz;
+    if (frem > 0) langs = Math.min(15, langs + frem * 9 * dt);
+    else if (frem < 0) langs = Math.max(-4, langs + frem * 9 * dt);
+    else langs *= Math.exp(-(this.jord ? 3 : 0.4) * dt);
+    if (this.kraft) this.vel.y = Math.min(8, this.vel.y + 22 * dt);        // raketmotoren løfter
+    else this.vel.y = Math.max(-5, this.vel.y - tyngde * 0.35 * dt);      // uden motor: den daler stille ned
+    if (p.y > v.BY + 6) this.vel.y = Math.min(0, this.vel.y);             // ikke højere end himlen
+    this.vel.x = fx * langs; this.vel.z = fz * langs;
+    const r = v.bevæg(p, tmpK.copy(this.vel).multiplyScalar(dt), RAKET_B, RAKET_H);
+    if (r.jord) this.vel.y = Math.max(0, this.vel.y);
+    if (r.loft) this.vel.y = Math.min(0, this.vel.y);
+    if (r.væg) { this.vel.x *= 0.4; this.vel.z *= 0.4; }
+    this.jord = r.jord;
+    const mål = this.jord ? 0 : -Math.atan2(this.vel.y, Math.max(5, Math.abs(langs))) * 0.8;   // næsen peger op, når den stiger
+    this.hæld += (mål - this.hæld) * Math.min(1, dt * 5);
+  }
   // Kælken: bakken trækker den nedad, sne og is er glat, og den kører, hvor den peger (som på meder).
   // Joysticket styrer til siderne, frem skubber lidt på fladt land, og tilbage bremser.
   glid(frem, drej, dt, tyngde) {
@@ -179,7 +234,8 @@ export class Bil extends Kampvogn {
     this.t += dt;
     this.model.position.copy(this.pos);
     this.model.rotation.y = this.yaw;
-    if (this.kælk) this.model.rotation.x = this.hæld;                // kælken hælder med bakken
+    if (this.kælk || this.raket) this.model.rotation.x = this.hæld;  // kælken hælder med bakken, raketten med flugten
+    if (this.raket) for (const f of this.flamme) { f.visible = this.kraft || Math.hypot(this.vel.x, this.vel.z) > 3; f.scale.y = (this.kraft ? 1.3 : 0.7) * (0.8 + Math.random() * 0.5); }
     this.tårn.rotation.y = this.tårnYaw - this.yaw;
     if (this.sirene && (this.blinkT -= dt) <= 0) {                   // blinklysene skifter
       this.blinkT = 0.22; this.blinkNr = (this.blinkNr || 0) + 1;

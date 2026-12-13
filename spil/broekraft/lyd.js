@@ -672,6 +672,45 @@ export function slæde() {                   // slædeklokker: ding-ding-ding
   for (let i = 0; i < 8; i++) [2349, 2794].forEach(f => tone(f + Math.random() * 40, nu() + i * 0.11, 0.12, "triangle", 0.035));
   sus(nu(), 1, 1800, 700, 0.06, "bandpass", 1);
 }
+// --- Isøerne og sengene ---
+export function lavine(afstand = 0) {       // en lavine buldrer ned ad bakken: dyb rumlen, sus og små knas
+  if (!ac) return;
+  const v = Math.max(0.2, 1 - afstand / 60), t = nu();
+  sus(t, 3.2, 420, 70, 0.7 * v, "lowpass", 0.7);
+  sus(t + 0.2, 2.6, 1600, 500, 0.18 * v, "bandpass", 0.8);
+  tone(42, t, 3.0, "sine", 0.4 * v, 30);
+  for (let i = 0; i < 14; i++) sus(t + Math.random() * 2.6, 0.06, 2600, 1200, 0.08 * v, "bandpass", 2);
+}
+export function raketStart() {              // raketten tænder og letter: et brøl, der stiger
+  if (!ac) return;
+  const t = nu();
+  sus(t, 2.6, 200, 2400, 0.5, "bandpass", 0.7);
+  sus(t, 2.6, 900, 120, 0.35, "lowpass", 0.8);
+  glid(90, 420, t + 0.3, 2.2, { type: "sawtooth", vol: 0.08, filter: 700, q: 1 });
+}
+export function raketMotor() {              // et lille pust fra den flyvende raket
+  if (ac) sus(nu(), 0.22, 900, 300, 0.12, "lowpass", 0.8);
+}
+export function skyl() {                    // tossetoilettet skyller ud: et sus, en hvirvel og en lille boblen
+  if (!ac) return;
+  const t = nu();
+  sus(t, 1.4, 2200, 300, 0.32, "bandpass", 1.2);
+  glid(700, 180, t + 0.2, 1.1, { vol: 0.12, vibHz: 9, vib: 60 });
+  [0.9, 1.05, 1.2].forEach(d => glid(380, 900, t + d, 0.1, { vol: 0.08 }));
+}
+export function fnis() {                    // drillenissen fniser: hi-hi-hi!
+  if (!ac) return;
+  [0, 0.13, 0.26].forEach((d, i) => glid(1250 + i * 120, 1650 + i * 120, nu() + d, 0.09, { type: "triangle", vol: 0.12 }));
+}
+export function godnat() {                  // en lille vuggevise, når man lægger sig til at sove
+  if (!ac) return;
+  [659, 587, 523, 587, 659, 659, 659, 587, 587, 587, 659, 784].forEach((f, i) => tone(f, nu() + i * 0.32, 0.5, "triangle", 0.06));
+}
+export function godmorgen() {               // solen står op: en lys, glad trille
+  if (!ac) return;
+  [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, nu() + i * 0.09, 0.4, "triangle", 0.09));
+  glid(1319, 1760, nu() + 0.5, 0.4, { vol: 0.05, vibHz: 8, vib: 20 });
+}
 export function nordlys() {                 // en nordlyskrystal: en blød, magisk akkord, der stiger
   if (!ac) return;
   [523, 659, 784, 988, 1175, 1568].forEach((f, i) => tone(f, nu() + i * 0.1, 1.4 - i * 0.1, "sine", 0.06));
@@ -769,6 +808,8 @@ export function dyrLyd(type, afstand = 0) {
     case "knirk": sus(t, 0.4, 5200, 2600, 0.12 * v, "bandpass", 6); glid(140, 100, t + 0.05, 0.5, { type: "square", vol: 0.12 * v, filter: 420, q: 3 }); break;   // isgolemen knirker
     case "grr": [0, 0.22].forEach(d => glid(200, 160, t + d, 0.18, { type: "sawtooth", vol: 0.16 * v, vibHz: 24, vib: 14, filter: 650, q: 2 })); break;  // den gnavne snemand
     case "frostsus": glid(900, 1500, t, 0.8, { vol: 0.12 * v, vibHz: 8, vib: 40 }); sus(t, 0.9, 2600, 5200, 0.08 * v, "bandpass", 3); break;     // frostspøgelset
+    case "plask": [0, 0.2].forEach(d => glid(260, 640, t + d, 0.14, { vol: 0.16 * v, vibHz: 18, vib: 40 })); sus(t + 0.1, 0.3, 1800, 600, 0.1 * v, "bandpass", 1.5); break;   // tossetoilettet
+    case "fnis": [0, 0.12, 0.24].forEach((d, i) => glid(1200 + i * 110, 1600 + i * 110, t + d, 0.08, { type: "triangle", vol: 0.13 * v })); break;   // drillenissen
     case "uaah": glid(90, 160, t, 0.35, { type: "sawtooth", vol: 0.28 * v, filter: 520, q: 2 }); glid(160, 70, t + 0.35, 0.8, { type: "sawtooth", vol: 0.28 * v, vibHz: 6, vib: 10, filter: 480, q: 2 }); break;   // yetien
     default: tone(600, t, 0.1, "sine", 0.2 * v, 900);
   }

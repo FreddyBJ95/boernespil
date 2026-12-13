@@ -1,7 +1,7 @@
 import { BLOKKE } from "../spil/broekraft/blokke.js";
 import { send } from "./protokol.js";
 
-const VÅBEN = ["gevær", "bazooka", "maling", "kanon", "atom", "snebold"];
+const VÅBEN = ["gevær", "bazooka", "maling", "kanon", "atom", "snebold", "snebombe"];   // snebomben: Isøerne (lavinen kommer fra brag med slags "lavine")
 const STØRRELSER = ["mini", "atom", "kæmpe"];
 const NORDLYS = ["krystal", "yeti", "fest"];                 // Frostlandet: en krystal er fundet, yetien hoppede væk, nordlysfest
 const FELTER = {

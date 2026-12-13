@@ -132,6 +132,7 @@ class Forbindelse extends EventTarget {
   ting(liste) { if (this.klar && this.version === "0.2.0") this.send({ t: "ting", liste }); }          // mine dyr fra æg og mine biler
   puf(til, n, gør) { if (this.klar && this.version === "0.2.0") this.send({ t: "puf", til, n, ...(gør ? { gør } : {}) }); }   // tryk på en andens dyr (gør: "tænd" tænder en tornado)
   døgn(tilstand) { if (this.klar && this.version === "0.2.0") this.send({ t: "døgn", tilstand }); }      // dag, aften, nat eller cyklus for alle
+  sov(ja) { if (this.klar && this.version === "0.2.0") this.send({ t: "sov", ja: ja === true }); }          // i seng (og op igen): når alle sover, bliver det morgen
   fyrværkeri(x, y, z, mønster) { if (this.klar) this.send({ t: "fyrværkeri", x, y, z, mønster }); }
   tændFyrkasse(x, y, z) { if (this.klar) this.send({ t: "fyrkasse", x, y, z }); }
   emoji(e) { if (this.klar) this.send({ t: "emoji", e }); }

@@ -54,6 +54,12 @@ export const FROSTOPGAVER = [
   { id: "bjerg", ikon: "🏔️", mål: 1, guld: 10, tekst: "Kan du klatre helt op på gletsjeren — eller op på et højt isspir?" },
   { id: "kiste", ikon: "💰", mål: 1, guld: 12, tekst: "Kan du finde en skattekiste? Der er en inde i isgrotterne i bjergene." },
   { id: "tog", ikon: "🚂", mål: 1, guld: 6, tekst: "Kan du køre en tur med toget? Trappen op til stationen er lige ved pladsen." },
+  { id: "isoerne", ikon: "🚀", mål: 1, guld: 10, tekst: "Kan du flyve med raketten til Isøerne? Raketten står på raketrampen lige ved pladsen. Tryk på den!" },
+  { id: "israket", ikon: "🚀", mål: 1, guld: 10, tekst: "Kan du flyve i din egen israket? Raket-Rut i Isbyen giver dig en. Sæt den, stig ind, og hold ⬆ inde!" },
+  { id: "toilet", ikon: "🚽", mål: 3, guld: 8, tekst: "Kan du få tre tossetoiletter til at skylle ud? De hopper rundt på Toiletøen. Tryk på dem — SKYL!" },
+  { id: "nisse", ikon: "🧝", mål: 3, guld: 8, tekst: "Kan du fange tre drillenisser? De bor på Nisseøen og kaster snebolde. Tryk på dem, før de løber væk!" },
+  { id: "lavine", ikon: "🏔️", mål: 1, guld: 12, tekst: "Kan du lave en kæmpe lavine? Kast en snebombe højt op på Lavinebjerget!" },
+  { id: "sov", ikon: "🛏️", mål: 1, guld: 8, tekst: "Kan du sove i en seng, når det bliver aften? Der står en isseng i hvert ishus i Isbyen." },
 ];
 
 // ---------- Butikken ----------

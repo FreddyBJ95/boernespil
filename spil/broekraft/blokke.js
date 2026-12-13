@@ -22,9 +22,11 @@
 //  raketTur:     kæmperaketten — tryk på den, så flyver man selv op med den og daler ned i faldskærm (nytaar.js)
 //  droner:       dronekassen — tænd den med 🔥 eller 🔨, så letter dronerne og tegner figurer på himlen
 //  kiste:        guldkisten derhjemme i Den uendelige verden — tryk på den og se alt dit guld (eventyr.js)
+//  seng:         en seng — tryk på den om aftenen eller natten, så sover man, til det bliver morgen (soevn.js)
 //  sokkel:       en sokkel i stenringen — de seks magiske sten sættes i her (sten.js)
 //  butik:        købes for guld i butikken i Den uendelige verden og vises så i inventaret (eventyr.js)
 //  form:         en lyskilde med sin egen lille 3D-model i den nye grafik: "fakkel", "lanterne", "stearinlys" eller "ildsted"
+//                ("seng" er en seng med ben, madras, dyne og hovedpude — og "dør" er en dør)
 //                (i dag tegnes de som en plante på kryds). En fakkel ved en væg sidder på væggen, og en lanterne under et loft hænger.
 //  Nye blokke skal altid tilføjes NEDERST, så gemte verdener stadig passer.
 //  lyd:          "græs" | "sten" | "træ" | "sand" | "glas" | "uld" | "metal" | "vand" | "lava" | "ild"
@@ -311,6 +313,12 @@ export const BLOKKE = [
   { navn: "Iskrystal", tekstur: "iskrystal", kryds: true, lyser: true, lysfarve: "#7fe8ff", lyd: "glas" },
   { navn: "Istap", tekstur: "istap", kryds: true, lyd: "glas" },
   { navn: "Nordlyskrystal", tekstur: "nordlyskrystal", kryds: true, lyser: true, lysfarve: "#8affd0", skjult: true, nordlys: true, lyd: "glas" },
+  // --- Senge og Isøerne: en seng (og en isseng), man kan sove i, isblade til istræerne og lysende glødeis ---
+  { navn: "Seng", tekstur: { top: "sengTop:#d8262a:#9a6a3a", side: "seng:#d8262a:#9a6a3a", bund: "seng:#d8262a:#9a6a3a" }, kryds: true, form: "seng", seng: true, kat: "andet", lyd: "uld" },
+  { navn: "Isseng", tekstur: { top: "sengTop:#3a8ae8:#a8dcff", side: "seng:#3a8ae8:#a8dcff", bund: "seng:#3a8ae8:#a8dcff" }, kryds: true, form: "seng", seng: true, kat: "andet", lyd: "glas" },
+  { navn: "Isblade", tekstur: "isblade", gennemsigtig: true, kat: "natur", lyd: "glas" },
+  { navn: "Glødeis", tekstur: "glødeis", lyser: true, lysfarve: "#7fe8ff", lyd: "glas" },
+  { navn: "Rimfrost", tekstur: { top: "rimfrost", side: "rimfrostSide", bund: "pakis" }, kat: "natur", lyd: "sand" },
 ];
 
 // ---------- Kategorier i inventaret ----------
@@ -623,6 +631,25 @@ const MØNSTRE = {
   istap: set => alle((x, y) => {                                   // istapper, der hænger ned fra et tag
     const tap = [[2, 8], [5, 14], [8, 6], [11, 12], [14, 7]].some(([tx, l]) => y <= l && Math.abs(x - tx) <= (l - y) * 0.15);
     if (y < 2) set(x, y, hex(y ? "#d8f0ff" : "#ffffff")); else if (tap) set(x, y, hex(x % 3 ? "#bfe6ff" : "#f2fbff")); else set(x, y, [0, 0, 0], 0);
+  }),
+  isblade: (set, r) => alle((x, y) => {                            // istræernes blade: klare, lyseblå iskrystaller med huller imellem
+    const hul = (x * 7 + y * 3) % 11 === 0 || (x * 5 + y * 9) % 13 === 0, glimt = (x + y * 3) % 17 === 0;
+    if (hul) set(x, y, [0, 0, 0], 0);
+    else if (glimt) set(x, y, hex("#ffffff"), 240);
+    else set(x, y, lys(hex((x + y) % 5 < 2 ? "#bfeaff" : "#8fd4ff"), 1 + (r() - 0.5) * 0.12), 200);
+  }),
+  rimfrost: (set, r) => {                                          // frostet is, man ikke glider på: lyseblå med hvide rimkrystaller
+    fyld(set, r, "#cfe9fb", 0.08);
+    alle((x, y) => { if ((x * 3 + y * 7) % 11 === 0 || (x * 5 + y) % 13 === 0) set(x, y, hex("#ffffff")); if ((x + y * 3) % 19 === 0) set(x, y, hex("#9ccbef")); });
+    prik(set, r, ["#f4fbff", "#b8dcf6"], 18);
+  },
+  rimfrostSide: (set, r) => {                                      // siden: rimfrost foroven og pakket is nedenunder
+    MØNSTRE.pakis(set, r);
+    for (let x = 0; x < T; x++) { const h = 3 + (r() < 0.4 ? 1 : 0); for (let y = 0; y < h; y++) set(x, y, lys(hex(y === h - 1 ? "#e4f3ff" : "#cfe9fb"), 1 + (r() - 0.5) * 0.08)); }
+  },
+  glødeis: (set, r) => alle((x, y) => {                            // lysende is: et turkist skær inde i isen
+    const d = Math.hypot(x - 7.5, y - 7.5), kant = x === 0 || y === 0 || x === 15 || y === 15;
+    set(x, y, kant ? hex("#5ab8e8") : lys(hex(d < 3.5 ? "#f2ffff" : d < 6 ? "#a8f4ff" : "#6fd8f5"), 1 + (r() - 0.5) * 0.06));
   }),
   nordlyskrystal: set => alle((x, y) => {                          // nordlysets krystal: grøn, turkis, blå og lilla
     const c = Math.abs(x - 7.5) <= 0.6 + y * 0.2, a = y >= 6 && Math.abs(x - 3.5) <= (y - 6) * 0.26, b = y >= 5 && Math.abs(x - 12) <= (y - 5) * 0.26;
@@ -1450,6 +1477,26 @@ function maler(navn) {
     });
   };
   if (type === "lanterne" && farve) { const c = hex(farve); return lanterneMed([hvid(c, 0.75), hvid(c, 0.35), c]); }
+  if (type === "seng") return (set, r) => {                 // en seng set fra siden: gavl, hovedpude, dyne, ramme og ben
+    const dyne = hex(farve), ramme = hex(navn.split(":")[2]), pude = hex("#f6f4ee");
+    alle((x, y) => {
+      const gavl = x <= 1 && y >= 2 && y <= 12, fodende = x >= 14 && y >= 6 && y <= 12, ben = (x <= 1 || x >= 14) && y >= 13;
+      if (gavl || fodende || ben) set(x, y, lys(ramme, (y === 2 && gavl ? 1.15 : ben ? 0.72 : 0.9) * (1 + (r() - 0.5) * 0.08)));
+      else if (y >= 10 && y <= 12) set(x, y, lys(ramme, (y === 10 ? 1.1 : 1) * (1 + (r() - 0.5) * 0.08)));    // rammen
+      else if (x >= 2 && x <= 5 && y >= 5 && y <= 8) set(x, y, lys(pude, y === 5 ? 1.03 : 0.96));            // hovedpuden
+      else if (x >= 6 && x <= 13 && y >= 6 && y <= 9) set(x, y, lys(dyne, (y === 6 ? 1.15 : (x + y) % 4 === 0 ? 0.88 : 1) * (1 + (r() - 0.5) * 0.06)));
+      else if (x >= 2 && x <= 13 && y === 9) set(x, y, lys(pude, 0.9));                                     // madrassen
+      else set(x, y, [0, 0, 0], 0);
+    });
+  };
+  if (type === "sengTop") return (set, r) => {              // sengen set fra oven: rammen, hovedpuden og en dyne med en stribe
+    const dyne = hex(farve), ramme = hex(navn.split(":")[2]), pude = hex("#f6f4ee");
+    alle((x, y) => {
+      if (x === 0 || x === 15 || y === 0 || y === 15) set(x, y, lys(ramme, 0.95));
+      else if (y <= 4) set(x, y, lys(pude, x === 1 || x === 14 || y === 4 ? 0.88 : 1));
+      else set(x, y, y === 7 || y === 8 ? lys(dyne, 1.35) : lys(dyne, ((x + y) % 5 === 0 ? 0.9 : 1) * (1 + (r() - 0.5) * 0.06)));
+    });
+  };
   if (type === "farveglas") return (set, r) => {             // farvet glas: kanten og glansen er faste, resten halvt gennemsigtigt
     const c = hex(farve);
     alle((x, y) => {
