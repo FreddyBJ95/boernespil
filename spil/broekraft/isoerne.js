@@ -72,13 +72,14 @@ export class Isøerne {
     return g;
   }
 
-  // Ramte fingeren en raket? Så begynder nedtællingen
-  tryk(stråle) {
+  // Ramte fingeren en raket? Så begynder nedtællingen. stråle er en THREE.Raycaster, og maks er, hvor langt væk
+  // den første blok er (en væg foran raketten skjuler den)
+  tryk(stråle, maks = Infinity) {
     if (!this.raketter.length || this.tur) return false;
     for (const rk of this.raketter) {
       if (!rk.g.visible) continue;
       const h = stråle.intersectObject(rk.g, true)[0];
-      if (h && h.distance < 14) { this.letTil(rk); return true; }
+      if (h && h.distance < Math.min(14, maks)) { this.letTil(rk); return true; }
     }
     return false;
   }

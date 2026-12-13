@@ -1,5 +1,10 @@
 Broekraft Server lader 1–8 børn bygge i samme Broekraft-verden på familiens eget wifi.
 
+**Nyt i 0.6.8**
+- 🔨 Rettelse til Frostlandet: hammeren, byggeriet og tryk på dyr og senge virker igen, og man kan trykke på den store
+  raket for at flyve til Isøerne — lige meget hvad man holder i hånden. I 0.6.7 gik hvert tryk i Frostlandet galt, så
+  kun isstaven, sneboldene og de små israketter virkede.
+
 **Nyt i 0.6.7**
 - 🚀 **Isøerne** i Frostlandet: en del af landet, hvor alt er lavet af is. Man flyver derhen med raketten, der står på
   raketrampen ved pladsen derhjemme — 3, 2, 1, LET! På Raketøen ligger Isbyen med ishuse og fem nye landsbyboere

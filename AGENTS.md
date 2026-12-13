@@ -36,3 +36,5 @@ er de samme for alle; effekterne `nordlys` og `isstråle` fortæller de andre de
 Server 0.6.7: Isøerne i Frostlandet (`spil/broekraft/isoerne.js`, øerne bygges i `uendelig.js`): raketten fra raketrampen,
 snebomber med laviner (`spil/broekraft/lavine.js` bruges af både tablet og server — serveren lægger sneen), tossetoiletter,
 drillenisser og senge (`spil/broekraft/soevn.js`). Når alle sover, spoler serveren det fælles ur frem (`meta.døgnSkub`).
+Server 0.6.8: rettelse — `Isøerne.tryk` skal have en `THREE.Raycaster` (`ray`, ikke `ray.ray`); ellers går hvert tryk i
+Frostlandet galt. Afprøv tryk med touch-hændelser på lærredet, ikke kun ved at kalde funktionerne direkte.
