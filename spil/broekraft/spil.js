@@ -769,6 +769,7 @@ function tryk(x, y, somHammer = false) {
       : `${b.ikon} Du kører ${b.navn}! ${kør} · ⬆ = sirene · ${mus ? "klik" : "tryk"} = dyt${ud}`, 4500);
     return;
   }
+  if (isøerne.tryk(ray, hit ? hit.t + 0.5 : Infinity)) { sving = 1; return; }      // 🚀 raketten til Isøerne — lige meget hvad man holder
   if (værk?.våben) { if (skyd.skydMod(værk.våben, kamera.position, ray.ray.direction)) sving = 1; return; }
   if (værk?.slange) { sprøjt(); return; }
   if (værk?.frost) { if (frost) { frost.stråle(); sving = Math.max(sving, 0.35); } else besked("❄️ Isstaven virker kun i Frostlandet", 2000); return; }
@@ -776,7 +777,6 @@ function tryk(x, y, somHammer = false) {
   if (værk?.tornado) { tornado.lav(hit, ray.ray); sving = 1; return; }          // 🌪️ en ny tornado
   if (værk?.bil) { sætBil(værk.bil, hit); return; }                              // 🚒 en bil, man kan køre i
   if (nytår.trykHjul(ray.ray)) { sving = 1; return; }                             // 🎡 stig ind i en gondol
-  if (isøerne.tryk(ray.ray)) { sving = 1; return; }                                // 🚀 raketten til Isøerne
   if (valgt.v === "tænder" && tornado.tændVed(ray.ray)) { sving = 1; return; }  // 🔥 tornadoen bliver til en ildtornado
   let bedst = null;
   for (const d of dyr) {
