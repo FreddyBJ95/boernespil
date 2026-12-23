@@ -112,8 +112,8 @@ const renderer = new THREE.WebGLRenderer({ canvas: $("scene"), antialias: true }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 const scene = new THREE.Scene();
 // Den nye grafik (grafik.js): rigtigt lys og skygger, mørke huler, lys i farver, en blød himmel og levende vand.
-// Den kræver WebGL 2 (alle nyere iPads). Ellers — eller hvis man har valgt den gamle i menuen — tegnes alt som før.
-const NY = renderer.capabilities.isWebGL2 && læs("broekraft-grafik", "ny") !== "gammel";
+// Den kræver WebGL 2 (alle nyere iPads). Kan en meget gammel iPad ikke det, tegnes alt med den gamle grafik.
+const NY = renderer.capabilities.isWebGL2;
 const atlas = lavAtlas();
 const gcfg = UENDELIG ? { ...cfg, sol: "#fff6b0" } : cfg;        // Den uendelige verden har en sol (den går over himlen i dagnat.js)
 const nyAtlas = NY ? lavNytAtlas(atlas) : null, nyU = NY ? lavFælles(gcfg, lavSkyStøj()) : null;
@@ -2443,12 +2443,6 @@ $("doegnKnap").addEventListener("click", () => {
     const t = dagNat.tilstand;
     if (net) net.døgn ? net.døgn(t) : net.send({ t: "døgn", tilstand: t });   // en ældre server ignorerer beskeden
   }, 700);
-});
-// Ny eller gammel grafik (den gamle bruger mindre kraft — og er den eneste, en meget gammel iPad kan)
-$("grafikKnap").textContent = renderer.capabilities.isWebGL2 ? `🎨 Grafik: ${NY ? "Ny" : "Gammel"}` : "🎨 Grafik: Gammel";
-$("grafikKnap").disabled = !renderer.capabilities.isWebGL2;
-$("grafikKnap").addEventListener("click", () => {
-  Lyd.klik(); skriv("broekraft-grafik", NY ? "gammel" : "ny"); gem(); location.reload();
 });
 $("musikKnap").textContent = musikTekst();
 $("kortKnap").addEventListener("click", () => { Lyd.klar(); Lyd.klik(); kort?.vis(); });   // Den uendelige verden: kortet
