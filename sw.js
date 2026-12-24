@@ -1,6 +1,6 @@
 // ===== Service Worker — gør spillene installerbare og tilgængelige offline =====
 // Bump dette tal når der ændres filer. Tabletten henter så kun de filer, der faktisk er ændret (se fyldCache).
-const CACHE = "boernespil-v111";
+const CACHE = "boernespil-v112";
 
 // Listen over alle filer på GitHub med git's fingeraftryk — så kan vi se, hvilke filer der er ændret.
 const GIT_FILER = "https://api.github.com/repos/FreddyBJ95/boernespil/git/trees/main?recursive=1";
@@ -50,6 +50,10 @@ const EKSTRA = [
   ...["vaesner", "monsternat", "liv", "vaaben", "slot", "skov", "huler", "boss", "blodmaane", "overlevelse", "kaeledyr", "drikke", "stroem", "flyv", "baner", "vejr",
     "udefra", "toiletter", "titaner", "mintitan", "kamera", "titanby", "kaempetoilet", "laser", "stoerrelse", "riddere", "skattejagt", "meteor", "ufo", "drage", "superkraft", "tyngde"]
     .map(f => `spil/broekraft/mods/${f}.js`),
+  // et billede fra spillet til hver boks i mod-portalen
+  ...["monsternat", "liv", "vaaben", "slot", "skov", "huler", "boss", "blodmaane", "overlevelse", "kaeledyr", "drikke", "stroem", "flyv", "baner", "vejr",
+    "toiletter", "titaner", "mintitan", "kamera", "titanby", "kaempetoilet", "laser", "stoerrelse", "riddere", "skattejagt", "meteor", "ufo", "drage", "superkraft", "tyngde"]
+    .map(f => `spil/broekraft/mods/billeder/${f}.jpg`),
   "spil/broekraft/faelles.js",                                          // de andres dyr og biler, når man spiller sammen
   // Våbensimulator: alt tegnes og lyder med kode (glas, plask og ild låner Nedrivningsfirmaets optagelser ovenfor)
   ...["stil.css", "spil.js", "teksturer.js", "former.js", "materialer.js", "vaaben.js", "svaerd.js", "efterbehandling.js", "partikler.js", "effekter.js",

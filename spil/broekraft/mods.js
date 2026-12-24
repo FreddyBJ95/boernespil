@@ -295,7 +295,9 @@ export function lavPortal({ vis, luk, Lyd, vedÆndring }) {
     k.className = "verden-kort mod-kort" + (modTil(m.id) ? " til" : "");
     k.style.background = `linear-gradient(165deg, ${m.farver[0]}, ${m.farver[1]})`;
     const hentet = tilstand.hentet.includes(m.id);
-    k.innerHTML = `<div class="verden-top"><span class="verden-ikon">${m.ikon}</span><span class="mod-uhygge" title="${UHYGGE[m.uhygge]}">${SPØGELSER(m.uhygge)}</span></div>
+    // Øverst et rigtigt billede fra spillet, så man kan se, hvad man får (mangler billedet, vises boksen uden)
+    k.innerHTML = `<img class="mod-billede" src="mods/billeder/${m.id}.jpg" alt="" loading="lazy" onerror="this.remove()">
+      <div class="verden-top"><span class="verden-ikon">${m.ikon}</span><span class="mod-uhygge" title="${UHYGGE[m.uhygge]}">${SPØGELSER(m.uhygge)}</span></div>
       <div class="verden-navn">${m.navn}</div><div class="verden-tekst">${m.tekst}</div>
       <div class="mod-bar skjult"><div class="mod-fyld"></div></div><div class="mod-status"></div>`;
     const knap = document.createElement("button");
@@ -362,6 +364,7 @@ stil.textContent = `
   #modHud { position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none; font-family: inherit; }
   .i-gang #modHud { display: block; }
   .foto #modHud { display: none !important; }
+  .mod-billede { display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; border: 3px solid #111; margin-bottom: 8px; background: #0006; }
   .mod-faner { display: flex; gap: 10px; justify-content: center; margin: 4px 0 10px; }
   .mod-fane { min-width: 0; padding: 12px 18px; font-size: 20px; opacity: .65; }
   .mod-fane.valgt { opacity: 1; outline: 4px solid #fff; }
