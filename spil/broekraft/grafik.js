@@ -451,21 +451,22 @@ void main() {
 // af verdenen (16 pr. blok). Smeltet lava i farver fra mørkerød til næsten hvid, der flyder langsomt hen over toppen
 // og hurtigt ned ad siderne. Ovenpå driver mørke flager af størknet lava med gule revner, og ned ad siderne løber
 // mørke striber.
+// (vKlump er stedet i klumpen: i de uendelige verdener er vVerden omkring 32.768, og det er for groft til fladens retning)
 const LAVA_V = /* glsl */`
-varying vec3 vVerden;
+varying vec3 vVerden, vKlump;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
-  vVerden = w.xyz;
+  vVerden = w.xyz; vKlump = mat3(modelMatrix) * position;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const LAVA_F = /* glsl */`
 uniform sampler2D uSkyStoej;
 uniform float uTid;
-varying vec3 vVerden;
+varying vec3 vVerden, vKlump;
 ${HIMMEL_GLSL}
 float st(vec2 q) { return texture2D(uSkyStoej, q).r; }
 void main() {
-  vec3 n = normalize(cross(dFdx(vVerden), dFdy(vVerden)));
+  vec3 n = normalize(cross(dFdx(vKlump), dFdy(vKlump)));
   float top = smoothstep(0.6, 0.9, abs(n.y));
   vec3 p = (floor(vVerden * 16.0) + 0.5) / 16.0;                      // pixels som på blokkene
   float h = p.x * n.z - p.z * n.x;                                     // vandret hen ad en side
@@ -495,24 +496,24 @@ void main() {
 // Hver blok (og hver plade i den) får sit eget mønster, så en skovbrand ikke ser ud som mange ens kopier.
 const ILD_V = /* glsl */`
 varying vec2 vUv;
-varying vec3 vVerden;
+varying vec3 vVerden, vKlump;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
-  vUv = uv; vVerden = w.xyz;
+  vUv = uv; vVerden = w.xyz; vKlump = mat3(modelMatrix) * position;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const ILD_F = /* glsl */`
 uniform sampler2D uSkyStoej;
 uniform float uTid;
 varying vec2 vUv;
-varying vec3 vVerden;
+varying vec3 vVerden, vKlump;
 ${HIMMEL_GLSL}
 float st(vec2 q) { return texture2D(uSkyStoej, q).r; }
 void main() {
   vec2 c = (floor(vec2(vUv.x, (vUv.y - 0.02) / 0.96) * 16.0) + 0.5) / 16.0;   // pixels: c.x hen ad pladen, c.y op
-  vec3 n = normalize(cross(dFdx(vVerden), dFdy(vVerden)));
-  vec2 b = floor(vVerden.xz + 0.001);
-  float plade = abs(dot(vVerden.xz - b - 0.5, n.xz)) * 3.0 + abs(n.x - n.z) * 1.7 + abs(n.x) * 0.9;
+  vec3 n = normalize(cross(dFdx(vKlump), dFdy(vKlump)));
+  vec2 k = floor(vKlump.xz + 0.001), b = k + floor(vVerden.xz - vKlump.xz + 0.5);   // blokken i klumpen og i verdenen
+  float plade = abs(dot(vKlump.xz - k - 0.5, n.xz)) * 3.0 + abs(n.x - n.z) * 1.7 + abs(n.x) * 0.9;
   float fr = fract(sin(dot(b, vec2(12.9898, 78.233))) * 43758.5453) * 7.0 + plade;
   float s = st(vec2(c.x * 0.5 + fr, c.y * 0.42 - uTid * 1.05)) * 0.62 + st(vec2(c.x * 1.2 + fr * 1.3 + 0.4, c.y * 0.95 - uTid * 2.2)) * 0.38;
   float midte = 1.0 - abs(c.x - 0.5) * 2.0;

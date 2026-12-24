@@ -1,11 +1,11 @@
 // ===== Service Worker — gør spillene installerbare og tilgængelige offline =====
 // Bump dette tal når der ændres filer. Tabletten henter så kun de filer, der faktisk er ændret (se fyldCache).
-const CACHE = "boernespil-v107";
+const CACHE = "boernespil-v108";
 
 // Listen over alle filer på GitHub med git's fingeraftryk — så kan vi se, hvilke filer der er ændret.
 const GIT_FILER = "https://api.github.com/repos/FreddyBJ95/boernespil/git/trees/main?recursive=1";
 
-const SPIL = ["balloner", "byg-burger", "enhjoerning", "vask", "slange", "tegne", "piano", "fisk", "broekraft", "rulle-rasmus", "burgerloeb", "nedrivning", "brudpunkt", "kuglebanen", "skrot-og-brag", "vaabensimulator", "vaabenvaeg", "karrusel", "togland", "sandslottet", "raketvaerkstedet", "bondegaarden", "vakletaarnet"];
+const SPIL = ["balloner", "byg-burger", "enhjoerning", "vask", "slange", "tegne", "piano", "fisk", "broekraft", "rulle-rasmus", "burgerloeb", "nedrivning", "brudpunkt", "kuglebanen", "skrot-og-brag", "vaabensimulator", "vaabenvaeg", "karrusel", "togland", "sandslottet", "raketvaerkstedet", "bondegaarden", "vakletaarnet", "skrivemaskinen"];
 const VOKSENSPIL = ["det-sidste-lys", "skrotstorm", "krystaljaegerne"];
 
 // Spil der består af flere filer end index.html
@@ -41,6 +41,7 @@ const EKSTRA = [
   ...["three.js", "spil.js", "figurer.js", "kaemper.js", "bane.js", "lyd.js"].map(f => `spil/burgerloeb/${f}`),
   ...["three.js", "style.css", "spil.js", "fysik.js", "styring.js", "baner.js", "bygger.js", "former.js", "pynt.js", "figurer.js", "jungle.js", "vaerelse.js", "slik.js", "lyd.js"].map(f => `spil/kuglebanen/${f}`),
   ...["lag", "loeber", "mand", "dino", "monster"].map(f => `spil/burgerloeb/modeller/${f}.glb`),   // modellerne fra Blender
+  ...["spil.js", "blokskrift.js", "lyd.js"].map(f => `spil/skrivemaskinen/${f}`),   // Skrivemaskinen: skriv og hør det læst op
   "spil/glb.js",                                                        // læser modellerne fra Blender
   ...["karrusel.css", "karrusel.js"].map(f => `spil/karrusel/${f}`),   // Spilkarrusellen: alle spillene på skift
   ...["three.js", "spil.js", "blokke.js", "dyr.js", "verden.js", "verdener.js", "lyd.js", "net.js", "figurer.js", "simulering.js", "vaerktoej.js", "stemmer.js", "stemmesignal.js", "stemmeeffekt.js", "skyd.js", "kampvogn.js", "fyrvaerkeri.js", "brand.js", "atom.js", "tornado.js", "biler.js", "nytaar.js", "uendelig.js", "dagnat.js", "kort.js", "tog.js", "eventyr.js", "landsbyboer.js", "frost.js", "sten.js", "smaadyr.js", "enhjoerninger.js", "morellgaarden.js", "morellgaarden-kort.js", "rigtige-steder.js", "heroeya.js", "heroeya-kort.js", "grafik.js", "brag.js", "vandland.js", "roeg.js", "lavine.js", "isoerne.js", "soevn.js"].map(f => `spil/broekraft/${f}`),

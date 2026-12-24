@@ -26,7 +26,7 @@ Forsiden har faner, så man kan vælge kategori (appen husker den sidste):
 - 🎮 **2D:** 🎈 Pop ballonerne (stryg over ballonerne som i Fruit Ninja), 🍔 Byg en burger (byg en burger og giv den til den sultne mand),
   🦄 Min enhjørning (lav din egen enhjørning, giv den sadel og pynt på, vask og fodr den), 🚜 Vaskehallen, 🐍 Fjollet Slange,
   🔫 Våbenvæggen (et våben set fra siden på et bord: hold fingeren nede og skyd — med sci-fi-våben og et lysværd)
-- 🎨 **Tegn & musik:** 🎨 Tegn! (hold to fingre nede, så kommer der en streg imellem dem), 🎹 Dyre-piano
+- 🎨 **Tegn & musik:** 🎨 Tegn! (hold to fingre nede, så kommer der en streg imellem dem), 🎹 Dyre-piano, ⌨️ Skrivemaskinen (skriv bogstaver og ord og hør dem læst op)
 
 🎠 **Spilkarrusellen** (knappen under banneret) kører alle spillene på skift — 20 sekunder, 1 minut eller 2 minutter hver,
 ligesom de små spil, der dukker op som reklamer på en tablet. Karrusellen drejer og stopper ved det næste spil, uret i højre side

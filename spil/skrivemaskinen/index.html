@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Skrivemaskinen ⌨️</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body {
+      font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--baggrund); color: var(--tekst);
+      -webkit-user-select: none; user-select: none;
+      -webkit-tap-highlight-color: transparent; touch-action: none;
+      display: flex; flex-direction: column; height: 100vh; height: 100dvh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    /* ----- Temaerne: farver på baggrund, papir og taster ----- */
+    body[data-tema="broekraft"] {
+      --baggrund: linear-gradient(#6ec3ff 0 62%, #5fbf3a 62% 68%, #8a5a35 68%);
+      --tekst: #2b1d10; --papir: rgba(255,255,255,0.88); --papir-kant: #6b4526;
+      --tast: #9a9a9a; --tast-mørk: #5f5f5f; --tast-tekst: #fff; --hjørne: 4px; --særlig: #b07a3f; --særlig-mørk: #6b4526;
+      --lys: #ffe14a;
+    }
+    body[data-tema="enhjoerning"] {
+      --baggrund: linear-gradient(160deg, #ffc8f0, #cdb4ff 55%, #a8e6ff);
+      --tekst: #7b2a8f; --papir: rgba(255,255,255,0.85); --papir-kant: #ff8fd0;
+      --tast: #fff; --tast-mørk: #e3a4dc; --tast-tekst: #8a2c9c; --hjørne: 16px; --særlig: #ff9fd6; --særlig-mørk: #d163a8;
+      --lys: #ffe14a;
+    }
+    body[data-tema="rummet"] {
+      --baggrund: radial-gradient(circle at 20% 15%, #fff 0 1.5px, transparent 2px), radial-gradient(circle at 70% 30%, #fff 0 1px, transparent 2px),
+        radial-gradient(circle at 45% 8%, #ffe9a8 0 2px, transparent 3px), radial-gradient(circle at 88% 12%, #fff 0 1.5px, transparent 2px),
+        radial-gradient(circle at 8% 40%, #bfe3ff 0 1px, transparent 2px), linear-gradient(#0b1030, #2a1a5e);
+      --tekst: #dff3ff; --papir: rgba(10,16,48,0.7); --papir-kant: #4de8ff;
+      --tast: #1d2a5c; --tast-mørk: #0c1333; --tast-tekst: #7df3ff; --hjørne: 12px; --særlig: #5b2bd6; --særlig-mørk: #2f1380;
+      --lys: #ff5cf0;
+    }
+    body[data-tema="fart"] {
+      --baggrund: repeating-linear-gradient(135deg, #ffcf1a 0 26px, #1a1a1a 26px 52px) top / 100% 12px no-repeat, linear-gradient(#2e3038, #101114);
+      --tekst: #fff; --papir: rgba(16,16,20,0.88); --papir-kant: #ff7a00;
+      --tast: #2a2c33; --tast-mørk: #0a0b0d; --tast-tekst: #ffb020; --hjørne: 8px; --særlig: #e8320e; --særlig-mørk: #8a1500;
+      --lys: #fff200;
+    }
+    body[data-tema="dino"] {
+      --baggrund: radial-gradient(ellipse at 50% 105%, #ff7a1a 0, transparent 55%), linear-gradient(#0d2a18, #1f5a2c 60%, #3a2412);
+      --tekst: #eaffd0; --papir: rgba(10,32,18,0.85); --papir-kant: #9be03a;
+      --tast: #5d6b4a; --tast-mørk: #2c3620; --tast-tekst: #f2ffd9; --hjørne: 10px; --særlig: #c4571a; --særlig-mørk: #7a2f08;
+      --lys: #ffe14a;
+    }
+
+    /* ----- Toppen: hjem, de to lege, temaer og skrifttype ----- */
+    .top { display: flex; align-items: center; gap: 8px; padding: 8px 10px; flex-wrap: nowrap; }
+    .knap {
+      font: inherit; font-size: 24px; border: 0; background: #fff; color: #333; text-decoration: none; padding: 0;
+      border-radius: 50%; width: 48px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.2); cursor: pointer;
+    }
+    .knap.valgt { outline: 4px solid var(--lys); transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.2); }
+    .luft { flex: 1; }
+    .skilt { width: 2px; height: 30px; background: rgba(0,0,0,0.15); flex: none; }
+    #skrift { width: auto; min-width: 48px; padding: 0 12px; border-radius: 24px; font-size: 22px; font-weight: 700; }
+    #stjerner { font-size: 20px; font-weight: 800; background: rgba(255,255,255,0.85); color: #333; border-radius: 20px; padding: 6px 12px; flex: none; }
+
+    /* ----- Papiret, hvor bogstaverne står ----- */
+    .papir {
+      flex: 1; min-height: 0; margin: 2px 10px 8px; padding: 10px; border-radius: calc(var(--hjørne) + 6px);
+      background: var(--papir); border: 4px solid var(--papir-kant);
+      display: flex; align-items: center; justify-content: center; gap: 4%; overflow: hidden; position: relative;
+    }
+    #billede { font-size: clamp(50px, 16vmin, 130px); line-height: 1; flex: none; animation: vip 2.4s ease-in-out infinite; }
+    #billede:empty { display: none; }
+    #ark {
+      flex: 1; min-width: 0; align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center;
+      font-size: 90px; line-height: 1.15; font-weight: 700; overflow: hidden; row-gap: 0.1em;
+    }
+    .ord { display: flex; justify-content: center; }
+    #ark.bryd .ord { flex-wrap: wrap; max-width: 100%; }   /* kun meget lange ord må knække midt i */
+    .tegn { display: inline-block; margin: 0 0.03em; }
+    img.tegn { height: 0.82em; width: auto; image-rendering: pixelated; margin: 0.09em 0.06em; filter: drop-shadow(0 0.04em 0 rgba(0,0,0,0.35)); }
+    .mellemrum { width: 0.45em; height: 1em; }
+    .tegn.skygge { opacity: 0.22; filter: grayscale(1); }
+    .tegn.næste { opacity: 0.5; filter: none; animation: blink 0.9s ease-in-out infinite; }
+    .tegn.ny { animation: hop 0.28s ease-in; }
+    .markør { width: 0.08em; height: 0.9em; background: var(--lys); border-radius: 0.04em; margin-left: 0.06em; animation: blink 0.9s steps(2) infinite; }
+    body[data-skrift="robot"] #ark { text-shadow: 0 0 0.12em currentColor; letter-spacing: 0.04em; }
+    /* Ild og stål: bogstaverne fyldes med flammer eller blankt metal */
+    body[data-skrift="ild"] span.tegn, body[data-skrift="staal"] span.tegn {
+      color: transparent !important; -webkit-background-clip: text; background-clip: text; padding: 0 0.05em; margin: 0;
+    }
+    body[data-skrift="ild"] span.tegn {
+      background-image: linear-gradient(#fff9a8 12%, #ffc21f 40%, #ff5a0f 68%, #c0100a 92%); font-style: italic; font-weight: 800;
+      -webkit-text-stroke: 0.025em #4a0a00; filter: drop-shadow(0 0 0.1em #ff5a00);
+    }
+    body[data-skrift="staal"] span.tegn {
+      background-image: linear-gradient(#ffffff 8%, #a9b6c4 44%, #3b4652 52%, #dfe7ee 95%); font-weight: 800;
+      -webkit-text-stroke: 0.025em #10151a; filter: drop-shadow(0 0.05em 0 rgba(0,0,0,0.6));
+    }
+    body[data-skrift="ild"] .tegn.skygge:not(.næste), body[data-skrift="staal"] .tegn.skygge:not(.næste) { filter: grayscale(1); }
+    .papir.ryst { animation: jordskælv 0.6s; }
+    body[data-skrift="kridt"] .papir { background: #2f4a3a; }
+    #hjælp { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: clamp(14px, 2.6vmin, 20px); font-weight: 700; opacity: 0.7; pointer-events: none; }
+    body[data-skrift="kridt"] #hjælp { color: #fff; }
+
+    /* ----- Tastaturet ----- */
+    .tastatur { flex: none; height: min(46%, 400px); display: flex; flex-direction: column; gap: 6px; padding: 0 8px 8px; }
+    .række { flex: 1; display: flex; gap: 6px; min-height: 0; }
+    .tast {
+      flex: 1; min-width: 0; border: 0; padding: 0; font: inherit; font-weight: 800; font-size: clamp(16px, 4.2vmin, 34px);
+      background: var(--tast); color: var(--tast-tekst); border-radius: var(--hjørne);
+      box-shadow: inset 0 -5px 0 var(--tast-mørk), inset 0 2px 0 rgba(255,255,255,0.3); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: transform 0.05s, filter 0.05s;
+    }
+    .tast.særlig { background: var(--særlig); box-shadow: inset 0 -5px 0 var(--særlig-mørk), inset 0 2px 0 rgba(255,255,255,0.3); color: #fff; }
+    .tast.bred { flex: 2; }
+    .tast.mellem { flex: 6; }
+    .tast.tryk { transform: translateY(3px) scale(0.96); filter: brightness(1.25); }
+    .tast.vis { background: var(--lys); color: #222; animation: puls 0.8s ease-in-out infinite; z-index: 1; }
+    .tast.forkert { animation: ryst 0.3s; }
+
+    @keyframes hop { from { transform: scale(3.2) rotate(-12deg); opacity: 0; } 60% { transform: scale(0.85); opacity: 1; } to { transform: none; } }
+    @keyframes jordskælv { 10%,50%,90% { transform: translate(-7px, 4px) rotate(-0.6deg); } 30%,70% { transform: translate(7px, -4px) rotate(0.6deg); } }
+    @keyframes blink { 50% { opacity: 0.15; } }
+    @keyframes puls { 50% { transform: scale(1.12); } }
+    @keyframes ryst { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    @keyframes vip { 50% { transform: rotate(6deg) scale(1.06); } }
+
+    /* Smalle skærme: mindre knapper i toppen */
+    @media (max-width: 720px) {
+      .top { gap: 5px; padding: 6px; flex-wrap: wrap; }
+      .knap { width: 38px; height: 38px; font-size: 19px; }
+      #skrift { min-width: 38px; padding: 0 8px; font-size: 17px; }
+      .skilt { display: none; }
+      .tastatur, .række { gap: 4px; }
+    }
+  </style>
+</head>
+<body data-tema="broekraft">
+  <div class="top">
+    <a class="knap" href="../../" aria-label="Hjem">🏠</a>
+    <button class="knap" id="leg-fri" aria-label="Skriv selv">✏️</button>
+    <button class="knap" id="leg-ord" aria-label="Skriv ordet">🎯</button>
+    <div class="skilt"></div>
+    <div id="temaer" style="display:contents"></div>
+    <div class="skilt"></div>
+    <button class="knap" id="skrift" aria-label="Skift skrifttype">Aa</button>
+    <div class="luft"></div>
+    <div id="stjerner">💎 0</div>
+  </div>
+
+  <div class="papir">
+    <div id="billede"></div>
+    <div id="ark"></div>
+    <div id="hjælp"></div>
+  </div>
+
+  <div class="tastatur" id="tastatur"></div>
+
+  <script src="../../effekter.js"></script>
+  <script type="module" src="spil.js"></script>
+</body>
+</html>
