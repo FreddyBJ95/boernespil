@@ -38,3 +38,6 @@ snebomber med laviner (`spil/broekraft/lavine.js` bruges af både tablet og serv
 drillenisser og senge (`spil/broekraft/soevn.js`). Når alle sover, spoler serveren det fælles ur frem (`meta.døgnSkub`).
 Server 0.6.8: rettelse — `Isøerne.tryk` skal have en `THREE.Raycaster` (`ray`, ikke `ray.ray`); ellers går hvert tryk i
 Frostlandet galt. Afprøv tryk med touch-hændelser på lærredet, ikke kun ved at kalde funktionerne direkte.
+Mods (grenen `claude/mods`, se `OVERDRAGELSE-CODEX-MODS.md`): Broekraft har en mod-portal (`spil/broekraft/mods.js`) og 15 mods
+i `spil/broekraft/mods/`. Mods virker kun, når man spiller alene. **Bloklisten er fuld (256 slags, én byte pr. blok)** — nye
+blokke kræver, at lagerformatet udvides først.

@@ -319,6 +319,21 @@ export const BLOKKE = [
   { navn: "Isblade", tekstur: "isblade", gennemsigtig: true, kat: "natur", lyd: "glas" },
   { navn: "Glødeis", tekstur: "glødeis", lyser: true, lysfarve: "#7fe8ff", lyd: "glas" },
   { navn: "Rimfrost", tekstur: { top: "rimfrost", side: "rimfrostSide", bund: "pakis" }, kat: "natur", lyd: "sand" },
+  // --- Mods (mods.js): blokkene vises kun i inventaret, når deres mod er slået til (mod: "…") ---
+  // OBS: verdenen gemmer én byte pr. blok, så der kan højst være 256 slags blokke — og med disse ti er listen fuld.
+  // Strøm og maskiner: en kontakt sender strøm gennem kabler til lamper, døre, faldlemme og TNT (mods/stroem.js)
+  { navn: "Kontakt", tekstur: "mod:kontakt:#d8262a", kat: "mods", mod: "stroem", strøm: "kontakt", skifter: "Kontakt (tændt)", lyd: "sten" },
+  { navn: "Kontakt (tændt)", tekstur: "mod:kontakt:#3fe05a", kat: "mods", mod: "stroem", skjult: true, strøm: "kilde", skifter: "Kontakt", lyser: true, lysfarve: "#50ff60", lyd: "sten" },
+  { navn: "Strømkabel", tekstur: "mod:kabel:#7a1a1a", kat: "mods", mod: "stroem", strøm: "kabel", lyd: "sten" },
+  { navn: "Strømlampe", tekstur: "lampe:#6a6a60", kat: "mods", mod: "stroem", strøm: "bruger", skifter: "Strømlampe (tændt)", lyd: "glas" },
+  { navn: "Strømlampe (tændt)", tekstur: "lampe:#fff2a0", kat: "mods", mod: "stroem", skjult: true, strøm: "bruger", tændt: true, skifter: "Strømlampe", lyser: true, lysfarve: "#fff0b0", lyd: "glas" },
+  { navn: "Faldlem", tekstur: "mod:faldlem", kat: "mods", mod: "stroem", strøm: "bruger", skifter: "Faldlem (åben)", lyd: "træ" },
+  { navn: "Faldlem (åben)", tekstur: "mod:faldlemÅben", kat: "mods", mod: "stroem", skjult: true, kryds: true, strøm: "bruger", tændt: true, skifter: "Faldlem", lyd: "træ" },
+  // Overlevelse: arbejdsbordet, hvor man bygger sine egne ting (mods/overlevelse.js) · Trylledrikke: heksegryden (mods/drikke.js)
+  { navn: "Heksegryde", tekstur: { top: "mod:grydeTop", side: "mod:grydeSide", bund: "mod:grydeSide" }, kat: "mods", mod: "drikke", gryde: true, lyser: true, lysfarve: "#7aff5a", lyd: "metal" },
+  // Minibaner: start, checkpoint og mål til ens egen forhindringsbane (mods/baner.js)
+  { navn: "Startflag", tekstur: "mod:flag:#3fe05a", kat: "mods", mod: "baner", kryds: true, bane: "start", lyd: "uld" },
+  { navn: "Målflag", tekstur: "mod:flag:#ffffff", kat: "mods", mod: "baner", kryds: true, bane: "mål", lyd: "uld" },
 ];
 
 // ---------- Kategorier i inventaret ----------
@@ -342,6 +357,7 @@ export const KATEGORIER = [
   { id: "slik", ikon: "🍭", navn: "Slik", farve: "#f07ab8" },
   { id: "vandland", ikon: "🏊", navn: "Vandland", farve: "#2a9ae8" },
   { id: "dyr", ikon: "🥚", navn: "Dyr", farve: "#d8a040" },
+  { id: "mods", ikon: "🧩", navn: "Mods", farve: "#8a4ad8" },
   { id: "andet", ikon: "📦", navn: "Andet", farve: "#7a7a9a" },
 ];
 const KAT_NAVNE = {
@@ -1550,8 +1566,47 @@ function maler(navn) {
       set(x, y, glans ? hvid(c, y === 3 ? 0.8 : 0.55) : glans2 ? hvid(c, 0.4) : lys(c, k * (1 + (r() - 0.5) * 0.03)));
     });
   };
+  if (type === "mod") return MODMØNSTRE[farve]?.(navn.split(":")[2]) || MØNSTRE.jord;
   return MØNSTRE[type] || MØNSTRE.jord;
 }
+// Mønstrene til mod-blokkene (mods.js): "mod:kabel:#farve", "mod:flag:#farve" osv.
+const MODMØNSTRE = {
+  // Strømkabel: sten med et kryds af kobber, der gløder, når der er strøm på
+  kabel: farve => (set, r) => {
+    MØNSTRE.sten(set, r);
+    const c = hex(farve);
+    alle((x, y) => { if ((x >= 6 && x <= 9) || (y >= 6 && y <= 9)) set(x, y, lys(c, (x === 6 || x === 9) && (y < 6 || y > 9) || (y === 6 || y === 9) && (x < 6 || x > 9) ? 0.7 : 1 + (r() - 0.5) * 0.15)); });
+  },
+  // Kontakt: en stenplade med en stor rund knap (rød = slukket, grøn = tændt)
+  kontakt: farve => (set, r) => {
+    MØNSTRE.sten(set, r);
+    const c = hex(farve);
+    alle((x, y) => {
+      const d = Math.hypot(x - 7.5, y - 7.5);
+      if (d < 6.2) set(x, y, hex("#3a3a40"));
+      if (d < 4.8) set(x, y, lys(c, d < 2 ? 1.25 : 1 - (y - 7.5) * 0.04));
+    });
+  },
+  // Faldlem: planker med jernbånd — åben er der kun rammen tilbage
+  faldlem: () => (set, r) => alle((x, y) => {
+    const bånd = y === 3 || y === 12 || x === 0 || x === 15 || y === 0 || y === 15;
+    set(x, y, bånd ? lys(hex("#4a4a52"), 1 + (r() - 0.5) * 0.1) : lys(hex(x % 4 === 3 ? "#5e3e22" : "#8a6234"), 1 + (r() - 0.5) * 0.14));
+  }),
+  faldlemÅben: () => set => alle((x, y) => set(x, y, [74, 74, 82], x <= 1 || x >= 14 ? 255 : 0)),
+  // Arbejdsbord: en bordplade med et gitter og værktøj på siden
+  // Heksegryde: sort jern med grøn, boblende suppe i toppen
+  grydeTop: () => (set, r) => alle((x, y) => {
+    const d = Math.hypot(x - 7.5, y - 7.5);
+    set(x, y, d > 6.5 ? lys(hex("#2a2a30"), 1 + (r() - 0.5) * 0.2) : lys(hex(r() < 0.12 ? "#d8ffb0" : "#5ae03a"), 1 + (r() - 0.5) * 0.3));
+  }),
+  grydeSide: () => (set, r) => alle((x, y) => set(x, y, y < 2 ? lys(hex("#5ae03a"), 1 + (r() - 0.5) * 0.3) : lys(hex(y === 2 || y === 13 ? "#4a4a55" : "#2a2a30"), 1 + (r() - 0.5) * 0.18))),
+  // Flag: en stang med et flag i en farve (målflaget er ternet)
+  flag: farve => set => alle((x, y) => {
+    const stang = x === 3 || x === 4, flag = x >= 5 && x <= 14 && y >= 1 && y <= 8;
+    const c = farve === "#ffffff" && flag && (Math.floor((x - 5) / 2) + Math.floor((y - 1) / 2)) % 2 ? hex("#1a1a1a") : hex(farve);
+    set(x, y, stang ? hex("#d8d8d8") : c, stang || flag ? 255 : 0);
+  }),
+};
 
 // ---------- Mønstre uden canvas (serverens kort og programikon) ----------
 // 16 × 16 pixels af et mønster som r, g, b, a efter hinanden. Bruger ingen canvas, så serveren også kan tegne med dem.
