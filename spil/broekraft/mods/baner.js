@@ -27,6 +27,7 @@ export function start(api) {
       tjek = [x, y, z]; Lyd.modLyd("flag");
       const p = api.tilSkærm({ x: x + 0.5, y: y + 1, z: z + 0.5 }); E.tekstPop(p.x, p.y, "✔ Checkpoint", { s: 32 });
     } else if (b.bane === "start") {
+      api.kerne.kald("ståAf");                                       // ned fra dragen: banen skal løbes
       if (sp.flyver) api.skiftFlyv();
       kører = true; t = 0; startNøgle = k; tjek = [x, y, z]; felt.style.display = "";
       Lyd.modLyd("flag"); besked(`🏁 Af sted! ${rekorder[k] ? `Rekorden er ${tid(rekorder[k])}` : "Find målflaget"}`, 2500);

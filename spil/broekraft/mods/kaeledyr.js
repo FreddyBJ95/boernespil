@@ -39,7 +39,7 @@ export function start(api) {
       mine.forEach((art, i) => { if (ARTER[art]) flok.lav(art, sp.pos.x + Math.cos(i * 2.1) * 1.6, sp.pos.y + 0.3, sp.pos.z + Math.sin(i * 2.1) * 1.6, { regel: "mit" }); });
     },
     tryk({ ray, hit, valgt }) {
-      const r = flok.ramt(ray, Math.min(5, hit ? hit.t + 0.4 : 5), v => v.vild || v.ven);
+      const r = flok.ramt(ray, Math.min(5 + api.kraft.række, hit ? hit.t + 0.4 : 99), v => IKON[v.art.id] && (v.vild || v.ven));   // kun ulv, kat og drageunge — riddere, titaner og ridedragen passer deres egne mods
       if (!r) return false;
       const v = r.v, harGodbid = valgt.v === "godbid";
       if (v.vild && !harGodbid) { besked(`${IKON[v.art.id]} Giv den en 🦴 godbid, så bliver den måske din ven`, 2500); return true; }

@@ -72,6 +72,7 @@ export function start(api) {
       return true;
     },
     monsterVæk(v) {
+      if (v.ven || v.vild) return;                                   // en titan eller et dyr, der faldt, er ikke et besejret monster
       api.gemt.modBesejret = ++besejret;
       if (v.art.boss) return;
       if (besejret === 1) besked(`⚔️ Du besejrede en ${v.art.navn.toLowerCase()}! Saml stjernerne og hjerterne op`, 3500);

@@ -9,6 +9,8 @@
 //  spring: springer frem mod en (edderkop) · skyder: { hver, fart, skade, farve, bue } = skyder efter en på afstand
 //  deler:  bliver til to af en anden art, når den dør · drop: [[ting, chance]] · boss: har livsbjælke foroven
 //  ven:    et kæledyr (følger barnet) · kæmper: går efter monstre · ild: puster ild efter monstre (drageungen)
+//  stor:   en titan (drejer og går tungt, og monstrene går efter den) · nærkamp: slår, selv om den også kan skyde
+//  slagR:  et slag rammer alle monstre så tæt på · højde: hvor højt over sit mål en flyver holder sig
 //  lyd:    en lyd fra lyd.js (modLyd eller dyrLyd) · b, h: hvor bred og høj den er (til sammenstød)
 
 import * as THREE from "../three.js";
@@ -16,7 +18,7 @@ import { byggDyr, lavSkygge, placerSkygge } from "../dyr.js";
 
 const PI = Math.PI;
 // Et menneskelignende monster: to ben, krop, to arme (frem = strakt frem som en zombie) og et hoved med ekstra dele
-function menneske({ hud, tøj, bukser, frem = true, arm = 4, ben = 4, hoved = [], ekstra = [] }) {
+export function menneske({ hud, tøj, bukser, frem = true, arm = 4, ben = 4, hoved = [], ekstra = [] }) {
   const a = arm / 2 + 4, armDel = frem
     ? s => ({ s: [arm, arm, 12], p: [s * a, 22, 4], f: hud, rolle: "arm" })
     : s => ({ s: [arm, 12, arm], p: [s * a, 18, 0], f: hud, rolle: "skulder", fase: s > 0 ? 0 : PI });
@@ -30,7 +32,7 @@ function menneske({ hud, tøj, bukser, frem = true, arm = 4, ben = 4, hoved = []
   ];
 }
 // To øjne, der lyser i mørket
-const glødøjne = (x, y, z, farve, str = 2) => [-1, 1].map(s => ({ s: [str, str, 0.5], p: [s * x, y, z], f: farve, lys: true }));
+export const glødøjne = (x, y, z, farve, str = 2) => [-1, 1].map(s => ({ s: [str, str, 0.5], p: [s * x, y, z], f: farve, lys: true }));
 const fireBen = (s, x, y, z, f) => [[-1, 1, 0], [1, 1, PI], [-1, -1, PI], [1, -1, 0]].map(([a, b, fase]) => ({ s, p: [a * x, y, b * z], f, rolle: "ben", fase }));
 
 export const ARTER = {
@@ -140,6 +142,85 @@ export const ARTER = {
     ] },
   ] },
 };
+
+// ---------- Toiletmonstrene (mods/toiletter.js): et toilet med et fjollet hoved, der stikker op af kummen ----------
+const PORCELÆN = "#f4f4f0", KANT = "#c8ccd4";
+const toiletDele = (hår = "#3ad84a", ekstra = []) => [
+  { s: [8, 5, 10], p: [0, 2.5, 0], f: KANT }, { s: [12, 7, 13], p: [0, 8.5, 1], f: PORCELÆN }, { s: [12.6, 1.2, 13.6], p: [0, 12.4, 1], f: KANT },
+  { s: [9, 0.6, 9], p: [0, 12.6, 1.5], f: "#5ab8f0" }, { s: [11, 12, 4], p: [0, 14, -7.5], f: PORCELÆN }, { s: [12, 1.5, 5], p: [0, 20.5, -7.5], f: KANT },
+  { s: [2.4, 1, 2.4], p: [3, 21.6, -7.5], f: "#b8bcc8" },
+  { s: [7, 8, 7], p: [0, 17, 1.5], f: "#f0b890", rolle: "hoved", børn: [
+    { s: [2.6, 2.6, 0.5], p: [-1.8, 18.6, 5.1], f: "#ffffff" }, { s: [2.6, 2.6, 0.5], p: [1.8, 18.6, 5.1], f: "#ffffff" },
+    { s: [1.1, 1.1, 0.5], p: [-1.4, 18.4, 5.3], f: "#16121c" }, { s: [1.1, 1.1, 0.5], p: [1.4, 18.9, 5.3], f: "#16121c" },
+    { s: [5, 2, 0.5], p: [0, 15.2, 5.1], f: "#2a0c0c" }, ...[-1.6, 0, 1.6].map(x => ({ s: [1.2, 1, 0.5], p: [x, 15.8, 5.3], f: "#ffffff" })),
+    { s: [2, 1.4, 1.4], p: [0.6, 14.2, 5.4], f: "#ff7aa0" },
+    { s: [3, 3, 3], p: [0, 22.2, 1.5], f: hår }, { s: [1.5, 2.5, 1.5], p: [-1.5, 23.6, 1], f: hår }, { s: [1.5, 3.5, 1.5], p: [1.2, 24, 2], f: hår },
+  ] },
+  ...ekstra,
+];
+const toiletDrop = n => [["stjerne", 1], ...Array(n).fill(["stjerne", 0.6]), ["hjerte", 0.25]];
+Object.assign(ARTER, {
+  toilet: { navn: "Toiletmonster", liv: 5, skade: 1, fart: 2.6, lyd: "glug", skala: 0.9, hud: "glat", hopper: true, b: 0.4, h: 1.4, drop: toiletDrop(0), dele: toiletDele() },
+  toiletflyv: { navn: "Flyvetoilet", liv: 4, skade: 1, fart: 4, lyd: "glug", skala: 0.8, hud: "glat", flyver: true, højde: 2.2, b: 0.4, h: 1.3, drop: toiletDrop(1),
+    skyder: { hver: 3, fart: 11, skade: 1, farve: "#5ab8f0", bue: 0.3, str: 0.2 }, hold: 6,
+    dele: toiletDele("#ff5ad8", [{ s: [1, 5, 1], p: [0, 24, -7.5], f: "#5a5a62" }, { s: [12, 0.8, 2.4], p: [-6, 26.5, -7.5], f: "#d8262a", rolle: "vinge" }, { s: [12, 0.8, 2.4], p: [6, 26.5, -7.5], f: "#d8262a", rolle: "vinge" }]) },
+  toiletstor: { navn: "Stort toiletmonster", liv: 22, skade: 3, fart: 2.2, lyd: "glug", skala: 2.4, hud: "glat", hopper: true, syn: 34, når: 2.6, b: 0.95, h: 3.6, drop: toiletDrop(5),
+    skyder: { hver: 3.2, fart: 12, skade: 2, farve: "#f4f4f0", bue: 1.2, str: 0.4, afstand: 6 }, nærkamp: true, dele: toiletDele("#ffd23f") },
+  kaempetoilet: { navn: "Kæmpetoilettet", liv: 160, skade: 5, fart: 2.4, lyd: "brøl", skala: 5.2, hud: "glat", boss: true, smadrer: true, tramp: true, syn: 80, når: 5.5, b: 1.9, h: 7.8,
+    skyder: { hver: 2.6, fart: 14, skade: 3, farve: "#5ab8f0", bue: 1.5, str: 0.8, afstand: 10 }, drop: [["stjerne", 40], ["hjerte", 1], ["hjerte", 1], ["hjerte", 1], ["hjerte", 1]], dele: toiletDele("#d8262a") },
+});
+
+// ---------- Titanerne (mods/titaner.js og mintitan.js): kæmper på ti blokkes højde, bygget af valgfri dele ----------
+//  valg: { farve, hoved: hjelm | horn | krone | robot, arme: næver | kanoner | klør | sværd, øje: lysets farve }
+export function titanDele({ farve = "#3a6ad8", hoved = "hjelm", arme = "næver", øje = "#7ae8ff" } = {}) {
+  const c = new THREE.Color(farve), mørk = "#" + c.clone().multiplyScalar(0.55).getHexString(), lys = "#" + c.clone().lerp(new THREE.Color("#ffffff"), 0.45).getHexString();
+  const hånd = s => ({
+    næver: [{ s: [6.4, 5.5, 6.8], p: [s * 8.5, 9, 0], f: mørk }],
+    kanoner: [{ s: [5.4, 7, 5.4], p: [s * 8.5, 9, 0], f: "#3a3e48" }, { s: [3, 1, 3], p: [s * 8.5, 5.2, 0], f: øje, lys: true }],
+    klør: [{ s: [5, 3, 5.4], p: [s * 8.5, 10.5, 0], f: mørk }, ...[-1.6, 0, 1.6].map(k => ({ s: [1.1, 5, 1.1], p: [s * 8.5 + k, 7, 1.5], f: "#f0ead8" }))],
+    sværd: [{ s: [5, 3.5, 5.4], p: [s * 8.5, 10, 0], f: mørk }, { s: [1.2, 3, 17], p: [s * 8.5, 9.5, 10], f: lys }, { s: [4, 4, 1.2], p: [s * 8.5, 9.5, 2.4], f: "#f0c020" }],
+  }[arme] || []);
+  const top = {
+    hjelm: [{ s: [8.6, 3.4, 8.6], p: [0, 32.2, 0.5], f: mørk }, { s: [7, 2, 0.6], p: [0, 29.6, 4.7], f: "#16121c" }, { s: [1.4, 4, 5], p: [0, 35, 0.5], f: lys }],
+    horn: [{ s: [2, 2, 2], p: [-4.5, 33, 0.5], f: "#f0ead8" }, { s: [1.4, 3, 1.4], p: [-5.6, 35, 0.5], f: "#f0ead8" }, { s: [2, 2, 2], p: [4.5, 33, 0.5], f: "#f0ead8" }, { s: [1.4, 3, 1.4], p: [5.6, 35, 0.5], f: "#f0ead8" },
+      { s: [5, 1.4, 0.6], p: [0, 27, 4.7], f: "#16121c" }],
+    krone: [{ s: [8.8, 1.6, 8.8], p: [0, 34, 0.5], f: "#f0c020" }, ...[-3.4, 0, 3.4].flatMap(x => [-3.4, 3.4].map(z => ({ s: [1.6, 2.6, 1.6], p: [x, 36, 0.5 + z], f: "#f0c020" }))), { s: [1.4, 1.4, 0.6], p: [0, 34, 5], f: "#d8262a", lys: true }],
+    robot: [{ s: [1, 4, 1], p: [0, 35.5, 0.5], f: "#9aa3ad" }, { s: [2, 2, 2], p: [0, 38, 0.5], f: øje, lys: true }, { s: [1.6, 4, 3], p: [-4.8, 29.5, 0.5], f: "#9aa3ad" }, { s: [1.6, 4, 3], p: [4.8, 29.5, 0.5], f: "#9aa3ad" },
+      { s: [6, 1.4, 0.6], p: [0, 27, 4.7], f: øje, lys: true }],
+  }[hoved] || [];
+  return [
+    { s: [12, 12, 7], p: [0, 19, 0], f: farve }, { s: [9, 3, 6], p: [0, 12, 0], f: mørk }, { s: [4, 4, 0.6], p: [0, 20, 3.7], f: øje, lys: true },
+    { s: [10, 1.6, 7.4], p: [0, 15, 0], f: mørk }, { s: [3, 10, 3], p: [0, 19, -4.5], f: mørk },
+    ...[-1, 1].map(s => ({ s: [4.6, 11, 5], p: [s * 3, 5.5, 0], f: farve, rolle: "ben", fase: s > 0 ? PI : 0, børn: [{ s: [5.6, 2.6, 7.4], p: [s * 3, 1.3, 1], f: mørk }, { s: [5, 2.4, 0.8], p: [s * 3, 7, 2.6], f: lys }] })),
+    ...[-1, 1].map(s => ({ s: [4.6, 12, 5], p: [s * 8.5, 18, 0], f: farve, rolle: "skulder", fase: s > 0 ? 0 : PI, børn: [{ s: [6.6, 3.4, 7], p: [s * 8.8, 24.6, 0], f: mørk }, ...hånd(s)] })),
+    { s: [8, 8, 8], p: [0, 29.5, 0.5], f: lys, rolle: "hoved", børn: [...glødøjne(2, 30.2, 4.7, øje, 2), ...top] },
+  ];
+}
+const titan = (navn, valg, mere) => ({ navn, liv: 120, skade: 8, fart: 3.4, lyd: "brøl", slagLyd: "dunk", skala: 4.6, hud: "hud", stor: true, ven: true, kæmper: true, nærkamp: true,
+  syn: 30, når: 4.8, slagR: 5, b: 1.5, h: 9.6, dele: titanDele(valg), ...mere });
+Object.assign(ARTER, {
+  lyntitan: titan("Lyntitanen", { farve: "#3a6ad8", hoved: "robot", arme: "kanoner", øje: "#ffe85a" }, { skyder: { hver: 1.6, fart: 26, skade: 6, farve: "#ffe85a", bue: 0, str: 0.5 } }),
+  ildtitan: titan("Ildtitanen", { farve: "#c8361a", hoved: "horn", arme: "næver", øje: "#ffb02e" }, { skade: 11, skyder: { hver: 2.6, fart: 15, skade: 5, farve: "#ff8c1a", bue: 0, str: 0.7, ild: true } }),
+  istitan: titan("Istitanen", { farve: "#7ad0e8", hoved: "krone", arme: "sværd", øje: "#ffffff" }, { fart: 4.2, skade: 9, slagR: 7 }),
+  skyggetitan: { ...titan("Skyggetitanen", { farve: "#2a2434", hoved: "horn", arme: "klør", øje: "#ff2a2a" }), ven: false, kæmper: false, boss: true, tramp: true, smadrer: true, liv: 110, skade: 4, fart: 2.6, syn: 60,
+    skyder: { hver: 3, fart: 15, skade: 3, farve: "#ff2a2a", bue: 0, str: 0.5, afstand: 9 }, drop: [["stjerne", 30], ["hjerte", 1], ["hjerte", 1], ["hjerte", 1]] },
+  // ---------- Ridderne (mods/riddere.js) ----------
+  ridder: { navn: "Ridder", liv: 16, skade: 4, fart: 4.4, lyd: "klang", slagLyd: "klang", skala: 0.95, hud: "hud", ven: true, kæmper: true, når: 1.8, syn: 14, dele: menneske({
+    hud: "#b8c0cc", tøj: "#9aa3ad", bukser: "#6a7480", frem: false,
+    hoved: [{ s: [8.4, 3, 8.4], p: [0, 31, 0], f: "#8a94a0" }, { s: [6, 1.4, 0.5], p: [0, 28.6, 4.1], f: "#16121c" }, { s: [1.4, 5, 3], p: [0, 34.5, -1], f: "#d8262a" }],
+    ekstra: [{ s: [5, 6, 0.5], p: [0, 19, 2.2], f: "#d8262a" }, { s: [1, 3, 14], p: [6, 13.5, 6], f: "#eef2f6" }, { s: [1.4, 9, 7], p: [-7.4, 18, 1], f: "#3a6ad8" }],
+  }) },
+  // ---------- Ufoen (mods/ufo.js): en flyvende tallerken, der skyder grønne stråler ----------
+  ufo: { navn: "Ufo", liv: 14, skade: 2, fart: 5, lyd: "tryl", skala: 1.5, hud: "glat", flyver: true, højde: 6, hold: 5, syn: 40, b: 1.3, h: 1.2,
+    skyder: { hver: 2.2, fart: 16, skade: 2, farve: "#6aff4a", bue: 0, str: 0.25 }, drop: [["stjerne", 6], ["hjerte", 0.5]], dele: [
+      { s: [26, 3, 26], p: [0, 5, 0], f: "#9aa3ad" }, { s: [18, 3, 18], p: [0, 2.5, 0], f: "#6a7480" }, { s: [20, 2, 20], p: [0, 7.5, 0], f: "#b8c0cc" },
+      { s: [10, 6, 10], p: [0, 11, 0], f: "#7ae8ff", gennemsigtig: 0.55 }, { s: [4, 4, 4], p: [0, 10.5, 0], f: "#5ae03a" }, ...glødøjne(1, 11, 2.1, "#16121c", 1),
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ s: [2, 1.4, 2], p: [Math.cos(i / 8 * PI * 2) * 11, 5, Math.sin(i / 8 * PI * 2) * 11], f: i % 2 ? "#ffe85a" : "#ff5ad8", lys: true })),
+      { s: [5, 1, 5], p: [0, 0.6, 0], f: "#6aff4a", lys: true },
+    ] },
+});
+// ---------- Dragen, man kan ride på (mods/drage.js): drageungen som voksen ----------
+ARTER.drage = { ...ARTER.drageunge, navn: "Drage", skala: 2.6, liv: 40, skade: 5, fart: 6, b: 0.9, h: 2.2, syn: 20 };
 ARTER.slimlille.dele = ARTER.slim.dele;
 for (const [id, a] of Object.entries(ARTER)) a.id = id;
 
@@ -268,7 +349,7 @@ export class Væsner {
   // Barnet trykker: rammer strålen et monster, får det et slag (sværdet slår hårdere og rammer flere)
   tryk({ ray, hit, valgt, værk }) {
     if (værk && !værk.slag && (værk.våben || værk.mod)) return false;         // gevær, bue og drikke passer sig selv
-    const slag = værk?.slag || (valgt.hammer ? 2 : 1), nå = værk?.nå || 4.2;
+    const slag = værk?.slag || (valgt.hammer ? 2 : 1), nå = (værk?.nå || 4.2) + this.api.kraft.række;   // længere, når kameraet er ude
     const ramt = this.ramt(ray, Math.min(nå, hit ? hit.t + 0.4 : nå));
     if (!ramt) return false;
     const { sp, Lyd } = this.api;
@@ -397,31 +478,37 @@ export class Væsner {
     const afstSp = Math.hypot(sp.pos.x - v.pos.x, sp.pos.z - v.pos.z);
     if (afstSp > 80 && !v.ven && !a.boss) { this.fjern(v); return; }                    // for langt væk: glem det
     if (!verden.hentet(Math.floor(v.pos.x), Math.floor(v.pos.z))) return;
+    if (v.frossen > 0) { v.frossen -= dt; v.gårNu = 0; return; }                         // frosset til is (Superkræfter)
     if ((v.lydT -= dt) <= 0) { v.lydT = 6 + Math.random() * 9; if (afstSp < 18 && !v.sidder) this.lyd(v); }
 
     // Hvem går det efter? Monstre: barnet. Kæledyr: det nærmeste monster — ellers følger de barnet.
-    let mål = null, målAfst = Infinity, fjende = null;
+    let mål = null, målAfst = Infinity, fjende = null, målV = null;
     if (v.ven) {
-      if (a.kæmper || a.ild) for (const u of this.alle) { if (u.ven || u.vild) continue; const d = u.pos.distanceTo(v.pos); if (d < 11 && d < målAfst) { fjende = u; målAfst = d; } }
+      if (a.kæmper || a.ild) for (const u of this.alle) { if (u.ven || u.vild) continue; const d = u.pos.distanceTo(v.pos); if (d < (a.syn || 11) && d < målAfst) { fjende = u; målAfst = d; } }
       mål = fjende ? fjende.pos : v.sidder ? null : sp.pos; if (!fjende) målAfst = afstSp;
       if (afstSp > 28 && !v.sidder && !this.api.kører()) { v.pos.set(sp.pos.x - Math.sin(sp.yaw) * -1.5, sp.pos.y + 0.5, sp.pos.z - Math.cos(sp.yaw) * -1.5); v.vel.set(0, 0, 0); }   // kom her!
     } else if (!v.vild && !kraft.usynlig && afstSp < (a.syn || 22) && Math.abs(sp.pos.y - v.pos.y) < 14) { mål = sp.pos; målAfst = afstSp; }
+    if (!v.ven && !v.vild) for (const u of this.alle) {                                  // monstrene går efter en titan, hvis den er nærmere
+      if (!u.ven || !u.art.stor) continue;
+      const d = Math.hypot(u.pos.x - v.pos.x, u.pos.z - v.pos.z);
+      if (d < (a.syn || 22) && d < målAfst) { mål = u.pos; målAfst = d; målV = u; }
+    }
     if (v.bange > 0) v.bange -= dt;
 
     // Hvor vil det hen?
     let fart = a.fart * (v.vred ? 1.4 : 1), gåYaw = v.yaw, gå = false;
     if (mål) {
       gåYaw = Math.atan2(mål.x - v.pos.x, mål.z - v.pos.z);
-      const hold = v.ven && !fjende ? 2.6 : a.skyder && !a.tramp ? a.hold || 7 : a.ild && fjende ? 4.5 : Math.max(1.05, (a.når || 1.5) * 0.8);
+      const hold = (målV?.b || fjende?.b || 0) + (v.ven && !fjende ? 2.6 + v.b * 2 : a.skyder && !a.tramp && !a.nærkamp ? a.hold || 7 : a.ild && fjende ? 4.5 : Math.max(1.05, (a.når || 1.5) * 0.8));
       gå = målAfst > hold;
-      if (a.skyder && !a.tramp && målAfst < hold - 2.5) { gåYaw += PI; gå = true; }        // skytter trækker sig lidt væk
+      if (a.skyder && !a.tramp && !a.nærkamp && målAfst < hold - 2.5) { gåYaw += PI; gå = true; }        // skytter trækker sig lidt væk
       if (v.bange > 0) { gåYaw += PI; gå = true; }
       if (v.ven && !fjende && målAfst < 6) fart *= 0.55;
     } else if (!v.sidder) {                                                                 // ingen at gå efter: lunt rundt
       if ((v.vandrT -= dt) <= 0) { v.vandrT = 2 + Math.random() * 4; v.vandrYaw = Math.random() * PI * 2; v.vandrer = Math.random() < 0.6; }
       gåYaw = v.vandrYaw; gå = v.vandrer; fart *= 0.4;
     }
-    v.yaw = drejMod(v.yaw, gåYaw, Math.min(1, dt * (a.boss ? 2.5 : 6)));
+    v.yaw = drejMod(v.yaw, gåYaw, Math.min(1, dt * (a.boss || a.stor ? 2.5 : 6)));
     const vx = gå ? Math.sin(v.yaw) * fart : 0, vz = gå ? Math.cos(v.yaw) * fart : 0;
 
     // Bevægelsen: svæv gennem vægge, flyv, hop — eller gå og hop op ad trin
@@ -432,7 +519,7 @@ export class Væsner {
       v.jord = false;
     } else {
       if (a.flyver) {
-        const my = mål ? mål.y + (v.ven && !fjende ? 1.6 : 0.9) + Math.sin(v.t * 3) * 0.4 : v.pos.y + Math.sin(v.t) * 0.3;
+        const my = mål ? mål.y + (a.højde ?? (v.ven && !fjende ? 1.6 : 0.9)) + Math.sin(v.t * 3) * 0.4 : v.pos.y + Math.sin(v.t) * 0.3;
         v.vel.set(vx + Math.sin(v.t * 2.3) * 0.6, Math.max(-3, Math.min(3, (my - v.pos.y) * 2)), vz + Math.cos(v.t * 1.9) * 0.6);
       } else {
         const greb = v.jord ? 10 : 2;
@@ -445,7 +532,7 @@ export class Væsner {
       const r = verden.bevæg(v.pos, tmp.set(v.vel.x + v.skub.x, v.vel.y, v.vel.z + v.skub.z).multiplyScalar(dt), v.b, v.h);
       if (r.jord) v.vel.y = 0;
       if (r.loft) v.vel.y = Math.min(0, v.vel.y);
-      if (r.væg && r.jord && gå && !a.flyver) v.vel.y = a.boss ? 11 : 8.2;                 // hop op ad trinnet
+      if (r.væg && r.jord && gå && !a.flyver) v.vel.y = a.boss || a.stor ? 11 : 8.2;                 // hop op ad trinnet
       if (a.smadrer && r.væg && gå) { if ((v.fastT = (v.fastT || 0) + dt) > 0.7) { v.fastT = 0; this.smadr(v); } } else v.fastT = 0;
       v.jord = r.jord;
       if (v.pos.y < -12) { this.fjern(v); return; }
@@ -457,11 +544,19 @@ export class Væsner {
       const nå = a.når || 1.5, højde = Math.abs(mål.y - v.pos.y);
       if (v.ven) {
         if (fjende && a.ild && målAfst < 8 && v.skudT <= 0) { v.skudT = 1.3; this.skyd(tmp.copy(v.pos).setY(v.pos.y + v.h * 0.7), tmp2.copy(fjende.pos).setY(fjende.pos.y + fjende.h * 0.5).sub(tmp), { fart: 12, skade: 3, farve: "#ff8c1a", bue: 0, str: 0.25, ven: true, ild: true, liv: 1 }); this.api.Lyd.modLyd("ildpust", afstSp); }
-        else if (fjende && a.kæmper && målAfst < 1.5 && højde < 2) { v.angrebT = 0.9; v.slår = 1; this.skad(fjende, a.skade, v.pos, 4); this.api.Lyd.modLyd("vov", afstSp); }
-      } else if (målAfst < nå && højde < (a.boss ? 4 : 2)) {
+        else if (fjende && a.kæmper && målAfst < (a.når || 1.5) + fjende.b && højde < Math.max(2, v.h)) {
+          v.angrebT = a.stor ? 1.3 : 0.9; v.slår = 1; this.skad(fjende, a.skade, v.pos, a.stor ? 9 : 4); this.api.Lyd.modLyd(a.slagLyd || "vov", afstSp);
+          if (a.slagR) { for (const u of this.fjender) if (u !== fjende && u.pos.distanceTo(fjende.pos) < a.slagR) this.skad(u, Math.ceil(a.skade / 2), v.pos, 7); if (afstSp < 20) this.api.ryst(0.3); }
+        } else if (fjende && a.skyder && v.skudT <= 0 && målAfst > 3 && målAfst < 18) {                      // titanens stråle
+          v.skudT = a.skyder.hver; v.slår = 1;
+          this.skyd(tmp.copy(v.pos).setY(v.pos.y + v.h * 0.8), tmp2.copy(fjende.pos).setY(fjende.pos.y + fjende.h * 0.5).sub(tmp), { ...a.skyder, ven: true });
+          this.api.Lyd.modLyd("zap", afstSp);
+        }
+      } else if (målAfst < nå + (målV?.b || 0) && højde < (a.boss ? 4 : 2)) {
         v.angrebT = a.boss ? 1.6 : 1.1; v.slår = 1;
-        if (a.tramp) this.tramp(v); else this.api.skadSpiller(a.skade, v.pos);
-      } else if (a.skyder && v.skudT <= 0 && målAfst > (a.skyder.afstand || 3) && målAfst < 20) {
+        if (målV) { this.skad(målV, a.skade, v.pos, 1); if (a.tramp) this.tramp(v); }
+        else if (a.tramp) this.tramp(v); else this.api.skadSpiller(a.skade, v.pos);
+      } else if (a.skyder && !målV && v.skudT <= 0 && målAfst > (a.skyder.afstand || 3) && målAfst < 20) {
         v.skudT = a.skyder.hver * (0.8 + Math.random() * 0.4) * (v.vred ? 0.55 : 1); v.slår = 1;
         tmp.copy(v.pos).setY(v.pos.y + v.h * 0.75);
         const t = målAfst / a.skyder.fart;                                                 // sigt lidt foran barnet
@@ -501,7 +596,7 @@ export class Væsner {
   // ---------- Tegn væsnet: ben, arme og vinger bevæger sig, og det bliver rødt et øjeblik, når det bliver ramt ----------
   vis(v, dt) {
     const u = v.model.userData, a = v.art, fart = v.gårNu || 0;
-    v.fase += fart * dt * (a.boss ? 1.6 : 4.5);
+    v.fase += fart * dt * (a.boss || a.stor ? 1.6 : 4.5);
     for (const b of u.ben) b.rotation.x = Math.sin(v.fase + b.userData.fase) * 0.7 * Math.min(1, fart);
     for (const s of u.skulder) s.rotation.x = Math.sin(v.fase + s.userData.fase) * 0.6 * Math.min(1, fart) - v.slår * 1.5;
     for (const r of u.arm) r.rotation.x = Math.sin(v.t * 2.5 + r.userData.side) * 0.12 - v.slår * 0.9;
@@ -513,7 +608,7 @@ export class Væsner {
     for (const h of u.hoved) h.rotation.x = Math.sin(v.t * 2) * 0.05 - v.slår * 0.3;
     v.rød = Math.max(0, v.rød - dt);
     if (v.rød > 0 !== v.erRød) { v.erRød = v.rød > 0; v.mat.forEach((m, i) => m.color.setHex(v.erRød ? 0xff6060 : v.grund[i])); }
-    const k = a.skala || 1, sid = v.sidder ? 0.82 : 1, hop = a.hopper ? (v.jord ? 0.85 : 1.15) : 1;
+    const k = v.skala ?? (a.skala || 1), sid = v.sidder ? 0.82 : 1, hop = a.hopper ? (v.jord ? 0.85 : 1.15) : 1;
     v.model.scale.set(k / Math.sqrt(hop), k * hop * sid, k / Math.sqrt(hop));
     v.model.position.copy(v.pos);
     if (a.svæver) v.model.position.y += Math.sin(v.t * 2) * 0.08;
@@ -537,4 +632,52 @@ export function natKlar(api, tekst) {
   if (cfg.altidNat || dagNat.tilstand !== "dag" || gemt.modNat) return;
   gemt.modNat = true; api.sætDøgn("cyklus"); api.gemSnart();
   setTimeout(() => api.besked(tekst, 5500), 7000);
+}
+
+
+// ---------- Fælles hjælpere til de mods, der har en boss eller lyn ----------
+// Livsbjælken foroven til en boss (Stentrolden har sin egen i boss.js)
+export function bossBjælke(tekst) {
+  let søjle = document.getElementById("modBosser");
+  if (!søjle) {
+    const stil = document.createElement("style");
+    stil.textContent = `#modBosser { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; gap: 4px; align-items: center; pointer-events: none;
+        color: #fff; text-shadow: 2px 2px 0 #000; text-align: center; }
+      .mod-boss2 { font-size: 20px; white-space: nowrap; }
+      .mod-boss2 i { display: block; width: min(46vw, 420px); height: 16px; background: #200808; border: 3px solid #111; margin-top: 2px; }
+      .mod-boss2 b { display: block; height: 100%; width: 100%; background: linear-gradient(#5ab8f0, #2a5ac8); transition: width .2s; }
+      .mod-boss2.rød b { background: linear-gradient(#ff8a3a, #c8261a); } .mod-boss2.vred b { background: linear-gradient(#ff3ad8, #a01ac8); }
+      body:not(.i-gang) #modBosser { display: none; }`;
+    document.head.appendChild(stil);
+    søjle = document.createElement("div"); søjle.id = "modBosser"; document.body.appendChild(søjle);
+  }
+  const el = document.createElement("div"); el.className = "mod-boss2"; el.innerHTML = `<span></span><i><b></b></i>`; el.style.display = "none";
+  el.firstChild.textContent = tekst; søjle.appendChild(el);
+  const fyld = el.querySelector("b");
+  return { el, vis: til => { el.style.display = til ? "" : "none"; }, sæt: k => { fyld.style.width = Math.max(0, k * 100) + "%"; } };
+}
+// En linje tekst i samme søjle som boss-bjælkerne (fx "Bølge 3 · 5 tilbage")
+export function bossTekst() { const b = bossBjælke(""); b.el.querySelector("i").remove(); b.vis(true); return b.el.firstChild; }
+// Et lyn fra himlen ned til (x, y, z): en hvid zigzag, et glimt, et brag — og monstre tæt på bliver ramt
+const lynMat = new THREE.LineBasicMaterial({ color: "#f4f8ff", fog: false });
+export function lynNed(api, x, y, z, skade = 12, R = 3) {
+  const punkter = [];
+  for (let h = 0; h <= 1; h += 0.07) punkter.push(new THREE.Vector3(x + (Math.random() - 0.5) * 3 * h, y + h * 50, z + (Math.random() - 0.5) * 3 * h));
+  const streg = new THREE.Line(new THREE.BufferGeometry().setFromPoints(punkter), lynMat);
+  api.scene.add(streg); setTimeout(() => { api.scene.remove(streg); streg.geometry.dispose(); }, 200);
+  const afst = Math.hypot(x - api.sp.pos.x, z - api.sp.pos.z);
+  api.Lyd.modLyd("lyn", afst * 0.5); api.himmelBlink(new THREE.Color("#ffffff"), 1.5); if (afst < 20) api.ryst(0.4);
+  for (let i = 0; i < 20; i++) api.partikel(x, y, z, ILD[i % 2], (Math.random() - 0.5) * 6, 2 + Math.random() * 5, (Math.random() - 0.5) * 6, 0.7, 0.8, 1.2);
+  for (const v of [...(api.væsner?.fjender || [])]) if (Math.hypot(v.pos.x - x, v.pos.z - z) < R && Math.abs(v.pos.y - y) < R + v.h) api.væsner.skad(v, skade, { x, z }, 6);
+}
+// En lysstråle fra et punkt til et andet (laserøjne og titanens laser): to tynde streger, der er væk igen efter et øjeblik
+export function stråle(api, fra, til, farve = "#ff2a2a") {
+  const mat = new THREE.LineBasicMaterial({ color: farve, fog: false }), streger = [];
+  for (const d of [-0.12, 0.12]) {
+    const s = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(fra.x + d, fra.y, fra.z + d), new THREE.Vector3(til.x, til.y, til.z)]), mat);
+    api.scene.add(s); streger.push(s);
+  }
+  setTimeout(() => { for (const s of streger) { api.scene.remove(s); s.geometry.dispose(); } mat.dispose(); }, 130);
+  const c = new THREE.Color(farve);
+  for (let i = 0; i < 10; i++) api.partikel(til.x, til.y, til.z, c, (Math.random() - 0.5) * 4, Math.random() * 4, (Math.random() - 0.5) * 4, 0.4, 0.6, 0.8);
 }

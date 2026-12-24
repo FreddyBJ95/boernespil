@@ -49,7 +49,7 @@ export function start(api) {
         api.luk("modGryde"); Lyd.modLyd("bobl");
         const farve = new THREE.Color(d.farve);
         for (let i = 0; i < 26; i++) partikel(hit.x + 0.2 + Math.random() * 0.6, hit.y + 1, hit.z + 0.2 + Math.random() * 0.6, farve, (Math.random() - 0.5) * 0.8, 1 + Math.random() * 2.5, (Math.random() - 0.5) * 0.8, 1, -0.06, 1.2);
-        setTimeout(() => { const nr = gemt.hotbar.findIndex(s => s.v === "flaske"); if (nr >= 0) gemt.valgt = nr; skiftTing("drik_" + id); Lyd.modLyd("tryl"); besked(`${d.ikon} ${d.navn} er klar. Tryk for at drikke den`, 3000); }, 900);
+        setTimeout(() => { const nr = gemt.hotbar.findIndex(s => s.v === "flaske"); if (nr >= 0) { gemt.valgt = nr; skiftTing("drik_" + id); } else api.givBlok("v:drik_" + id); Lyd.modLyd("tryl"); besked(`${d.ikon} ${d.navn} er klar. Tryk for at drikke den`, 3000); }, 900);
       });
       w.krop.appendChild(k);
     }
