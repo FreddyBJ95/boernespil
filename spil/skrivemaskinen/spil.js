@@ -1,75 +1,41 @@
 // ===== Skrivemaskinen: skriv bogstaver og ord, og hør dem læst op =====
-// To lege: ✏️ skriv selv (alt bliver læst op) og 🎯 skriv ordet (billedet viser, hvad der skal stå).
+// Tre lege: ✏️ skriv selv (alt bliver læst op), 🎯 skriv ordet (billedet viser, hvad der skal stå)
+// og 🔎 find bogstavet (stemmen siger et bogstav, og man finder det på tastaturet).
 import { tegnBlok, harBlok, MATERIALER } from "./blokskrift.js";
 import { TASTELYD, SEJRSLYD } from "./lyd.js";
+import { TEMAER, SKRIFTER, EKSTRA, TRYLLEORD } from "./ord.js";
 
 const Effekter = window.Effekter;
 const $ = id => document.getElementById(id);
 const ark = $("ark"), billede = $("billede"), hjælp = $("hjælp"), tastatur = $("tastatur");
-
-// ---------- Temaerne: hvert tema har sine egne farver, sin skrifttype og sine ord ----------
-const TEMAER = {
-  broekraft: {
-    navn: "Broekraft", ikon: "⛏️", skrift: "blokke", point: "💎", tastelyd: "klik", sejr: "brag", gnister: ["💥", "🧨", "🔥", "💎"], farver: ["#3f9a22", "#6b6b6b", "#12a9ae", "#d99a00", "#e0400f", "#8a5a2b"],
-    ord: [["KO", "🐮"], ["TNT", "🧨"], ["ILD", "🔥"], ["SNE", "❄️"], ["HUS", "🏠"], ["TOG", "🚂"], ["FÅR", "🐑"], ["TRÆ", "🌳"], ["GRIS", "🐷"],
-      ["STEN", "🪨"], ["LAVA", "🌋"], ["VAND", "💧"], ["HØNE", "🐔"], ["SENG", "🛏️"], ["BOMBE", "💣"], ["HAKKE", "⛏️"], ["SVÆRD", "🗡️"], ["RAKET", "🚀"], ["ZOMBIE", "🧟"], ["DIAMANT", "💎"], ["KAMPVOGN", "🪖"]],
-  },
-  fart: {
-    navn: "Fuld fart", ikon: "🏎️", skrift: "ild", point: "🏆", tastelyd: "motor", sejr: "vroom", gnister: ["🔥", "💨", "🏁", "⚡"],
-    farver: ["#ffb020", "#ff5a1f", "#fff200", "#ff2d2d", "#ffffff"],
-    ord: [["BIL", "🚗"], ["FLY", "✈️"], ["TOG", "🚂"], ["HJUL", "🛞"], ["RACER", "🏎️"], ["MOTOR", "⚙️"], ["POKAL", "🏆"], ["GRAVKO", "🚜"],
-      ["POLITI", "🚓"], ["LASTBIL", "🚚"], ["BRANDBIL", "🚒"], ["MOTORCYKEL", "🏍️"], ["HELIKOPTER", "🚁"], ["MONSTERTRUCK", "🛻"]],
-  },
-  dino: {
-    navn: "Dinoland", ikon: "🦖", skrift: "tusch", point: "🦴", tastelyd: "tramp", sejr: "brøl", gnister: ["🦴", "🌋", "🔥", "🦖"],
-    farver: ["#9be03a", "#ffb020", "#ff6a3d", "#5fe0c0", "#ffe14a"],
-    ord: [["HAJ", "🦈"], ["ULV", "🐺"], ["ÆG", "🥚"], ["DINO", "🦖"], ["LØVE", "🦁"], ["ØGLE", "🦎"], ["TAND", "🦷"], ["TIGER", "🐯"], ["DRAGE", "🐉"],
-      ["BJØRN", "🐻"], ["SLANGE", "🐍"], ["VULKAN", "🌋"], ["GORILLA", "🦍"], ["SKORPION", "🦂"], ["KROKODILLE", "🐊"]],
-  },
-  rummet: {
-    navn: "Rummet", ikon: "🚀", skrift: "robot", point: "👽", tastelyd: "laser", sejr: "lasere", gnister: ["⚡", "💫", "🚀", "🛸"], farver: ["#7df3ff", "#ff7df0", "#b8ff6a", "#ffe14a", "#9fb4ff"],
-    ord: [["SOL", "☀️"], ["UFO", "🛸"], ["MÅNE", "🌙"], ["JORD", "🌍"], ["RAKET", "🚀"], ["ROBOT", "🤖"], ["LASER", "🔫"], ["KOMET", "☄️"], ["PLANET", "🪐"],
-      ["STJERNE", "⭐"], ["RUMVÆSEN", "👽"]],
-  },
-  enhjoerning: {
-    navn: "Enhjørning", ikon: "🦄", skrift: "haand", point: "⭐", tastelyd: "pop", sejr: "fest", gnister: ["✨", "💖", "🌈", "⭐"], farver: ["#ff4fa8", "#b04cff", "#ff8a3d", "#2bb8ff", "#ff5c7a", "#8a5cff"],
-    ord: [["FE", "🧚"], ["KAT", "🐱"], ["SLOT", "🏰"], ["KAGE", "🎂"], ["KRONE", "👑"], ["HJERTE", "💖"], ["BLOMST", "🌸"], ["STJERNE", "⭐"],
-      ["REGNBUE", "🌈"], ["JORDBÆR", "🍓"], ["ENHJØRNING", "🦄"], ["SOMMERFUGL", "🦋"]],
-  },
-};
-
-// ---------- Skrifttyperne (alle findes på iPad i forvejen, så de virker uden net) ----------
-const SKRIFTER = [
-  { id: "blokke", navn: "Blokke", ikon: "🧱" },
-  { id: "ild", navn: "Ild", ikon: "🔥", familie: '"DIN Condensed", "Avenir Next Condensed", "Arial Narrow", Impact, sans-serif' },
-  { id: "staal", navn: "Stål", ikon: "⚔️", familie: 'Copperplate, Rockwell, "Arial Black", serif' },
-  { id: "robot", navn: "Robot", ikon: "🤖", familie: 'Menlo, "Courier New", monospace' },
-  { id: "rund", navn: "Rund", familie: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif' },
-  { id: "tusch", navn: "Tusch", familie: '"Marker Felt", "Comic Sans MS", fantasy' },
-  { id: "kridt", navn: "Kridt", familie: 'Chalkduster, "Chalkboard SE", "Comic Sans MS", cursive', farver: ["#fff", "#ffe98a", "#ffb3d1", "#a8e9ff", "#b9f5a6"] },
-  { id: "haand", navn: "Håndskrift", familie: '"Bradley Hand", Noteworthy, "Segoe Print", cursive' },
-  { id: "skrivemaskine", navn: "Skrivemaskine", familie: '"American Typewriter", "Courier New", monospace' },
-  { id: "eventyr", navn: "Eventyr", familie: 'Papyrus, "Luminari", fantasy' },
-];
 const BLOKKE = Object.keys(MATERIALER);     // græs, sten, diamant … skifter fra bogstav til bogstav
+const tilfældigFra = liste => liste[Math.floor(Math.random() * liste.length)];
 
 // Alle ord med billede, så et ord man selv skriver, også får sit billede
-const BILLEDER = new Map(Object.values(TEMAER).flatMap(t => t.ord));
+const ALLE_ORD = [...Object.values(TEMAER).flatMap(t => t.ord), ...EKSTRA];
+const BILLEDER = new Map(ALLE_ORD);
+// Ordene sorteret efter første bogstav: "B som i BIL" i 🔎-legen
+const ORD_MED = new Map();
+for (const par of ALLE_ORD) ORD_MED.set(par[0][0], [...(ORD_MED.get(par[0][0]) || []), par]);
 
 // ---------- Det spillet husker ----------
 const gemt = (() => { try { return JSON.parse(localStorage.getItem("skrivemaskinen")) || {}; } catch (_) { return {}; } })();
 let tema = TEMAER[gemt.tema] ? gemt.tema : "broekraft";
 let skrift = SKRIFTER.find(s => s.id === gemt.skrift) || SKRIFTER[0];
-let leg = gemt.leg === "ord" ? "ord" : "fri";
+let leg = ["fri", "ord", "find"].includes(gemt.leg) ? gemt.leg : "fri";
 let stjerner = gemt.stjerner || 0;
+let små = !!gemt.små;                         // vises bogstaverne som små (abc) eller store (ABC)?
+const fundne = new Set(gemt.fundne || []);    // klistermærkebogen: de ord, man har skrevet
 let tekst = "";          // det, der er skrevet
-let mål = null;          // ordet, der skal skrives i 🎯-legen: { ord, billede }
-let venter = false;      // sandt mens der fejres, så man ikke skriver videre i det gamle ord
+let mål = null;          // opgaven i 🎯 og 🔎: { ord, billede } og i 🔎 også { tegn, forsøg, fundet }
+let venter = false;      // sandt mens der fejres, så man ikke skriver videre i den gamle opgave
 let ure = [];            // det, der skal ske lidt efter en fejring (stoppes, hvis man skifter leg imens)
 const MAX = 120;
 
 function gem() {
-  try { localStorage.setItem("skrivemaskinen", JSON.stringify({ tema, skrift: skrift.id, leg, stjerner })); } catch (_) {}
+  try {
+    localStorage.setItem("skrivemaskinen", JSON.stringify({ tema, skrift: skrift.id, leg, stjerner, små, fundne: [...fundne] }));
+  } catch (_) {}
 }
 
 // ---------- Oplæsning på dansk (tablettens egen stemme) ----------
@@ -90,11 +56,13 @@ function sig(ord) {
 
 // Tegn, som stemmen skal have hjælp til at sige
 const NAVNE = { "!": "udråbstegn", "?": "spørgsmålstegn", ".": "punktum", ",": "komma", W: "dobbelt-v" };
-const sigTegn = tegn => sig(NAVNE[tegn] || tegn);
+const navn = tegn => NAVNE[tegn] || tegn;
+const sigTegn = tegn => sig(navn(tegn));
 
 // ---------- Tastaturet (står som et rigtigt dansk tastatur) ----------
 const RÆKKER = ["1234567890", "QWERTYUIOPÅ", "ASDFGHJKLÆØ", "ZXCVBNM,.!?"];
 const taster = new Map();   // tegn → knap
+const vist = tegn => små ? tegn.toLowerCase() : tegn;
 
 function lavTast(tekstPåTast, klasse, vedTryk) {
   const t = document.createElement("button");
@@ -115,6 +83,7 @@ function bygTastatur() {
     r.className = "række";
     for (const tegn of række) {
       const t = lavTast(tegn, "", () => skriv(tegn));
+      t.dataset.tegn = tegn;
       taster.set(tegn, t);
       r.appendChild(t);
     }
@@ -124,6 +93,7 @@ function bygTastatur() {
   const bund = document.createElement("div");
   bund.className = "række";
   bund.append(lavTast("🔊", "særlig bred", læsOp), lavTast("", "mellem", mellemrum), lavTast("🗑️", "særlig bred", ryd));
+  bund.children[1].id = "mellemrum";
   bund.lastChild.id = "ryd";
   tastatur.appendChild(bund);
 }
@@ -131,6 +101,7 @@ function bygTastatur() {
 // Et rigtigt tastatur (fx et med Bluetooth) virker også
 addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if ($("panel").classList.contains("vis")) { if (e.key === "Escape") lukPanel(); return; }
   const tegn = e.key.toUpperCase();
   if (e.key === "Backspace") slet();
   else if (e.key === "Enter") læsOp();
@@ -144,6 +115,7 @@ addEventListener("keydown", e => {
 function skriv(tegn) {
   if (venter) return;
   if (leg === "ord") return skrivIOrd(tegn);
+  if (leg === "find") return skrivIFind(tegn);
   if (tekst.length >= MAX) return Effekter.fejl();
   tekst += tegn;
   sigTegn(tegn);
@@ -151,19 +123,46 @@ function skriv(tegn) {
   smæk();
 }
 
+// En forkert tast ryster lidt
+function forkertTast(tegn) {
+  const t = taster.get(tegn);
+  t.classList.remove("forkert"); void t.offsetWidth; t.classList.add("forkert");
+  Effekter.fejl();
+}
+
 // 🎯-legen: kun det rigtige bogstav kommer på papiret
 function skrivIOrd(tegn) {
-  const rigtigt = mål.ord[tekst.length];
-  if (tegn !== rigtigt) {
-    const t = taster.get(tegn);
-    t.classList.remove("forkert"); void t.offsetWidth; t.classList.add("forkert");
-    Effekter.fejl();
-    return;
-  }
+  if (tegn !== mål.ord[tekst.length]) return forkertTast(tegn);
   tekst += tegn;
   visTekst(true);
   smæk();
   if (tekst === mål.ord) klaret(); else sigTegn(tegn);
+}
+
+// 🔎-legen: stemmen har sagt et bogstav — er det den rigtige tast?
+function skrivIFind(tegn) {
+  if (tegn !== mål.tegn) {
+    mål.forsøg++;                              // første fejl viser bogstavet på papiret, anden fejl lyser tasten op
+    forkertTast(tegn);
+    sig(`Det var ${navn(tegn)}. Find ${navn(mål.tegn)}`);
+    return visTekst(false);
+  }
+  mål.fundet = true; venter = true;
+  givPoint();
+  visTekst(true);
+  smæk();
+  Effekter.ding();
+  const { x, y } = midtPåArket();
+  Effekter.stjerner(x, y, { antal: 12, emojis: TEMAER[tema].gnister });
+  sig(`${navn(tegn)} som i ${mål.ord}`);
+  ure = [setTimeout(nyOpgave, 3400)];
+}
+
+function givPoint() { stjerner++; gem(); visStjerner(); }
+
+function midtPåArket() {
+  const r = ark.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
 // Bogstavet smækker ned på papiret med temaets lyd og et par gnister
@@ -181,23 +180,22 @@ function ryst() {
 
 const ROS = ["Sejt!", "Mega sejt!", "Bum! Sådan!", "Du er en mester!", "Vildt godt!", "Fuld fart frem!"];
 
+// 🎯-legen: hele ordet er skrevet
 function klaret() {
   venter = true;
-  stjerner++;
-  gem();
-  visStjerner();
-  const r = ark.getBoundingClientRect();
-  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  givPoint();
+  const { x, y } = midtPåArket();
   Effekter.fest(x, y, { farve: "#ffb020" });
   Effekter.stjerner(x, y, { antal: 16, emojis: TEMAER[tema].gnister });
   SEJRSLYD[TEMAER[tema].sejr]();
   ryst();
-  const ord = mål.ord, ros = ROS[Math.floor(Math.random() * ROS.length)];
-  ure = [setTimeout(() => sig(`${ord}! ${ros}`), 700), setTimeout(nytOrd, 3400)];
+  const ord = mål.ord, nyt = saml(ord);
+  const ros = nyt ? "Et nyt klistermærke!" : tilfældigFra(ROS);
+  ure = [setTimeout(() => sig(`${ord}! ${ros}`), 700), setTimeout(nyOpgave, 3400)];
 }
 
 function mellemrum() {
-  if (venter || leg === "ord" || !tekst || tekst.endsWith(" ")) return;
+  if (venter || leg !== "fri" || !tekst || tekst.endsWith(" ")) return;
   const ord = sidsteOrd();
   tekst += " ";
   Effekter.ding();
@@ -207,25 +205,26 @@ function mellemrum() {
 }
 
 function slet() {
-  if (venter || leg === "ord" || !tekst) return;
+  if (venter || leg !== "fri" || !tekst) return;
   tekst = tekst.slice(0, -1);
   Effekter.pop();
   visTekst(false);
 }
 
-// 🔊 læser det hele op (eller siger ordet igen i 🎯-legen)
+// 🔊 læser det hele op (eller siger opgaven igen i 🎯 og 🔎)
 function læsOp() {
   if (leg === "ord") return sig(mål.ord);
+  if (leg === "find") return sig(mål.fundet ? mål.ord : `Find ${navn(mål.tegn)}`);
   if (!tekst.trim()) return sig("Skriv noget, så læser jeg det op");
   sig(tekst);
-  visBillede(sidsteOrd());
+  if (!tekst.endsWith(" ")) visBillede(sidsteOrd());
   ark.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }], { duration: 500 });
 }
 
-// 🗑️ tømmer papiret (i 🎯-legen springer den til et nyt ord)
+// 🗑️ tømmer papiret (i 🎯 og 🔎 springer den til en ny opgave)
 function ryd() {
   if (venter) return;
-  if (leg === "ord") return nytOrd();
+  if (leg !== "fri") return nyOpgave();
   tekst = "";
   try { speechSynthesis.cancel(); } catch (_) {}
   visTekst(false);
@@ -233,28 +232,58 @@ function ryd() {
 
 const sidsteOrd = () => tekst.trim().split(" ").pop().replace(/[^A-ZÆØÅ0-9]/g, "");
 
-// Kender vi ordet, hopper dets billede op fra papiret
+// Kender vi ordet, hopper dets billede op fra papiret — og trylleord giver lyd og rystelser
 function visBillede(ord) {
   const b = BILLEDER.get(ord);
   if (!b) return;
-  const r = ark.getBoundingClientRect();
-  Effekter.tekstPop(r.left + r.width / 2, r.top + r.height / 2, b, { s: 110 });
-  Effekter.stjerner(r.left + r.width / 2, r.top + r.height / 2, { antal: 8 });
+  const { x, y } = midtPåArket();
+  Effekter.tekstPop(x, y, b, { s: 110 });
+  Effekter.stjerner(x, y, { antal: 8 });
+  saml(ord);
+  const tryl = TRYLLEORD[ord];
+  if (tryl) { SEJRSLYD[tryl](); ryst(); Effekter.stjerner(x, y, { antal: 10, emojis: [b, "💥", "✨"] }); }
 }
 
-// ---------- 🎯-legen: find et nyt ord ----------
-function nytOrd() {
+// ---------- Klistermærkebogen ----------
+// Lægger ordet i bogen. Giver sandt tilbage, hvis det er et nyt klistermærke.
+function saml(ord) {
+  if (fundne.has(ord) || !BILLEDER.has(ord)) return false;
+  fundne.add(ord);
+  gem();
+  const r = $("bog").getBoundingClientRect();
+  Effekter.tekstPop(r.left + r.width / 2, r.bottom + 30, BILLEDER.get(ord), { s: 50 });
+  $("bog").animate([{ transform: "scale(1)" }, { transform: "scale(1.5) rotate(-12deg)" }, { transform: "scale(1)" }], { duration: 600 });
+  return true;
+}
+
+// ---------- En ny opgave i 🎯 eller 🔎 ----------
+function nyOpgave() {
   venter = false;
   ure.forEach(clearTimeout);
-  // Korte ord først; jo flere stjerner, jo længere ord kan der komme
+  tekst = "";
+  if (leg === "ord") nytOrd();
+  if (leg === "find") nytBogstav();
+  visTekst(false);
+}
+
+function nytOrd() {
+  // Korte ord først; jo flere point, jo længere ord kan der komme
   const længde = 3 + Math.floor(stjerner / 3);
   let mulige = TEMAER[tema].ord.filter(([ord]) => ord.length <= længde && ord !== mål?.ord);
   if (!mulige.length) mulige = TEMAER[tema].ord.filter(([ord]) => ord !== mål?.ord);
-  const [ord, b] = mulige[Math.floor(Math.random() * mulige.length)];
+  const [ord, b] = tilfældigFra(mulige);
   mål = { ord, billede: b };
-  tekst = "";
-  visTekst(false);
   sig(`Skriv ${ord}`);
+}
+
+function nytBogstav() {
+  const tegn = tilfældigFra([...ORD_MED.keys()].filter(b => b !== mål?.tegn));
+  const iTemaet = TEMAER[tema].ord.filter(([ord]) => ord[0] === tegn && ord.length > 1);      // helst et ord fra det tema, man er i
+  const alle = iTemaet.length ? iTemaet : ORD_MED.get(tegn);
+  const lange = alle.filter(([ord]) => ord.length > 1);                       // "Ø som i ØGLE" er bedre end "Ø som i Ø"
+  const [ord, b] = tilfældigFra(lange.length ? lange : alle);
+  mål = { tegn, ord, billede: b, forsøg: 0, fundet: false };
+  sig(`Find ${navn(tegn)}`);
 }
 
 // ---------- Papiret tegnes ----------
@@ -268,19 +297,29 @@ function lavTegn(tegn, nr) {
   }
   const s = document.createElement("span");
   const farver = skrift.farver || TEMAER[tema].farver;
-  s.className = "tegn"; s.textContent = tegn; s.style.color = farver[nr % farver.length];
+  s.className = "tegn"; s.textContent = vist(tegn); s.style.color = farver[nr % farver.length];
   return s;
 }
 
+// Hvad står der på papiret, og hvor mange af tegnene er skrevet (resten er skygger)?
+function påPapiret() {
+  if (leg === "fri") return { alt: tekst, skrevet: tekst.length };
+  if (leg === "ord") return { alt: mål.ord, skrevet: tekst.length };
+  if (mål.fundet) return { alt: mål.ord, skrevet: mål.ord.length };
+  return { alt: mål.forsøg ? mål.tegn : "?", skrevet: 0 };
+}
+
 function visTekst(nyt) {
-  const alt = leg === "ord" ? mål.ord : tekst;
+  const { alt, skrevet } = påPapiret();
+  const nyNr = leg === "find" ? 0 : skrevet - 1;        // det tegn, der lige er kommet til
   ark.textContent = "";
   let ord = null;
   [...alt].forEach((tegn, nr) => {
     const el = lavTegn(tegn, nr);
-    if (nr > tekst.length) el.classList.add("skygge");
-    if (nr === tekst.length) el.classList.add("skygge", "næste");
-    if (nyt && nr === tekst.length - 1) el.classList.add("ny");
+    if (nr > skrevet) el.classList.add("skygge");
+    if (nr === skrevet) el.classList.add("skygge", "næste");
+    if (nyt && nr === nyNr) el.classList.add("ny");
+    if (leg === "find" && mål.fundet && nr > 0) el.classList.add("resten");
     if (tegn === " ") { ark.appendChild(el); ord = null; return; }
     if (!ord) { ord = document.createElement("div"); ord.className = "ord"; ark.appendChild(ord); }
     ord.appendChild(el);
@@ -290,8 +329,9 @@ function visTekst(nyt) {
     m.className = "markør";
     (ord || ark).appendChild(m);
   }
-  billede.textContent = leg === "ord" ? mål.billede : "";
-  hjælp.textContent = leg === "fri" && !tekst ? "Tryk på bogstaverne — jeg læser dem op! 🔊" : "";
+  billede.textContent = leg === "ord" || (leg === "find" && mål.fundet) ? mål.billede : leg === "find" ? "🔎" : "";
+  hjælp.textContent = leg === "fri" && !tekst ? "Tryk på bogstaverne — jeg læser dem op! 🔊"
+    : leg === "find" && !mål.fundet ? "Lyt godt efter — hvor er bogstavet? 🔊" : "";
   tilpasStørrelse();
   visNæsteTast();
 }
@@ -312,62 +352,151 @@ function tilpasStørrelse() {
   if (forBredt()) ark.classList.add("bryd");
 }
 
-// I 🎯-legen lyser den tast, der skal trykkes på
+// Den tast, der skal trykkes på, lyser: altid i 🎯, og i 🔎 efter to forkerte forsøg
 function visNæsteTast() {
   taster.forEach(t => t.classList.remove("vis"));
-  if (leg === "ord" && !venter) taster.get(mål.ord[tekst.length])?.classList.add("vis");
+  if (venter) return;
+  if (leg === "ord") taster.get(mål.ord[tekst.length])?.classList.add("vis");
+  if (leg === "find" && mål.forsøg >= 2) taster.get(mål.tegn).classList.add("vis");
 }
 
 function visStjerner() { $("stjerner").textContent = TEMAER[tema].point + " " + stjerner; }
 
-// ---------- Knapperne i toppen ----------
+// ---------- Valgene: leg, tema, skrifttype og store/små bogstaver ----------
 function vælgLeg(ny) {
-  leg = ny; venter = false; tekst = "";
-  ure.forEach(clearTimeout);
-  $("leg-fri").classList.toggle("valgt", leg === "fri");
-  $("leg-ord").classList.toggle("valgt", leg === "ord");
-  $("ryd").textContent = leg === "ord" ? "⏭️" : "🗑️";
+  leg = ny;
+  for (const l of ["fri", "ord", "find"]) $("leg-" + l).classList.toggle("valgt", leg === l);
+  $("ryd").textContent = leg === "fri" ? "🗑️" : "⏭️";
   gem();
-  if (leg === "ord") nytOrd(); else { mål = null; visTekst(false); }
+  mål = null;
+  nyOpgave();
 }
 
 function vælgTema(nyt, medSkrift) {
   tema = nyt;
   document.body.dataset.tema = tema;
-  document.querySelectorAll("[data-vælg-tema]").forEach(k => k.classList.toggle("valgt", k.dataset.vælgTema === tema));
+  $("tema").textContent = TEMAER[tema].ikon;
   visStjerner();
   if (medSkrift) vælgSkrift(SKRIFTER.find(s => s.id === TEMAER[tema].skrift));
   gem();
 }
 
 function vælgSkrift(ny) {
+  ark.classList.remove("s-" + skrift.id);
   skrift = ny;
+  ark.classList.add("s-" + skrift.id);
   document.body.dataset.skrift = skrift.id;
   ark.style.fontFamily = skrift.familie || "";
-  const knap = $("skrift");
-  knap.textContent = skrift.ikon || "Aa";
-  knap.style.fontFamily = skrift.familie || "";
+  $("skrift").textContent = skrift.ikon;
   gem();
 }
 
+function vælgStørrelse(nySmå) {
+  små = nySmå;
+  $("store").textContent = små ? "abc" : "ABC";
+  taster.forEach((t, tegn) => { t.textContent = vist(tegn); });
+  gem();
+}
+
+// ---------- Panelet: vælg tema, vælg skrifttype og klistermærkebogen ----------
+function åbnPanel(titel, byg) {
+  $("panel-titel").textContent = titel;
+  const indhold = $("panel-indhold");
+  indhold.textContent = "";
+  byg(indhold);
+  indhold.scrollTop = 0;
+  $("panel").classList.add("vis");
+}
+function lukPanel() { $("panel").classList.remove("vis"); }
+
+function lavKort(valgt, vedTryk) {
+  const k = document.createElement("button");
+  k.className = "kort" + (valgt ? " valgt" : "");
+  k.addEventListener("click", vedTryk);
+  return k;
+}
+function lavDel(klasse, tekstIDel) {
+  const d = document.createElement("div");
+  d.className = klasse; d.textContent = tekstIDel;
+  return d;
+}
+
+function visTemaer() {
+  åbnPanel("Vælg tema", indhold => {
+    const gitter = lavDel("gitter", "");
+    for (const [id, t] of Object.entries(TEMAER)) {
+      const k = lavKort(id === tema, () => {
+        vælgTema(id, true);
+        lukPanel();
+        if (leg === "fri") { visTekst(false); sig(t.navn); } else { mål = null; nyOpgave(); }
+      });
+      k.dataset.tema = id;
+      k.append(lavDel("stort", t.ikon), lavDel("lille", t.navn));
+      gitter.appendChild(k);
+    }
+    indhold.appendChild(gitter);
+  });
+}
+
+// En lille prøve på skrifttypen: A B C
+function lavPrøve(s) {
+  const prøve = lavDel("prøve s-" + s.id, "");
+  prøve.style.fontFamily = s.familie || "";
+  [..."ABC"].forEach((tegn, nr) => {
+    if (s.id === "blokke") {
+      const b = document.createElement("img");
+      b.className = "tegn"; b.alt = tegn; b.src = tegnBlok(tegn, BLOKKE[nr]);
+      return prøve.appendChild(b);
+    }
+    const t = document.createElement("span");
+    t.className = "tegn"; t.textContent = vist(tegn); t.style.color = (s.farver || ["#e8472b", "#1c7fd6", "#1f9d4d"])[nr];
+    prøve.appendChild(t);
+  });
+  return prøve;
+}
+
+function visSkrifter() {
+  åbnPanel("Vælg skrifttype", indhold => {
+    const gitter = lavDel("gitter", "");
+    for (const s of SKRIFTER) {
+      const k = lavKort(s === skrift, () => { vælgSkrift(s); lukPanel(); sig(s.navn); visTekst(false); });
+      if (s.id === "kridt") k.classList.add("tavle");
+      k.append(lavPrøve(s), lavDel("lille", s.ikon + " " + s.navn));
+      gitter.appendChild(k);
+    }
+    indhold.appendChild(gitter);
+  });
+}
+
+// Bogen viser alle ordene. Dem, man har skrevet, er klistermærker; resten er spørgsmålstegn.
+function visBog() {
+  åbnPanel(`Klistermærker: ${fundne.size} af ${BILLEDER.size}`, indhold => {
+    const sider = [...Object.values(TEMAER).map(t => [t.ikon + " " + t.navn, t.ord]), ["🎁 Hemmelige ord", EKSTRA]];
+    for (const [titel, ord] of sider) {
+      indhold.appendChild(lavDel("side-titel", `${titel} — ${ord.filter(([o]) => fundne.has(o)).length} af ${ord.length}`));
+      const side = lavDel("maerker", "");
+      for (const [o, b] of ord) {
+        const har = fundne.has(o);
+        const m = lavKort(false, () => { if (har) sig(o); else Effekter.fejl(); });
+        m.className = "maerke" + (har ? "" : " mangler");
+        m.append(lavDel("stort", har ? b : "❔"), lavDel("lille", har ? vist(o) : "?"));
+        side.appendChild(m);
+      }
+      indhold.appendChild(side);
+    }
+  });
+}
+
 function bygTop() {
-  for (const [id, t] of Object.entries(TEMAER)) {
-    const k = document.createElement("button");
-    k.className = "knap"; k.textContent = t.ikon; k.dataset.vælgTema = id; k.setAttribute("aria-label", t.navn);
-    k.addEventListener("click", () => {
-      vælgTema(id, true);
-      sig(t.navn);
-      if (leg === "ord") nytOrd(); else visTekst(false);
-    });
-    $("temaer").appendChild(k);
-  }
   $("leg-fri").addEventListener("click", () => { vælgLeg("fri"); sig("Skriv selv"); });
   $("leg-ord").addEventListener("click", () => vælgLeg("ord"));
-  $("skrift").addEventListener("click", () => {
-    vælgSkrift(SKRIFTER[(SKRIFTER.indexOf(skrift) + 1) % SKRIFTER.length]);
-    sig(skrift.navn);
-    visTekst(false);
-  });
+  $("leg-find").addEventListener("click", () => vælgLeg("find"));
+  $("tema").addEventListener("click", visTemaer);
+  $("skrift").addEventListener("click", visSkrifter);
+  $("store").addEventListener("click", () => { vælgStørrelse(!små); sig(små ? "Små bogstaver" : "Store bogstaver"); visTekst(false); });
+  $("bog").addEventListener("click", visBog);
+  $("panel-luk").addEventListener("click", lukPanel);
+  $("panel").addEventListener("click", e => { if (e.target === $("panel")) lukPanel(); });
 }
 
 // ---------- Start ----------
@@ -375,6 +504,6 @@ bygTastatur();
 bygTop();
 vælgTema(tema, false);
 vælgSkrift(skrift);
-visStjerner();
+vælgStørrelse(små);
 vælgLeg(leg);
 addEventListener("resize", () => visTekst(false));

@@ -50,6 +50,19 @@
       --lys: #ffe14a;
     }
 
+    body[data-tema="pirat"] {
+      --baggrund: linear-gradient(#7fd4f2 0 52%, #2a8fc9 52% 58%, #1c6ea6 58%);
+      --tekst: #3a2208; --papir: rgba(245,224,178,0.94); --papir-kant: #7a4a1c;
+      --tast: #a8733c; --tast-mørk: #5f3a14; --tast-tekst: #fff3d6; --hjørne: 8px; --særlig: #b8202a; --særlig-mørk: #6e0d14;
+      --lys: #ffd23e;
+    }
+    body[data-tema="helt"] {
+      --baggrund: radial-gradient(circle, rgba(255,255,255,0.22) 2px, transparent 3px) 0 0 / 18px 18px, linear-gradient(135deg, #1b3fd6, #e21b2c);
+      --tekst: #222; --papir: rgba(255,250,220,0.95); --papir-kant: #111;
+      --tast: #ffd91a; --tast-mørk: #c79a00; --tast-tekst: #111; --hjørne: 10px; --særlig: #e21b2c; --særlig-mørk: #8f0b16;
+      --lys: #3df5ff;
+    }
+
     /* ----- Toppen: hjem, de to lege, temaer og skrifttype ----- */
     .top { display: flex; align-items: center; gap: 8px; padding: 8px 10px; flex-wrap: nowrap; }
     .knap {
@@ -60,7 +73,7 @@
     .knap.valgt { outline: 4px solid var(--lys); transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.2); }
     .luft { flex: 1; }
     .skilt { width: 2px; height: 30px; background: rgba(0,0,0,0.15); flex: none; }
-    #skrift { width: auto; min-width: 48px; padding: 0 12px; border-radius: 24px; font-size: 22px; font-weight: 700; }
+    #store { width: auto; padding: 0 12px; border-radius: 24px; font-size: 18px; font-weight: 800; }
     #stjerner { font-size: 20px; font-weight: 800; background: rgba(255,255,255,0.85); color: #333; border-radius: 20px; padding: 6px 12px; flex: none; }
 
     /* ----- Papiret, hvor bogstaverne står ----- */
@@ -82,26 +95,53 @@
     .mellemrum { width: 0.45em; height: 1em; }
     .tegn.skygge { opacity: 0.22; filter: grayscale(1); }
     .tegn.næste { opacity: 0.5; filter: none; animation: blink 0.9s ease-in-out infinite; }
+    .tegn.resten { opacity: 0.6; }
     .tegn.ny { animation: hop 0.28s ease-in; }
     .markør { width: 0.08em; height: 0.9em; background: var(--lys); border-radius: 0.04em; margin-left: 0.06em; animation: blink 0.9s steps(2) infinite; }
-    body[data-skrift="robot"] #ark { text-shadow: 0 0 0.12em currentColor; letter-spacing: 0.04em; }
+    .s-robot { text-shadow: 0 0 0.12em currentColor; letter-spacing: 0.04em; }
     /* Ild og stål: bogstaverne fyldes med flammer eller blankt metal */
-    body[data-skrift="ild"] span.tegn, body[data-skrift="staal"] span.tegn {
+    .s-ild span.tegn, .s-staal span.tegn {
       color: transparent !important; -webkit-background-clip: text; background-clip: text; padding: 0 0.05em; margin: 0;
     }
-    body[data-skrift="ild"] span.tegn {
+    .s-ild span.tegn {
       background-image: linear-gradient(#fff9a8 12%, #ffc21f 40%, #ff5a0f 68%, #c0100a 92%); font-style: italic; font-weight: 800;
       -webkit-text-stroke: 0.025em #4a0a00; filter: drop-shadow(0 0 0.1em #ff5a00);
     }
-    body[data-skrift="staal"] span.tegn {
+    .s-staal span.tegn {
       background-image: linear-gradient(#ffffff 8%, #a9b6c4 44%, #3b4652 52%, #dfe7ee 95%); font-weight: 800;
       -webkit-text-stroke: 0.025em #10151a; filter: drop-shadow(0 0.05em 0 rgba(0,0,0,0.6));
     }
-    body[data-skrift="ild"] .tegn.skygge:not(.næste), body[data-skrift="staal"] .tegn.skygge:not(.næste) { filter: grayscale(1); }
+    .s-ild .tegn.skygge:not(.næste), .s-staal .tegn.skygge:not(.næste) { filter: grayscale(1); }
     .papir.ryst { animation: jordskælv 0.6s; }
     body[data-skrift="kridt"] .papir { background: #2f4a3a; }
     #hjælp { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: clamp(14px, 2.6vmin, 20px); font-weight: 700; opacity: 0.7; pointer-events: none; }
     body[data-skrift="kridt"] #hjælp { color: #fff; }
+
+    /* ----- Panelet: temaer, skrifttyper og klistermærkebogen ----- */
+    #panel { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; padding: 14px; }
+    #panel.vis { display: flex; }
+    .kasse { background: #fffdf5; color: #2b2b2b; border-radius: 22px; width: min(100%, 760px); max-height: 100%; display: flex; flex-direction: column;
+      box-shadow: 0 10px 0 rgba(0,0,0,0.25); overflow: hidden; }
+    .kasse-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #ffe14a; }
+    #panel-titel { flex: 1; margin: 0; font-size: clamp(18px, 3.4vmin, 26px); }
+    #panel-indhold { overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 14px; }
+    .gitter { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .kort { font: inherit; border: 0; border-radius: 16px; padding: 12px 8px; background: #eef1f6; color: #2b2b2b; cursor: pointer;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.18); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .kort.valgt { outline: 5px solid #ff7a00; }
+    .kort.tavle { background: #2f4a3a; color: #fff; }
+    .stort { font-size: 46px; line-height: 1.1; }
+    .lille { font-size: 16px; font-weight: 800; }
+    .prøve { font-size: 40px; line-height: 1.2; font-weight: 700; height: 52px; display: flex; align-items: center; }
+    .side-titel { font-size: 18px; font-weight: 800; margin: 14px 4px 8px; }
+    .side-titel:first-child { margin-top: 0; }
+    .maerker { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+    .maerke { font: inherit; border: 3px dashed #c9ced8; border-radius: 14px; background: #fff; color: #2b2b2b; padding: 6px 2px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; min-width: 0; }
+    .maerke .stort { font-size: 38px; }
+    .maerke .lille { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .maerke:not(.mangler) { border: 3px solid #ffb020; background: #fff6d6; }
+    .maerke.mangler { opacity: 0.55; }
 
     /* ----- Tastaturet ----- */
     .tastatur { flex: none; height: min(46%, 400px); display: flex; flex-direction: column; gap: 6px; padding: 0 8px 8px; }
@@ -130,7 +170,7 @@
     @media (max-width: 720px) {
       .top { gap: 5px; padding: 6px; flex-wrap: wrap; }
       .knap { width: 38px; height: 38px; font-size: 19px; }
-      #skrift { min-width: 38px; padding: 0 8px; font-size: 17px; }
+      #store { padding: 0 8px; font-size: 14px; }
       .skilt { display: none; }
       .tastatur, .række { gap: 4px; }
     }
@@ -141,11 +181,13 @@
     <a class="knap" href="../../" aria-label="Hjem">🏠</a>
     <button class="knap" id="leg-fri" aria-label="Skriv selv">✏️</button>
     <button class="knap" id="leg-ord" aria-label="Skriv ordet">🎯</button>
+    <button class="knap" id="leg-find" aria-label="Find bogstavet">🔎</button>
     <div class="skilt"></div>
-    <div id="temaer" style="display:contents"></div>
-    <div class="skilt"></div>
-    <button class="knap" id="skrift" aria-label="Skift skrifttype">Aa</button>
+    <button class="knap" id="tema" aria-label="Vælg tema">⛏️</button>
+    <button class="knap" id="skrift" aria-label="Vælg skrifttype">🧱</button>
+    <button class="knap" id="store" aria-label="Store eller små bogstaver">ABC</button>
     <div class="luft"></div>
+    <button class="knap" id="bog" aria-label="Klistermærkebogen">📖</button>
     <div id="stjerner">💎 0</div>
   </div>
 
@@ -156,6 +198,16 @@
   </div>
 
   <div class="tastatur" id="tastatur"></div>
+
+  <div id="panel">
+    <div class="kasse">
+      <div class="kasse-top">
+        <h2 id="panel-titel"></h2>
+        <button class="knap" id="panel-luk" aria-label="Luk">✖️</button>
+      </div>
+      <div id="panel-indhold"></div>
+    </div>
+  </div>
 
   <script src="../../effekter.js"></script>
   <script type="module" src="spil.js"></script>
