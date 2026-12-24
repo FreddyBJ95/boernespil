@@ -820,3 +820,42 @@ export function rutsj() {                   // wiii — ned ad rutsjebanen
 export function dør(åben) {                 // knirk og klonk, når en dør går op eller i
   if (ac) { tone(åben ? 210 : 150, nu(), 0.1, "square", 0.05, åben ? 290 : 110); sus(nu(), 0.14, 1800, 500, 0.1, "bandpass", 2); }
 }
+
+// ---------- Lydene til mods (mods.js): monstre, våben, trylledrikke, strøm og vejr ----------
+export function modLyd(type, afstand = 0) {
+  if (!ac) return;
+  const v = Math.max(0.2, 1 - afstand / 20), t = nu();
+  switch (type) {
+    case "støn": glid(130, 85, t, 1.3, { type: "sawtooth", vol: 0.26 * v, vibHz: 3, vib: 6, filter: 380, q: 2 }); sus(t + 0.2, 0.9, 500, 200, 0.07 * v, "bandpass", 2); break;        // en rigtig zombie
+    case "hvæs": sus(t, 0.55, 5200, 2400, 0.2 * v, "bandpass", 3); sus(t + 0.1, 0.4, 7000, 3800, 0.1 * v, "highpass", 1); break;                                              // edderkoppen
+    case "hyl": glid(300, 660, t, 0.5, { type: "sawtooth", vol: 0.16 * v, filter: 900, q: 3 }); glid(660, 560, t + 0.5, 1.5, { type: "sawtooth", vol: 0.18 * v, vibHz: 5, vib: 14, filter: 900, q: 3 }); break;   // varulven hyler
+    case "knurr": glid(105, 85, t, 0.7, { type: "sawtooth", vol: 0.24 * v, vibHz: 28, vib: 12, filter: 420, q: 2 }); break;
+    case "skrig": glid(700, 1500, t, 0.35, { type: "sine", vol: 0.14 * v, vibHz: 9, vib: 60 }); glid(1500, 500, t + 0.35, 0.9, { type: "sine", vol: 0.14 * v, vibHz: 7, vib: 70 }); sus(t, 1.2, 2400, 900, 0.06 * v, "bandpass", 4); break;   // spøgelset
+    case "latter": [0, 0.14, 0.28, 0.42, 0.56].forEach((d, i) => glid(900 - i * 70, 1250 - i * 90, t + d, 0.11, { type: "sawtooth", vol: 0.11 * v, filter: 1600, q: 3 })); break;   // heksen
+    case "brøl": glid(160, 55, t, 1.5, { type: "sawtooth", vol: 0.4 * v, vibHz: 18, vib: 16, filter: 420, q: 1.5 }); sus(t, 1.4, 900, 180, 0.22 * v, "lowpass", 1); tone(48, t, 1.3, "sine", 0.4 * v, 34); break;   // Stentrolden
+    case "dunk": tone(70, t, 0.4, "sine", 0.5 * v, 32); sus(t, 0.35, 500, 90, 0.3 * v, "lowpass", 1); break;                                                           // han tramper
+    case "splat": glid(420, 120, t, 0.16, { vol: 0.2 * v }); sus(t, 0.2, 1400, 400, 0.12 * v, "bandpass", 2); break;                                                    // slimklatten
+    case "svirp": sus(t, 0.16, 900, 4200, 0.16, "bandpass", 2); break;                                                                                                 // sværdet svinger
+    case "hug": sus(t, 0.09, 2600, 700, 0.22 * v, "bandpass", 1.5); tone(180, t, 0.09, "square", 0.1 * v, 90); break;                                                   // … og rammer
+    case "klang": [1700, 2550, 3400].forEach((f, i) => tone(f, t + i * 0.008, 0.28, "triangle", 0.07)); break;                                                          // skjoldet tager slaget
+    case "pil": sus(t, 0.2, 1500, 5200, 0.14 * v, "bandpass", 3); tone(260, t, 0.07, "triangle", 0.12 * v, 160); break;                                                 // buen skyder
+    case "puf": sus(t, 0.5, 900, 200, 0.2 * v, "lowpass", 1); glid(240, 70, t, 0.4, { type: "triangle", vol: 0.14 * v }); break;                                        // et monster går op i røg
+    case "død": [392, 330, 262, 196].forEach((f, i) => tone(f, t + i * 0.2, 0.3, "triangle", 0.14)); break;                                                             // man mistede alle hjerter
+    case "sejr": [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * 0.11, i === 4 ? 0.5 : 0.16, "triangle", 0.14)); break;
+    case "hjerte": [784, 1047].forEach((f, i) => tone(f, t + i * 0.09, 0.14, "sine", 0.14)); break;                                                                    // man får et hjerte
+    case "gnask": [0, 0.13, 0.26].forEach(d => { sus(t + d, 0.07, 1400, 600, 0.16, "bandpass", 2); tone(160, t + d, 0.05, "square", 0.05, 110); }); break;              // man spiser
+    case "glug": [0, 0.13, 0.26].forEach((d, i) => glid(300 + i * 50, 520 + i * 60, t + d, 0.1, { vol: 0.16 })); break;                                                 // man drikker
+    case "bobl": for (let i = 0; i < 7; i++) glid(240 + Math.random() * 300, 620 + Math.random() * 500, t + i * 0.11, 0.09, { vol: 0.09 * v }); break;                // gryden bobler
+    case "tryl": [659, 880, 1109, 1319, 1760].forEach((f, i) => tone(f, t + i * 0.06, 0.3, "sine", 0.08)); sus(t, 0.5, 3000, 7000, 0.05, "bandpass", 3); break;
+    case "zap": tone(1400, t, 0.05, "square", 0.07 * v, 500); sus(t, 0.06, 5000, 2500, 0.07 * v, "bandpass", 2); break;                                                 // strømmen slår til
+    case "klik": tone(520, t, 0.04, "square", 0.1 * v, 320); break;
+    case "sus": sus(t, 0.7, 500, 2600, 0.16, "bandpass", 1); break;                                                                                                    // vinger og kost
+    case "raket": sus(t, 0.5, 300, 2200, 0.24, "bandpass", 1); glid(140, 420, t, 0.45, { type: "sawtooth", vol: 0.12, filter: 800, q: 1 }); break;                      // raketstøvlerne
+    case "flag": [784, 988, 1175].forEach((f, i) => tone(f, t + i * 0.07, 0.14, "square", 0.07)); break;                                                               // et checkpoint
+    case "lyn": sus(t, 0.12, 7000, 2500, 0.4 * v, "highpass", 1); sus(t + 0.05, 1.6, 900, 70, 0.4 * v, "lowpass", 1); tone(60, t + 0.05, 1.2, "sine", 0.3 * v, 36); break;   // et lyn slår ned tæt på
+    case "vov": for (const d of [0, 0.2]) glid(430, 250, t + d, 0.13, { type: "square", vol: 0.16 * v, filter: 900, q: 2 }); break;
+    case "spind": glid(700, 900, t, 0.5, { type: "triangle", vol: 0.06 * v, vibHz: 26, vib: 30 }); break;                                                              // katten spinder
+    case "ildpust": sus(t, 0.45, 600, 2600, 0.2 * v, "bandpass", 1); glid(520, 300, t, 0.3, { type: "sawtooth", vol: 0.08 * v, filter: 1200, q: 2 }); break;            // drageungen puster ild
+    default: tone(500, t, 0.08, "sine", 0.15 * v, 700);
+  }
+}

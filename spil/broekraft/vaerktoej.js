@@ -218,7 +218,8 @@ function israket(set) {
 }
 const TEGNERE = { isstav, snebold, kaelk, snebombe, israket, tænder, gevær, bazooka, maling, raket, stjernekaster, romerlys, lygte, konfetti, brandslange, atomkaster, tornado, brandbil, ambulance, politibil };
 export function værktøjIkon(id) {
-  if (!ikoner[id]) ikoner[id] = tegn(set => (TEGNERE[id] ? TEGNERE[id](set) : spand(set, VÆRKTØJ[id].væske)));
+  // (et værktøj fra et mod har sin egen tegner med: VÆRKTØJ[id].tegn — se mods.js)
+  if (!ikoner[id]) ikoner[id] = tegn(set => (VÆRKTØJ[id].tegn ? VÆRKTØJ[id].tegn(set) : TEGNERE[id] ? TEGNERE[id](set) : spand(set, VÆRKTØJ[id].væske)));
   return ikoner[id];
 }
 
@@ -847,7 +848,8 @@ const MODELLER = {
 export function værktøjModel(id) {
   const model = new THREE.Group(), B = byggesæt(model);
   const d = { model, flamme: null, glimt: null, opdater: null };
-  if (MODELLER[id]) MODELLER[id](B, d);
+  if (VÆRKTØJ[id]?.byg) VÆRKTØJ[id].byg(B, d);                   // et værktøj fra et mod bygger selv sin model (mods.js)
+  else if (MODELLER[id]) MODELLER[id](B, d);
   else if (VÆRKTØJ[id]?.bil) bygBil(B, d, VÆRKTØJ[id].bil);
   else bygSpand(B, d, VÆRKTØJ[id]?.væske || ["#8fc4ff", "#3a7fe0"], id === "lava");
   return d;

@@ -368,7 +368,7 @@ void main() {
 const BLOK_F = /* glsl */`
 uniform sampler2D map, uSkyStoej;
 uniform vec2 uAtlasStr;
-uniform vec3 uSolLys, uHimmelLys, uBlokLys;
+uniform vec3 uSolLys, uHimmelLys, uBlokLys, uNatsyn;
 uniform float uTid, uOpacitet;
 varying vec2 vUv;
 varying vec3 vLys, vVerden;
@@ -395,6 +395,7 @@ void main() {
     // lyset fra fakler, lamper og bål: flammer blafrer en anelse, og lyset betyder mest, hvor dagslyset er svagt
     float blaf = 0.91 + 0.09 * sin(uTid * 7.0 + vVerden.x * 0.8 + vVerden.z * 0.6) * sin(uTid * 4.3 + vVerden.y * 0.9);
     lys += uBlokLys * vBlok.rgb * mix(1.0, blaf, vBlok.a) * clamp(1.0 - dot(lys, vec3(0.3, 0.55, 0.15)), 0.25, 1.0);
+    lys = max(lys, uNatsyn);                         // mods: natsyn-drikken og en fakkel i hånden lyser lidt op overalt
     if (uBrag.w > 0.0) lys += bragLys(vVerden);
   #endif
   #ifdef GLAS
@@ -615,6 +616,7 @@ export function lavFælles(cfg, skyStøj) {
     uTaageNaer: { value: cfg.tåge[0] }, uTaageFjern: { value: cfg.tåge[1] * 1.15 },
     uSolLys: { value: new THREE.Color(1, 1, 1) }, uHimmelLys: { value: new THREE.Color(1, 1, 1) },
     uSkyStoej: { value: skyStøj }, uSolFarve: { value: new THREE.Color(cfg.sol || "#ffffff").multiplyScalar(1.5) },
+    uNatsyn: { value: new THREE.Color(0, 0, 0) },                           // mindste lys overalt (mods.js: natsyn og fakkel i hånden)
     uBlokLys: { value: new THREE.Color(1.3, 1.3, 1.3) },                    // hvor stærkt lyset fra lyskilder er (farven står i LYSFARVE)
     uBrag: { value: new THREE.Vector4() }, uBragFarve: { value: new THREE.Vector4(1, 0.6, 0.25, 0.02) },   // lysglimt fra brag (brag.js)
   };

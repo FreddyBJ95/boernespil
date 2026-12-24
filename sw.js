@@ -1,6 +1,6 @@
 // ===== Service Worker — gør spillene installerbare og tilgængelige offline =====
 // Bump dette tal når der ændres filer. Tabletten henter så kun de filer, der faktisk er ændret (se fyldCache).
-const CACHE = "boernespil-v108";
+const CACHE = "boernespil-v109";
 
 // Listen over alle filer på GitHub med git's fingeraftryk — så kan vi se, hvilke filer der er ændret.
 const GIT_FILER = "https://api.github.com/repos/FreddyBJ95/boernespil/git/trees/main?recursive=1";
@@ -45,6 +45,10 @@ const EKSTRA = [
   "spil/glb.js",                                                        // læser modellerne fra Blender
   ...["karrusel.css", "karrusel.js"].map(f => `spil/karrusel/${f}`),   // Spilkarrusellen: alle spillene på skift
   ...["three.js", "spil.js", "blokke.js", "dyr.js", "verden.js", "verdener.js", "lyd.js", "net.js", "figurer.js", "simulering.js", "vaerktoej.js", "stemmer.js", "stemmesignal.js", "stemmeeffekt.js", "skyd.js", "kampvogn.js", "fyrvaerkeri.js", "brand.js", "atom.js", "tornado.js", "biler.js", "nytaar.js", "uendelig.js", "dagnat.js", "kort.js", "tog.js", "eventyr.js", "landsbyboer.js", "frost.js", "sten.js", "smaadyr.js", "enhjoerninger.js", "morellgaarden.js", "morellgaarden-kort.js", "rigtige-steder.js", "heroeya.js", "heroeya-kort.js", "grafik.js", "brag.js", "vandland.js", "roeg.js", "lavine.js", "isoerne.js", "soevn.js"].map(f => `spil/broekraft/${f}`),
+  // Broekrafts mods (mods.js): portalen og de 15 mods, man kan slå til — de hentes først, når barnet vælger dem
+  "spil/broekraft/mods.js",
+  ...["vaesner", "monsternat", "liv", "vaaben", "slot", "skov", "huler", "boss", "blodmaane", "overlevelse", "kaeledyr", "drikke", "stroem", "flyv", "baner", "vejr"]
+    .map(f => `spil/broekraft/mods/${f}.js`),
   "spil/broekraft/faelles.js",                                          // de andres dyr og biler, når man spiller sammen
   // Våbensimulator: alt tegnes og lyder med kode (glas, plask og ild låner Nedrivningsfirmaets optagelser ovenfor)
   ...["stil.css", "spil.js", "teksturer.js", "former.js", "materialer.js", "vaaben.js", "svaerd.js", "efterbehandling.js", "partikler.js", "effekter.js",

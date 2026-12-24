@@ -42,6 +42,7 @@ import { Brag } from "./brag.js";
 import { Røg } from "./roeg.js";
 import { Tornadoer } from "./tornado.js";
 import { Nytår } from "./nytaar.js";
+import { indlæsMods, ingenMods, lavPortal, modTil } from "./mods.js";
 
 const E = window.Effekter, $ = id => document.getElementById(id);
 const RÆKKE = 7, HAKTID = 0.4;                                  // hvor langt man når, og hvor længe en blok tager at hakke
@@ -59,6 +60,9 @@ if (ONLINE) {
   document.body.classList.add("online");
   try { onlineInfo = (await (await fetch("/verdensliste", { cache: "no-store" })).json()).find(v => v.id === ONLINE_ID) || null; } catch (_) {}
 }
+// Mods (mods.js): de mods, barnet har slået til i mod-portalen, hentes her — før verdenen vælges, for et mod kan
+// have sine egne verdener og værktøjer med. Sammen over serveren er der ingen mods endnu.
+const mods = ONLINE ? ingenMods() : await indlæsMods({ VÆRKTØJ, VERDENER });
 const cfg = (ONLINE ? VERDENER.find(v => v.id === onlineInfo?.type) : VERDENER.find(v => v.id === læs("broekraft-verden", "græsø"))) || VERDENER[0];
 // Den uendelige verden: alene laves landet her, mens man går. Sammen (server 0.5.0) kommer landet fra
 // computeren, men årstiderne, kortet, toget, spådamen og dyrene kører stadig her på tabletten.
@@ -93,8 +97,10 @@ const tilTing = n => (n.startsWith("æg:") ? { æg: n.slice(3) } : n.startsWith(
 const STANDARD = cfg.hotbar.map(tilTing);
 let gemt = læs(GEM, null);
 if (!gemt || !Number.isFinite(gemt.frø)) gemt = { frø: (Math.random() * 2 ** 31) | 0, ændringer: {}, musik: læs("broekraft-musik", true), tnt: true, væske: true };
-const gyldig = s => s && (s.v ? !!VÆRKTØJ[s.v] : s.æg ? s.æg === "?" || DYR.some(d => d.id === s.æg) : BLOKKE[s.blok] && (!BLOKKE[s.blok].skjult || BLOKKE[s.blok].butik));
-if (!Array.isArray(gemt.hotbar) || gemt.hotbar.length !== 9 || !gemt.hotbar.every(gyldig)) gemt.hotbar = STANDARD.map(s => ({ ...s }));
+const modBlokFra = b => !!b?.mod && !modTil(b.mod);                // en blok fra et mod, der ikke er slået til
+const gyldig = s => s && (s.v ? !!VÆRKTØJ[s.v] : s.æg ? s.æg === "?" || DYR.some(d => d.id === s.æg) : BLOKKE[s.blok] && !modBlokFra(BLOKKE[s.blok]) && (!BLOKKE[s.blok].skjult || BLOKKE[s.blok].butik));
+if (!Array.isArray(gemt.hotbar) || gemt.hotbar.length !== 9) gemt.hotbar = STANDARD.map(s => ({ ...s }));
+gemt.hotbar = gemt.hotbar.map((s, i) => (gyldig(s) ? s : { ...STANDARD[i] }));   // en ting, der ikke findes mere (fx fra et mod, der er slået fra), byttes ud
 if (!(gemt.valgt >= -1 && gemt.valgt < 9)) gemt.valgt = 0;
 if (gemt.musik === undefined) gemt.musik = true;
 if (!gemt.tnt && !gemt.hotbar.some(s => s.blok === ID.TNT)) gemt.hotbar[7] = { blok: ID.TNT };   // nyt: TNT!
@@ -457,6 +463,7 @@ function flytTil(x, z, yaw) {
 function startSted() {
   const x = Math.floor(verden.BX / 2), z = Math.floor(verden.BZ / 2);
   sp.vel.set(0, 0, 0);
+  if (cfg.startPos) { sp.pos.set(...cfg.startPos(verden.BX, verden.BZ)); return; }   // en verden under jorden: start nede i hulen (mods/huler.js)
   if (!verden.hentet(x, z)) { sp.pos.set(x + 0.5, verden.BY, z + 0.5); ventPåJord = true; return; }
   sp.pos.set(x + 0.5, verden.topY(x, z) + 1, z + 0.5);
 }
@@ -770,6 +777,7 @@ function tryk(x, y, somHammer = false) {
     return;
   }
   if (isøerne.tryk(ray, hit ? hit.t + 0.5 : Infinity)) { sving = 1; return; }      // 🚀 raketten til Isøerne — lige meget hvad man holder
+  if (mods.tryk({ ray, hit, valgt, værk })) { sving = Math.max(sving, 0.6); return; }   // 🧩 et mod tog sig af trykket (mods.js)
   if (værk?.våben) { if (skyd.skydMod(værk.våben, kamera.position, ray.ray.direction)) sving = 1; return; }
   if (værk?.slange) { sprøjt(); return; }
   if (værk?.frost) { if (frost) { frost.stråle(); sving = Math.max(sving, 0.35); } else besked("❄️ Isstaven virker kun i Frostlandet", 2000); return; }
@@ -847,6 +855,7 @@ function sætBlok(hit) {
   const b = BLOKKE[s.blok];
   if (b.kryds && !b.form && !verden.fast[verden.hent(tx, ty - 1, tz)]) return;  // blomster skal stå på noget (fakler må sidde på en væg)
   if (!b.kryds && (overlap(tx, ty, tz, sp.pos, B, HØJ) || dyr.some(d => overlap(tx, ty, tz, d.pos, d.b, d.h)))) return;
+  if (mods.spørg("måSætte", false, s)) return;                                   // 🧩 fx Overlevelse: man har ikke flere af den blok
   if (ONLINE) net?.sæt(tx, ty, tz, s.blok);                                        // serveren bestemmer
   else verden.sæt(tx, ty, tz, s.blok);
   if (b.dør && verden.inde(tx, ty + 1, tz) && verden.hent(tx, ty + 1, tz) === 0 && !overlap(tx, ty + 1, tz, sp.pos, B, HØJ)) {
@@ -855,6 +864,7 @@ function sætBlok(hit) {
   Lyd.sæt(b.lyd);
   if (b.tnt && !tntTip) { tntTip = true; besked("Slå på TNT med 🔨 hammeren! 💥", 3500); }
   if (s.blok === ID.Spire) plantSpire(tx, ty, tz);
+  mods.kald("sat", s, tx, ty, tz);
   if (eventyr) {                                                                 // spådamens opgaver: et tårn og en snemand
     let n = 1; while (n < 5 && verden.hent(tx, ty - n, tz) === s.blok) n++;
     if (n >= 5) eventyr.hændelse("tårn");
@@ -919,6 +929,7 @@ function knus(hit, hammer = false) {
     stykker(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5, atlas.farve(hit.id));
     if (hammer) Lyd.bank(b.lyd); else Lyd.knus(b.lyd);
   }
+  mods.kald("knust", hit);
   gemSnart();
 }
 
@@ -1244,7 +1255,7 @@ function tjekVarme(fod, krop, dt) {
   varmeTid = 0.9;
   sp.vel.set(Math.sin(sp.yaw) * 5, 10, Math.cos(sp.yaw) * 5);
   sp.jord = false;
-  Lyd.av();
+  Lyd.av(); mods.kald("varme");
   for (let i = 0; i < 12; i++) partikel(sp.pos.x, sp.pos.y + 0.3, sp.pos.z, ILD[i % ILD.length], (Math.random() - 0.5) * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 3, 0.5, -0.1, 1.4);
 }
 // De levende teksturer: vandet glider, lavaen gløder, ilden blafrer
@@ -1531,6 +1542,7 @@ function opdaterTNT(dt) {
   }
 }
 function eksploder(cx, cy, cz, R = 3.3) {
+  mods.kald("brag", cx, cy, cz, R);                                // 🧩 monstre tæt på bliver ramt
   for (let x = Math.floor(cx - R); x <= cx + R; x++) for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let z = Math.floor(cz - R); z <= cz + R; z++) {
     const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy, z + 0.5 - cz);
     if (d > R || (d > R - 0.9 && Math.random() < 0.5)) continue;
@@ -1870,10 +1882,11 @@ function hopTryk() {
   const nu = performance.now();
   if (nu - sidsteHop < 320) { sidsteHop = 0; skiftFlyv(); return; }       // dobbelttryk = flyv
   sidsteHop = nu;
-  if (!sp.flyver && sp.jord) { sp.vel.y = HOP; Lyd.hop(); }
+  if (!sp.flyver && sp.jord) { sp.vel.y = HOP * mods.kraft.hop; Lyd.hop(); }
 }
 function skiftFlyv() {
   if (skyd.kører) return;
+  if (!sp.flyver && mods.spørg("måFlyve", false)) return;          // 🧩 fx Overlevelse og Minibaner: ingen flyvning
   sp.flyver = !sp.flyver;
   if (sp.flyver) sp.vel.y = 4;
   Lyd.flyv(sp.flyver);
@@ -2154,7 +2167,7 @@ function opdaterSpiller(dt) {
   const underFod = verden.hent(Math.floor(sp.pos.x), Math.floor(sp.pos.y - 0.1), Math.floor(sp.pos.z));
   const glat = sp.jord && !sp.flyver && BLOKKE[underFod]?.glat;                  // på is glider man
   if (glat && Math.hypot(sp.vel.x, sp.vel.z) > 4) skøjt(dt); else skøjteTid = Math.max(0, skøjteTid - dt * 0.5);
-  const kraft = (UENDELIG && iVand && stenring?.har("hav") ? 2.6 : 1) * (kæmpeTid > 0 ? 1.8 : 1);   // Havstenen og Atomstenen
+  const kraft = (UENDELIG && iVand && stenring?.har("hav") ? 2.6 : 1) * (kæmpeTid > 0 ? 1.8 : 1) * mods.kraft.fart;   // Havstenen, Atomstenen og mods
   const fart = (sp.flyver ? FLYV : iVand ? GÅ * (cfg.undervand ? 0.9 : 0.65) : glat ? GÅ * 1.5 : GÅ) * kraft, greb = glat ? 0.9 : sp.jord || sp.flyver || iVand ? 12 : 3;
   sp.vel.x += (mx * fart - sp.vel.x) * Math.min(1, dt * greb);
   sp.vel.z += (mz * fart - sp.vel.z) * Math.min(1, dt * greb);
@@ -2171,8 +2184,9 @@ function opdaterSpiller(dt) {
     const mål = tast.ned ? -3 : tast.hop || tast.op ? 3.5 : cfg.undervand ? -0.6 : 1.2;   // på havbunden synker man stille
     sp.vel.y += (mål - sp.vel.y) * Math.min(1, dt * 3);
   } else {
-    if (tast.hop && sp.jord) { sp.vel.y = HOP; Lyd.hop(); }
+    if (tast.hop && sp.jord) { sp.vel.y = HOP * mods.kraft.hop; Lyd.hop(); }
     sp.vel.y = Math.max(-40, sp.vel.y - TYNGDE * dt);
+    if (mods.kraft.fald) sp.vel.y = Math.max(sp.vel.y, -mods.kraft.fald);     // 🧩 glidevinger og fjerdrik: man daler langsomt
     if (rutsjTid > 0 && !sp.jord && rutsjForan()) sp.vel.y = Math.min(sp.vel.y, -RUTSJ);   // følg rutsjebanen ned
     if (faldskærm) sp.vel.y = Math.max(sp.vel.y, -4.2);                        // i faldskærm daler man langsomt
     if (svæveHop) sp.vel.y = Math.max(sp.vel.y, -5);                          // Skystenens kæmpehop daler blødt ned
@@ -2236,6 +2250,7 @@ function tegnHotbar() {
   mere.className = "slot mere"; mere.textContent = "⋯"; mere.setAttribute("aria-label", "Flere blokke");
   mere.addEventListener("click", () => { Lyd.klar(); visInventar(); });
   hb.appendChild(mere);
+  mods.kald("hotbar", hb);                                          // 🧩 fx Overlevelse: hvor mange har man af hver ting
 }
 let navnTimer = 0;
 function vælgSlot(i) {
@@ -2288,13 +2303,14 @@ const NYE_BLOKKE = ID["Rød lampe"];                                 // blokke f
 let invFane = læs("broekraft-fane", "alle");
 function katAf(s) {
   if (s.æg) return "dyr";
-  if (s.v) { const v = VÆRKTØJ[s.v]; return v.våben || v.tornado ? "våben" : v.fyrværkeri ? "fyrværkeri" : "værktøj"; }
+  if (s.v) { const v = VÆRKTØJ[s.v]; return v.mod ? "mods" : v.våben || v.tornado ? "våben" : v.fyrværkeri ? "fyrværkeri" : "værktøj"; }
   return kategoriAf(BLOKKE[s.blok]);
 }
 function visInventar() {
+  if (mods.spørg("inventar", true)) return;                        // 🧩 Overlevelse viser sin egen rygsæk
   const alt = [
-    ...Object.keys(VÆRKTØJ).map(v => ({ v })),
-    ...BLOKKE.map((b, id) => (b && (!b.skjult || (b.butik && købt(b.navn))) ? { blok: id } : null)).filter(Boolean),
+    ...Object.keys(VÆRKTØJ).filter(v => !VÆRKTØJ[v].skjult).map(v => ({ v })),
+    ...BLOKKE.map((b, id) => (b && !modBlokFra(b) && (!b.skjult || (b.butik && købt(b.navn))) ? { blok: id } : null)).filter(Boolean),
     { æg: "?" }, ...DYR.map(d => ({ æg: d.id })),
   ];
   const grupper = new Map(KATEGORIER.filter(k => k.id !== "alle").map(k => [k.id, []]));
@@ -2659,7 +2675,7 @@ function tegnFrame(nu) {
     const iKøretøj = !!(skyd.kører || tog?.kører || ballon?.flyver);
     if (iKøretøj !== document.body.classList.contains("i-kampvogn")) document.body.classList.toggle("i-kampvogn", iKøretøj);
     document.body.classList.toggle("i-ballon", !!ballon?.flyver);
-    opdaterHak(dt); opdaterMusHold(dt); genfød(dt); opdaterTNT(dt); sim?.tick(dt); opdaterGløder(dt);
+    opdaterHak(dt); opdaterMusHold(dt); genfød(dt); opdaterTNT(dt); sim?.tick(dt); opdaterGløder(dt); mods.opdater(dt, tid);
     skyd.opdater(dt); fyr.opdater(dt); brand?.opdater(dt, sp.pos); opdaterKugler(dt); opdaterSpirer(dt); opdaterVulkan(dt); opdaterGløddyr(dt);
     tornado.opdater(dt); nytår.opdater(dt, tid); opdaterKraterGlød(dt); opdaterDamp(dt); opdaterSirener(dt);
     if (bilSteder.length) lavBiler();
@@ -2708,6 +2724,7 @@ function tegnFrame(nu) {
   if (underVand !== document.body.classList.contains("under-vand")) document.body.classList.toggle("under-vand", underVand);
   himmel.position.copy(kamera.position);
   dagNat.opdater(dt, tid);
+  mods.tegn(dt, tid);                                              // 🧩 mods tegner deres egne ting (monstre, vejr …)
   if (stjerner) stjerner.position.copy(kamera.position);
   opdaterSne(dt, tid); opdaterNordlys(tid); opdaterLysstråler(tid);
   for (const m of følgerKamera) { m.position.copy(kamera.position).addScaledVector(m.userData.retning, m.userData.afstand); m.lookAt(kamera.position); }
@@ -2749,6 +2766,19 @@ async function startSpil() {
     : cfg.id === "atom" ? "🚀 Byg dit eget missil: Missil-blokke med en Missilspids på toppen · jo længere, jo større brag" : "";
   if (ekstra) setTimeout(() => { if (iGang) besked(ekstra, 5500); }, 16000);
 }
+// ---------- Mods (mods.js): portalen, hvor man henter dem, og det, de må bruge af spillet ----------
+const modPortal = lavPortal({ vis, luk, Lyd, vedÆndring: () => { gem(); try { if (iGang) sessionStorage.setItem("broekraft-start", "1"); } catch (_) {} location.reload(); } });
+$("modKnap").addEventListener("click", () => { Lyd.klar(); Lyd.klik(); modPortal.vis(); });
+$("modMenuKnap").addEventListener("click", () => { Lyd.klik(); luk("menu"); modPortal.vis(); });
+mods.start({
+  THREE, scene, kamera, renderer, verden, sp, cfg, gemt, ID, BLOKKE, VÆRKTØJ, DYR, Lyd, E, dagNat, dyr, atlas, nyU, $, læs, skriv,
+  UENDELIG, NY, GEM, TYNGDE, HAV, RÆKKE, HOP, VX, VZ, mus: () => mus, tid: () => tid, iGang: () => iGang,
+  partikel, stykker, stænk, besked, tilSkærm, gemSnart, gem, vis, luk, nytDyr, dyrDef, fjernDyr, givBlok, startSted, flytTil, skiftFlyv, nyePoint,
+  tegnHotbar, opdaterHånd, valgtTing, vælgSlot, navnFor, ikonFor, tændTNT, skiftDør, eksploder, himmelBlink, erHav, visTal, stråleFra,
+  sæt: (x, y, z, id) => { verden.sæt(x, y, z, id); gemSnart(); }, ryst: n => { rystelse = Math.min(2.4, rystelse + n); },
+  sving: (n = 1) => { sving = Math.max(sving, n); }, kører: () => !!(skyd.kører || tog?.kører || ballon?.flyver),
+  sætDøgn: t => sætDøgn(t, { stille: true }), land: () => land, skyd,
+});
 tegnHotbar();
 opdaterHånd();
 $("verdenNavn").textContent = `${cfg.ikon} ${cfg.navn}`;
@@ -3056,5 +3086,5 @@ if (ONLINE) {
 
 if (ONLINE) forberedOnline();
 window.broekraftKlar = true;
-if (location.hostname === "localhost") window.broekraft = { verden, sp, kamera, scene, renderer, nyU, dagNat, eksploder, atomEksplosion, røg };   // til fejlsøgning på computeren
+if (location.hostname === "localhost") window.broekraft = { verden, sp, kamera, scene, renderer, nyU, dagNat, eksploder, atomEksplosion, røg, mods, tryk };   // til fejlsøgning på computeren
 if (location.search.includes("debug")) window.bk = { sp, kamera, verden, dagNat, land, kort, tog, ballon, smådyr, frost, isøerne, søvn, føljagt, givBlok, eventyr, landsbyboere, stenring, stenJagt, guldslot, brugKraft, dyr, tast, cfg, andre, sim, get net() { return net; }, get tale() { return tale; }, get graf() { return graf; }, afspillere, skyd, fyr, tændPortal, visPortalValg, brand, tændSprængstof, atom, tornado, fælles, musBrug, nytår, steg: n => { for (let i = 0; i < n; i++) tegnFrame(sidst + 1000 / 60); sidst = performance.now(); } };
