@@ -733,7 +733,7 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function stråleFra(x, y, medVæske = false) {
   ndc.set(x / window.innerWidth * 2 - 1, -(y / window.innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, kamera);
-  return verden.stråle(ray.ray.origin, ray.ray.direction, RÆKKE, medVæske);
+  return verden.stråle(ray.ray.origin, ray.ray.direction, RÆKKE + mods.kraft.række, medVæske);   // 🧩 længere arme som titan og med kameraet ude
 }
 function tilSkærm(p, dy = 0) {
   const v = tmp.set(p.x, p.y + dy, p.z).project(kamera);
@@ -789,7 +789,7 @@ function tryk(x, y, somHammer = false) {
   let bedst = null;
   for (const d of dyr) {
     const h = ray.intersectObject(d.model, true)[0];
-    if (h && h.distance < RÆKKE && (!bedst || h.distance < bedst.afst)) bedst = { d, afst: h.distance };
+    if (h && h.distance < RÆKKE + mods.kraft.række && (!bedst || h.distance < bedst.afst)) bedst = { d, afst: h.distance };   // 🧩 længere, når kameraet er ude
   }
   const fremmedDyr = fælles?.dyrVed(ray, RÆKKE);
   if (fremmedDyr && (!hit || fremmedDyr.afst < hit.t) && (!bedst || fremmedDyr.afst < bedst.afst)) { trykFremmedDyr(fremmedDyr.ting); return; }
@@ -1886,7 +1886,7 @@ function hopTryk() {
 }
 function skiftFlyv() {
   if (skyd.kører) return;
-  if (!sp.flyver && mods.spørg("måFlyve", false)) return;          // 🧩 fx Overlevelse og Minibaner: ingen flyvning
+  if (!sp.flyver && !mods.flyvFri && mods.spørg("måFlyve", false)) return;          // 🧩 fx Overlevelse og Minibaner: ingen flyvning
   sp.flyver = !sp.flyver;
   if (sp.flyver) sp.vel.y = 4;
   Lyd.flyv(sp.flyver);
@@ -2711,7 +2711,7 @@ function tegnFrame(nu) {
     for (let d = 1.5; d <= maks; d += 0.5) if (verden.erFast(Math.floor(kv.pos.x - fx * d), Math.floor(kv.pos.y + op - fy * d), Math.floor(kv.pos.z - fz * d))) { afst = d - 0.6; break; }
     kamera.position.set(kv.pos.x - fx * afst, kv.pos.y + op - fy * afst, kv.pos.z - fz * afst);
     if (kv.rytter) kv.rytter.visible = afst > 2.6;                               // rytteren står ikke i vejen for kameraet
-  } else kamera.position.set(sp.pos.x, sp.pos.y + ØJE * (kæmpeTid > 0 ? 3.2 : 1) + bob, sp.pos.z);   // kæmpestor med Atomstenen
+  } else kamera.position.set(sp.pos.x, sp.pos.y + ØJE * (kæmpeTid > 0 ? 3.2 : 1) * mods.kraft.øje + bob, sp.pos.z);   // kæmpestor med Atomstenen (eller som titan 🧩)
   if (rystelse > 0) {                                                             // skærmen ryster efter et brag
     rystelse = Math.max(0, rystelse - dt * 1.6);
     kamera.position.x += (Math.random() - 0.5) * rystelse * 0.3;
@@ -2719,6 +2719,7 @@ function tegnFrame(nu) {
     kamera.position.z += (Math.random() - 0.5) * rystelse * 0.3;
   }
   kamera.rotation.set(sp.pitch, sp.yaw, 0);
+  const udefra = !skyd.kører && mods.spørg("kamera", true, dt);    // 🧩 et mod flytter kameraet ud, så man ser sig selv
   const øje = verden.hent(Math.floor(kamera.position.x), Math.floor(kamera.position.y), Math.floor(kamera.position.z));
   const underVand = iGang && verden.væske[øje] === "vand";
   if (underVand !== document.body.classList.contains("under-vand")) document.body.classList.toggle("under-vand", underVand);
@@ -2732,7 +2733,7 @@ function tegnFrame(nu) {
   bevægHånd(dt, tid, bob);
   const påFøniks = !!(stenring?.føniks.rytter || guldslot?.føniks.rytter);
   document.body.classList.toggle("på-føniks", påFøniks);
-  hånd.visible = iGang && !skyd.kører && !tog?.kører && !ballon?.flyver && !påFøniks && !fotoTilstand;
+  hånd.visible = iGang && !skyd.kører && !tog?.kører && !ballon?.flyver && !påFøniks && !fotoTilstand && !udefra;
   if (hånd.visible) opdaterHåndLys(dt);
   renderer.render(scene, kamera);
   if (hånd.visible) tegnHånd();

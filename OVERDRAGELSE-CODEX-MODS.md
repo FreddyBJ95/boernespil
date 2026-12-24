@@ -1,11 +1,13 @@
 # Overdragelse til Codex: Broekrafts mods
 
-Claude har på grenen `claude/mods` lavet en mod-portal til Broekraft (🧩 Mods på startskærmen og i menuen) og 15 mods.
+Claude har lavet en mod-portal til Broekraft (🧩 Mods på startskærmen og i menuen) og 30 mods (grenene `claude/mods` og `claude/mods2`).
+Portalen har to faner: **Mods** (ting, monstre og kræfter i de verdener, man har) og **Baner** (helt nye verdener, mærket `bane: true` i `MODS`).
 Barnet "henter" et mod i portalen og slår det til eller fra; valget ligger i `localStorage` under `broekraft-mods`.
 
 ## Sådan er det bygget
 - `spil/broekraft/mods.js`: listen `MODS`, portalen, og kernen der kalder modsenes kroge (`opdater`, `tryk`, `sat`, `knust` …).
-- `spil/broekraft/mods/*.js`: ét mod pr. fil. `vaesner.js` er det fælles monster- og kæledyrssystem.
+- `spil/broekraft/mods/*.js`: ét mod pr. fil. `vaesner.js` er det fælles monster-, titan- og kæledyrssystem, og `udefra.js`
+  er kameraet, der viser én selv udefra (bruges af Se dig selv, Byg din egen titan og Ridedragen).
 - `spil.js` kalder kernen få steder (søg efter 🧩). Uden mods slået til sker der ingenting.
 
 ## Det, serveren skal vide
@@ -17,6 +19,8 @@ Barnet "henter" et mod i portalen og slår det til eller fra; valget ligger i `l
 3. **Bloklisten er nu fuld: 256 slags.** Verdenen gemmer én byte pr. blok (`Uint8Array` i `verden.js`, `net.js`,
    `server/rum.js`, `server/uendelig-lager.js`). Skal der flere blokke til senere, skal formatet udvides til to bytes
    alle de steder — det er en opgave for Codex, og gemte verdener skal kunne læses bagefter.
-4. **Tre nye verdener** (`slot`, `skov`, `huler`) findes kun, når deres mod er slået til; de lægges i `VERDENER` af
+4. **Fire nye verdener** (`slot`, `skov`, `huler`, `titanby`) findes kun, når deres mod er slået til; de lægges i `VERDENER` af
    `mods.js` og kendes ikke af serveren.
-5. `sw.js` har de nye filer i offline-listen (`boernespil-v109`).
+5. `sw.js` har de nye filer i offline-listen (`boernespil-v110`).
+6. Anden omgang (toiletmonstre, titaner, kamera udefra m.m.) bruger ingen nye blokke. `spil.js` har fået `mods.kraft.øje` og
+   `mods.kraft.række` (øjenhøjde og rækkevidde), krogen `kamera` og `mods.flyvFri`; `dyr.js` har fået `modSkala`.

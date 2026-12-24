@@ -1493,7 +1493,7 @@ export class Dyr {
 
     this.klapTid = Math.max(0, this.klapTid - dt);
     const hop = Math.sin(this.klapTid / 0.5 * Math.PI) * 0.15;
-    const k = d.skala || 1;
+    const k = (d.skala || 1) * (this.modSkala || 1);                // modSkala: vokse- og krympestrålen (mods/stoerrelse.js)
     this.model.scale.set(k * (1 + hop), k * (1 - hop), k * (1 + hop));
     this.model.position.copy(this.pos);
     this.model.rotation.set(0, this.yaw + (this.danser ? Math.sin(this.t * 6) * 0.4 : 0), this.danser ? Math.sin(this.t * 6) * 0.12 : 0);

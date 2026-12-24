@@ -53,7 +53,7 @@ export function start(api) {
       api.væsner?.rydFjender();
       const g = gemt.modSeng;
       if (sp.flyver) api.skiftFlyv();
-      if (g && BLOKKE[verden.hent(g[0], g[1], g[2])]?.seng) { sp.pos.set(g[0] + 0.5, g[1] + 1.1, g[2] + 0.5); sp.vel.set(0, 0, 0); } else api.startSted();
+      if (g && (!verden.hentet(g[0], g[2]) || BLOKKE[verden.hent(g[0], g[1], g[2])]?.seng)) { sp.pos.set(g[0] + 0.5, g[1] + 1.1, g[2] + 0.5); sp.vel.set(0, 0, 0); } else api.startSted();
       tegn(); api.gemSnart();
     };
     knap.addEventListener("click", igen); w.lukKnap.onclick = igen;
