@@ -24,3 +24,5 @@ Barnet "henter" et mod i portalen og slår det til eller fra; valget ligger i `l
 5. `sw.js` har de nye filer i offline-listen (`boernespil-v110`).
 6. Anden omgang (toiletmonstre, titaner, kamera udefra m.m.) bruger ingen nye blokke. `spil.js` har fået `mods.kraft.øje` og
    `mods.kraft.række` (øjenhøjde og rækkevidde), krogen `kamera` og `mods.flyvFri`; `dyr.js` har fået `modSkala`.
+7. Hver boks i portalen viser et billede fra spillet: `spil/broekraft/mods/billeder/<id>.jpg` (480×300). Et nyt mod skal have
+   et billede dér og stå i billedlisten i `sw.js`; mangler billedet, vises boksen bare uden.
