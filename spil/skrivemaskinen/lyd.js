@@ -39,5 +39,6 @@ export const SEJRSLYD = {
   lasere: () => [0, 0.12, 0.24].forEach(f => tone("sawtooth", 1800, 160, 0.2, 0.12, f)),
   vroom: () => { tone("sawtooth", 70, 260, 0.45, 0.25); tone("sawtooth", 260, 80, 0.5, 0.22, 0.45); sus(0.9, 0.2, 600); },
   brøl: () => { tone("sawtooth", 140, 60, 0.9, 0.3); tone("square", 95, 45, 0.9, 0.18); sus(0.9, 0.5, 400); },
+  prut: () => { tone("sawtooth", 130, 60, 0.5, 0.35); tone("square", 75, 50, 0.45, 0.2, 0.05); },   // hi hi
   fest: () => {},
 };
