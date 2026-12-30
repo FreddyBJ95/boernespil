@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Gæt og leg 🎭</title>
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <div class="top">
+    <a class="knap" href="../../" aria-label="Hjem">🏠</a>
+    <button class="knap" id="ur" aria-label="Tid på eller fra">⏱️</button>
+    <div class="luft"></div>
+    <div id="stjerner" aria-label="Stjerner">⭐ 0</div>
+  </div>
+
+  <!-- 1: vælg bunker, og træk et kort -->
+  <main class="skaerm" id="s-start">
+    <h1>Gæt og leg</h1>
+    <div class="bunker" id="bunker"></div>
+    <button class="stor" id="traek">🃏 Træk et kort</button>
+  </main>
+
+  <!-- 2: kortet, som kun den der leger må se -->
+  <main class="skaerm" id="s-kort" hidden>
+    <p class="besked" id="kortBesked"></p>
+    <button class="kort" id="kort" aria-label="Vend kortet">
+      <span class="side bag"><span>🤫</span></span>
+      <span class="side for">
+        <span class="billede" id="kortBillede"></span>
+        <span class="navn" id="kortNavn"></span>
+        <span class="leg" id="kortLeg"></span>
+      </span>
+    </button>
+    <div class="raekke">
+      <button class="lille" id="andet">🔄 Et andet</button>
+      <button class="stor" id="klar">🎭 Jeg er klar!</button>
+    </div>
+  </main>
+
+  <!-- 3: der leges og gættes -->
+  <main class="skaerm" id="s-leg" hidden>
+    <p class="besked">Hvad er det?</p>
+    <div class="scene" id="scene">❓</div>
+    <div class="valg" id="valg" hidden></div>
+    <div class="raekke">
+      <button class="lille" id="kig">🤫 Kig igen</button>
+      <button class="lille" id="hjaelp">🖼️ Hjælp</button>
+      <button class="stor groen" id="gaettet">🎉 Gættet!</button>
+    </div>
+  </main>
+
+  <!-- 4: svaret vises for alle -->
+  <main class="skaerm" id="s-svar" hidden>
+    <p class="besked" id="svarBesked"></p>
+    <div class="svar"><span class="billede" id="svarBillede"></span><span class="navn" id="svarNavn"></span></div>
+    <div class="raekke">
+      <button class="lille" id="bunkerKnap">🗂️ Bunker</button>
+      <button class="stor" id="naeste">🃏 Næste kort</button>
+    </div>
+  </main>
+
+  <script src="../../effekter.js"></script>
+  <script type="module" src="spil.js"></script>
+</body>
+</html>

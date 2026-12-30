@@ -1,0 +1,95 @@
+/* ===== Gæt og leg ===== */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #fff; background: radial-gradient(circle at 50% 40%, #23a094, #0d5560);
+  display: flex; flex-direction: column; height: 100vh; height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+.bunke span, .tegn, .scene, .bag { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }   /* altid tegn i farver */
+
+/* Øverste række */
+.top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.luft { flex: 1; }
+.knap, #stjerner {
+  height: 56px; min-width: 56px; padding: 0 12px; border-radius: 18px; background: #0a4650; font-size: 26px; font-weight: 800;
+  display: grid; place-items: center; text-decoration: none; color: #fff;
+}
+.knap[aria-pressed="true"] { background: #ffd23f; color: #3a2a00; }
+.knap.snart { background: #ff5a4a; color: #fff; }
+
+/* Skærmene */
+.skaerm { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4vh; padding: 0 16px 16px; }
+h1 { margin: 0; font-size: clamp(38px, 9vmin, 80px); line-height: 1; }
+.besked { margin: 0; font-size: clamp(22px, 4.6vmin, 40px); font-weight: 800; text-align: center; }
+.raekke { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.stor, .lille { border-radius: 24px; font-weight: 800; box-shadow: 0 6px 0 rgba(0,0,0,.28); }
+.stor { padding: 16px 28px; font-size: clamp(22px, 4.4vmin, 36px); background: #ff8a3d; color: #3a1600; }
+.stor.groen { background: #8ae05a; color: #143a08; }
+.lille { padding: 14px 18px; font-size: clamp(18px, 3.2vmin, 26px); background: #fff4dc; color: #4a3414; }
+.stor:active, .lille:active { transform: translateY(5px); box-shadow: 0 1px 0 rgba(0,0,0,.28); }
+
+/* Bunkerne: tændt eller slukket */
+.bunker { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.bunke {
+  width: clamp(104px, 24vmin, 210px); padding: 2vmin 6px; border-radius: 22px; background: #0a4650; opacity: .6;
+  display: grid; gap: 6px; justify-items: center; font-weight: 800; font-size: clamp(14px, 3vmin, 26px); border: 5px solid transparent;
+}
+.bunke span { font-size: clamp(44px, 12vmin, 100px); line-height: 1.1; }
+.bunke[aria-pressed="true"] { background: #fff4dc; color: #4a3414; opacity: 1; border-color: #ffd23f; }
+
+/* Kortet, der kan vendes */
+.kort { position: relative; padding: 0; background: none; height: min(62vh, 118vw); aspect-ratio: 5 / 7; max-width: 88vw; perspective: 1400px; }
+.side {
+  position: absolute; inset: 0; border-radius: 28px; border: 8px solid #fff4dc; overflow: hidden;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden; transition: transform .45s; box-shadow: 0 12px 30px rgba(0,0,0,.35);
+}
+.bag { background: repeating-linear-gradient(45deg, #ff8a3d 0 22px, #ff7426 22px 44px); display: grid; place-items: center; font-size: 22vmin; }
+.for { background: #fff4dc; color: #3b2a12; display: flex; flex-direction: column; align-items: center; gap: 1vh; padding-bottom: 1.4vh; transform: rotateY(180deg); }
+.kort.vendt .bag { transform: rotateY(-180deg); }
+.kort.vendt .for { transform: rotateY(0); }
+.billede { display: grid; place-items: center; width: 100%; flex: 1; min-height: 0; background: #ffe2a0; border-radius: 18px; overflow: hidden; white-space: nowrap; }
+.billede img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.kort .billede { flex: none; aspect-ratio: 1; }
+.svar .billede { width: auto; aspect-ratio: 1; max-width: 100%; }
+.kort .leg { margin: auto 0; }
+.tegn { color: #3b2a12; font-size: min(17vh, 30vw); line-height: 1.2; }
+.tegn.to { font-size: min(11vh, 20vw); }
+.navn { font-size: clamp(24px, 4.6vh, 44px); font-weight: 900; line-height: 1.05; text-align: center; }
+.leg { font-size: clamp(15px, 2.5vh, 24px); font-weight: 600; line-height: 1.2; padding: 0 10px; text-align: center; }
+
+/* Mens der leges */
+.scene { font-size: min(34vh, 50vw); line-height: 1.1; animation: vip 1.6s ease-in-out infinite; }
+@keyframes vip { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+.valg { display: grid; grid-template-columns: repeat(2, min(25vh, 42vw)); gap: 12px; }
+.valg button { height: min(25vh, 42vw); padding: 0; border-radius: 24px; border: 6px solid #fff4dc; overflow: hidden; background: #ffe2a0; display: flex; }
+.valg .billede { height: 100%; }
+.valg .tegn { font-size: min(14vh, 22vw); }
+.valg .tegn.to { font-size: min(9vh, 15vw); }
+.valg .forkert { opacity: .25; }
+
+/* Svaret */
+.svar { height: min(54vh, 96vw); aspect-ratio: 1 / 1.14; max-width: 90vw; padding: 10px 10px 14px; border-radius: 28px; background: #fff4dc; color: #3b2a12; display: flex; flex-direction: column; gap: 1vh; align-items: center; animation: ind .4s; }
+@keyframes ind { from { transform: scale(.5); } }
+
+/* Lave skærme, fx en telefon på siden: kort og knapper ved siden af hinanden */
+@media (max-height: 520px) and (orientation: landscape) {
+  .top { padding: 6px 12px; }
+  .knap, #stjerner { height: 46px; }
+  .stor { padding: 10px 20px; }
+  .lille { padding: 10px 14px; }
+  #s-kort, #s-leg:has(.valg:not([hidden])) { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 28px; }
+  #s-kort .kort, #s-leg .valg { grid-row: 1 / 3; grid-column: 1; }
+  #s-kort .kort { height: calc(100vh - 80px); }
+  #s-kort .besked, #s-kort .raekke, #s-leg .besked, #s-leg .raekke { max-width: 44vw; }
+  .valg { grid-template-columns: repeat(2, 34vh); }
+  .valg button { height: 34vh; }
+  .leg { font-size: 13px; }
+  .svar { height: 50vh; }
+}
+@media (prefers-reduced-motion: reduce) { .scene, .svar { animation: none; } .side { transition: none; } }
